@@ -1252,8 +1252,10 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   phase (after she's unsat) failed once in five runs: she wandered off while idle (the known flakiness). The test maid must start turning before she's sat down (a sitting maid
   starts no task behaviour); with random walk she can wander out of reach between turns, which made the checks flaky
   until she was sat down once turning. Observed `inUse` peaks one below the duration (the crank's own tick runs before
-  the server-tick check). `run-selftest/mods` holds TLM, Self-Talk, Personality 1.6.0 (with
-  `run-selftest/config/touhou_little_maid_personality-common.toml`: `promptInject = false`, `naturalSpawn = false`),
+  the server-tick check). `run-selftest/mods` holds TLM, Self-Talk, Personality 1.6.6 (with
+  `run-selftest/config/touhou_little_maid_personality-common.toml`: `promptInject = false`, `spawnMode = "OFF"`; a
+  Personality update had replaced `naturalSpawn` with `spawnMode` and the fixture fell back to RARE, found and fixed
+  2026-11-27; the pack has 1.6.8),
   Ecliptic Seasons 0.15.5.1, Legendary Survival Overhaul 2.4.7.2 and Spore 2.2.0j (119 MB); the context checks for a
   mod run only when it's there. Maids are spawned once the forced far chunks
   have loaded, from one second after start (0.17.8: waited for, not assumed; an entity added to a chunk still loading is lost), and checked two seconds later.
@@ -1275,8 +1277,24 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   lines); build; copy the jar to `releases/maidbrain-<version>-neoforge-1.21.1.jar`; zip the sources as
   `releases/maidbrain-<version>-src.zip` (`src/`, `tools/`, `docs/` (the last client run's screenshots), README, CLAUDE.md, Gradle files and wrapper,
   `libs/README.txt`, `run-selftest/server.properties`, `run-client/options.txt`, the stub's `llm.json`, the mods-folder
-  notes; no jars, worlds or build output); sync to the PC and check hashes; tell the user which jar to install;
-  update the roadmap doc (section Roadmap below).
+  notes; no jars, worlds or build output); sync to the PC and hand over the commit (below); tell the user which jar
+  to install and to tag the release commit `v<version>`; update the roadmap doc (section Roadmap below).
+- **Git and syncing (since 2026-11-27).** The repo is https://github.com/mindbound/maidbrain (public). The PC folder
+  is the user's clone; only the user commits, tags and pushes. Core's scratch copy (`/root/mb/maidbrain`) is a clone
+  of it, with `core.fileMode false` (commits made on Windows carry no executable bits) and
+  `run-selftest/server.properties` set skip-worktree (every test run rewrites its timestamp).
+  - Start of a work turn: in the PC shell, read-only, `git -c safe.directory=* --no-optional-locks status --porcelain`
+    and `log -1`. Never a git command there that writes: deleting is off, and a lock file git can't remove breaks
+    every later git command. In the scratch copy: `git fetch origin`, then `git reset --hard origin/main` once
+    nothing of Core's is waiting to be committed (else rebase onto it); plus any uncommitted files on the PC that
+    Core needs (a tar of exactly those paths).
+  - Before writing to the PC: each file about to be written must match its base on the PC (`git show
+    origin/main:<path>`, or what Core last handed over); a mismatch stops the sync. Other files (Planner's) are left
+    alone.
+  - Handover: the files written as before (a tar under a new name, `tar --overwrite`, hashes on both sides), one
+    commit message per logical change in `claude-tmp\claude\maidbrain-commit-<topic>.txt`, and the exact commands
+    for the user (`git add <paths>`, `git commit -F <file>`, `git push`). An fyi with the paths on the team channel.
+  - Releases: from a committed and pushed state; the jar and the source zip still go to `releases\` (outside git).
 
 ## Roadmap
 
@@ -1338,6 +1356,9 @@ Keeping it current (the user's choice, 2026-11-27):
     it only (it clones the public repo without attaching anything), Core attaches it with `add_repo` when it needs
     to; the user does the import and every commit and push. `.gitignore` and `.gitattributes` written by Core
     2026-11-27 (the old `.gitignore` of 2026-11-20 is contained in the new one; the import holds 268 files). The
+    Imported by the user 2026-11-27 18:49: `e0ad4f2` "Import Maid Brain 0.21.9", tag `v0.21.9`, 269 files,
+    authored with the user's GitHub noreply address; the PC folder, the clone and Core's copy checked identical by
+    hashes. Core's old scratch history is in `/root/mb/scratch-history.git` until the workspace goes. The
     proposal as accepted: a public (not private) GitHub repo, the PC folder as the user's clone, a fresh import of 0.21.9, `.gitattributes` with
     LF (only `.bat` CRLF), an ignore list (build output, third-party jars, `releases/`, `docs/screenshots/`, the run
     folders but their fixtures, `_to_delete/`, `.claude/`), a per-file pre-check instead of the whole-tree one, read-only
