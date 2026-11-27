@@ -40,7 +40,7 @@ public final class MaidBrainConfig {
     public static final ModConfigSpec.BooleanValue BLOCK_SIGHT, GLANCES;
     public static final ModConfigSpec.IntValue GLANCE_TICKS, RAYS_PER_BLOCK, RAYS_PER_GLANCE, BLOCK_MEMORY, FADE_TICKS, RECHECK_TICKS;
     /** 0.20.0: her passive glances take in creatures; threats come from what she has seen (off: the old scan through walls). */
-    public static final ModConfigSpec.BooleanValue CREATURE_GLANCES, THREATS_FROM_SIGHT, RECENT_EVENTS;
+    public static final ModConfigSpec.BooleanValue CREATURE_GLANCES, THREATS_FROM_SIGHT, RECENT_EVENTS, HEARING;
     /** 0.21.5: places she marks by herself (infection, her diary). */
     public static final ModConfigSpec.BooleanValue AUTO_PLACES;
     /** 0.21.6: her places on the master's Xaero's Minimap. */
@@ -285,12 +285,17 @@ public final class MaidBrainConfig {
         CREATURE_GLANCES = common.comment("0.20.0: her passive glances also take in creatures (living things and items on the ground), kept in a",
                 "short-term memory (not saved): what each is, where she last saw it, which way it went, what it was doing.").define("creatureGlances", true);
         THREATS_FROM_SIGHT = common.comment("0.20.0: the threat reports, her context's \"Threats near her\", getting to safety and the routines'",
-                "\"hostiles in sight\" go by what she has seen (or felt hit her) instead of scanning the world through walls. Until she can",
-                "hear, a threat behind her goes unnoticed until she turns or it hits her; off: the scan as before 0.20.0.").define("threatsFromSight", true);
+                "\"hostiles in sight\" go by what she has seen (or felt hit her) instead of scanning the world through walls; 0.22.0: and what",
+                "she has heard clearly (senses.hearing). Off: the scan as before 0.20.0.").define("threatsFromSight", true);
         RECENT_EVENTS = common.comment("0.21.0: her recent events: what happened around her and to her (her hurts and their causes, catching fire,",
                 "running out of air, her kills, deaths she saw, her master hurt where she saw it, being brought back at the shrine), the",
                 "latest 40, short-term; her context's \"What she noticed lately\" (the last 10 minutes), the notable ones in her journal.",
                 "Takes over Self-Talk's event_context (switch that off, it sees through walls).").define("recentEvents", true);
+        HEARING = common.comment("0.22.0: her hearing: the sounds the server plays (creatures, steps, doors, blocks broken, explosions, shots,",
+                "cannons, thunder), fainter with distance and through walls (wool most, then stone, doors, water, glass, leaves),",
+                "harder to hear in rain and thunder, and only loud ones while she sleeps. A creature she hears clearly goes into her",
+                "creature memory (threat reports, \"Threats near her\", getting to safety); explosions, shots, blocks broken and doors",
+                "into her recent events; an explosion or gunfire at a household place while you're away is reported. Off: as in 0.21.").define("hearing", true);
         common.pop();
         common.comment("Routines (0.17.0): programs of steps for her, run once or as her task (TLM's Routine task), made in the",
                 "editor (the console's Routines button) or by her AI. Limits are per run.").push("routines");

@@ -97,11 +97,17 @@ public final class MindTrace {
 
     /** An event in a flow (0: it starts one of its own). */
     static synchronized long add(EntityMaid maid, long flow, String kind, String text, String note, String raw, @Nullable String full) {
+        return add(maid, flow, kind, text, note, raw, full, null);
+    }
+
+    /** {@code logged}: what the game log gets after the details instead of nothing (0.22.0: a request's diagnostics), or null. */
+    static synchronized long add(EntityMaid maid, long flow, String kind, String text, String note, String raw, @Nullable String full,
+                                 @Nullable java.util.function.Supplier<String> logged) {
         long seq = SEQ.incrementAndGet();
         long dayTime = maid.level().getDayTime();
         Payloads.MindEvent e = new Payloads.MindEvent(seq, flow == 0 ? seq : flow, Journal.day(dayTime), Journal.clock(dayTime), kind, cut(text, MAX_TEXT), cut(note, MAX_TEXT),
                 cut(raw, MAX_RAW), full != null);
-        log(maid, dayTime, kind, text, note, raw);
+        log(maid, dayTime, kind, text, note, raw, logged);
         Deque<Payloads.MindEvent> d = EVENTS.computeIfAbsent(maid.getUUID(), k -> new ArrayDeque<>());
         d.addLast(e);
         while (d.size() > MAX_EVENTS) d.removeFirst();
@@ -150,7 +156,31 @@ public final class MindTrace {
             }
         }
         add(maid, flow, "request", what, tools, "to " + site + " (" + model + ") · " + messages.size() + " messages (" + history + " not system) · "
-                + full.length() + " characters", full.toString());
+                + full.length() + " characters", full.toString(), () -> diagnostics(maid, what, messages));
+    }
+
+    /** A request's message longer than this is cut in the game log. */
+    static final int LOG_ASKED = 600;
+
+    /**
+     * 0.22.0, the user's ask (2026-11-27): a request's line in the game log carries what's most useful to tell why she
+     * answered as she did, not the whole request (680 messages, 140,000 characters in the pack): what it asked, when
+     * that isn't her master's message (logged on its own line as "you"): Self-Talk's prompt, a report to word, a tool's
+     * result she goes on from; and what her senses told her then, her context's own lines ({@link
+     * local.maidbrain.context.MaidContext#logLines}).
+     */
+    public static String diagnostics(EntityMaid maid, String what, List<LLMMessage> messages) {
+        StringBuilder b = new StringBuilder();
+        if (!what.equals("chat")) {
+            for (int i = messages.size() - 1; i >= 0; i--) {
+                LLMMessage m = messages.get(i);
+                if (m.role() == Role.SYSTEM || m.message() == null || m.message().isBlank()) continue;
+                b.append("asked (").append(m.role().name().toLowerCase(java.util.Locale.ROOT)).append("): ").append(cut(m.message(), LOG_ASKED)).append(" | ");
+                break;
+            }
+        }
+        b.append("knew: ").append(local.maidbrain.context.MaidContext.logLines(maid));
+        return b.toString();
     }
 
     /** Her tool calls, one event each: the tool and its arguments in words; the JSON and the call's id for Details. */
@@ -243,6 +273,11 @@ public final class MindTrace {
      * up to {@link #MAX_LOG} (a tool's result whole, where the Mind tab cuts it at 600), line breaks shown as \n.
      */
     static void log(EntityMaid maid, long dayTime, String kind, @Nullable String text, @Nullable String note, @Nullable String raw) {
+        log(maid, dayTime, kind, text, note, raw, null);
+    }
+
+    static void log(EntityMaid maid, long dayTime, String kind, @Nullable String text, @Nullable String note, @Nullable String raw,
+                    @Nullable java.util.function.Supplier<String> logged) {
         MaidBrainConfig.LogTrace how;
         try {
             how = MaidBrainConfig.LOG_TRACE.get();
@@ -251,8 +286,17 @@ public final class MindTrace {
         }
         if (how == MaidBrainConfig.LogTrace.OFF) return;
         if (how == MaidBrainConfig.LogTrace.AI && (kind.equals("path") || kind.equals("routine"))) return;
-        MaidBrain.LOG.info("[Mind] {}, day {} {}, {}: {}{}{}", maid.getName().getString(), Journal.day(dayTime), Journal.clock(dayTime), kind,
-                oneLine(text), note == null || note.isEmpty() ? "" : " (" + oneLine(note) + ")", raw == null || raw.isEmpty() ? "" : " | " + oneLine(raw));
+        String extra = "";
+        if (logged != null) {
+            try {
+                String x = logged.get();
+                if (x != null && !x.isEmpty()) extra = " | " + oneLine(x);
+            } catch (RuntimeException e) {
+                extra = " | (" + e + ")";
+            }
+        }
+        MaidBrain.LOG.info("[Mind] {}, day {} {}, {}: {}{}{}{}", maid.getName().getString(), Journal.day(dayTime), Journal.clock(dayTime), kind,
+                oneLine(text), note == null || note.isEmpty() ? "" : " (" + oneLine(note) + ")", raw == null || raw.isEmpty() ? "" : " | " + oneLine(raw), extra);
     }
 
     static String oneLine(@Nullable String s) {

@@ -84,5 +84,7 @@ public final class MaidBrainNetwork {
                 (p, ctx) -> ctx.enqueueWork(() -> local.maidbrain.client.PathLines.onProgress(p)));
         r.playToClient(Payloads.SightView.TYPE, Payloads.SightView.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> local.maidbrain.client.SightLines.onView(p)));
+        r.playToClient(Payloads.HeardView.TYPE, Payloads.HeardView.CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> local.maidbrain.client.SightLines.onHeard(p)));
     }
 }

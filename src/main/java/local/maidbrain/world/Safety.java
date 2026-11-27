@@ -103,12 +103,17 @@ public final class Safety {
         boolean sight = local.maidbrain.senses.Tracks.fromSight(maid);
         long now = maid.level().getGameTime();
         List<LivingEntity> out = new ArrayList<>(maid.level().getEntitiesOfClass(LivingEntity.class, maid.getBoundingBox().inflate(range),
-                e -> isThreat(maid, e) && e.distanceToSqr(maid) <= (double) range * range
-                        && (!sight || local.maidbrain.senses.Tracks.knowsThreat(maid, e.getUUID(), now, KNOWN))));
+                e -> isThreat(maid, e) && (!sight || local.maidbrain.senses.Tracks.knowsThreat(maid, e.getUUID(), now, KNOWN))
+                        && believed(maid, e, sight).distanceToSqr(maid.position()) <= (double) range * range));
         LivingEntity a = recentAttacker(maid);
         if (a != null && !out.contains(a) && a.level() == maid.level() && a.distanceToSqr(maid) <= 4.0 * range * range) out.add(a);
-        out.sort(Comparator.comparingDouble(e -> e.distanceToSqr(maid)));
+        out.sort(Comparator.comparingDouble(e -> believed(maid, e, sight).distanceToSqr(maid.position())));
         return out;
+    }
+
+    /** 0.22.0: where she believes a threat is (heard behind a wall: where she heard it), or where it is (the old scan). */
+    static net.minecraft.world.phys.Vec3 believed(EntityMaid maid, LivingEntity e, boolean sight) {
+        return sight ? local.maidbrain.senses.Tracks.believed(maid, e) : e.position();
     }
 
     /** Why she should fall back now, or null: badly hurt with danger near, or outmatched. */
@@ -121,7 +126,8 @@ public final class Safety {
         if (threats.isEmpty()) return null;
         LivingEntity attacker = recentAttacker(maid);
         if (hp <= max * MaidBrainConfig.SAFETY_HURT.get()) return new Danger(false, threats, attacker);
-        int close = (int) threats.stream().filter(e -> e.distanceToSqr(maid) <= Math.pow(MaidBrainConfig.SAFETY_RANGE.get(), 2)).count();
+        boolean sight = local.maidbrain.senses.Tracks.fromSight(maid);
+        int close = (int) threats.stream().filter(e -> believed(maid, e, sight).distanceToSqr(maid.position()) <= Math.pow(MaidBrainConfig.SAFETY_RANGE.get(), 2)).count();
         if (hp <= max * MaidBrainConfig.SAFETY_OUTMATCHED_HEALTH.get() && close >= MaidBrainConfig.SAFETY_OUTMATCHED_COUNT.get()) {
             return new Danger(true, threats, attacker);
         }
@@ -235,7 +241,8 @@ public final class Safety {
      * her; 0.20.0: one she has seen there in the last two minutes).
      */
     static boolean nearAny(EntityMaid maid, BlockPos pos, List<LivingEntity> threats) {
-        for (LivingEntity e : threats) if (e.blockPosition().distSqr(pos) <= NOT_NEAR * NOT_NEAR) return true;
+        boolean sight = local.maidbrain.senses.Tracks.fromSight(maid);
+        for (LivingEntity e : threats) if (believed(maid, e, sight).distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) <= NOT_NEAR * NOT_NEAR) return true;
         if (local.maidbrain.senses.Tracks.fromSight(maid)) { // 0.20.0: only what she has seen there in the last two minutes
             return local.maidbrain.senses.Tracks.hostileSeenNear(maid, net.minecraft.world.phys.Vec3.atCenterOf(pos), NOT_NEAR, maid.level().getGameTime(), 2400);
         }

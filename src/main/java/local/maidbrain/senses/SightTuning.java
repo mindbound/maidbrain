@@ -22,7 +22,18 @@ public final class SightTuning {
         RAYS_PER_GLANCE("raysPerGlance", "most lines in one glance", 8, 4000, () -> MaidBrainConfig.RAYS_PER_GLANCE.get(), 160),
         GLANCE_TICKS("glanceTicks", "ticks between her passive glances", 2, 200, () -> MaidBrainConfig.GLANCE_TICKS.get(), 10),
         RECHECK("recheckTicks", "how long a block seen as she remembers it, or hidden from about the same spot, isn't looked at again (ticks; 0: every glance)",
-                0, 1200, () -> MaidBrainConfig.RECHECK_TICKS.get(), 60);
+                0, 1200, () -> MaidBrainConfig.RECHECK_TICKS.get(), 60),
+        // 0.22.0, her hearing: starting values, to tune by ear with /maidbrain sight show (no config entries yet)
+        HEAR_THRESHOLD("hearThreshold", "the faintest sound she notices, as loudness at her ears (1: a sound at full volume right by her)",
+                0.005, 1, () -> 0.05, 0.05),
+        HEAR_RAYS("hearRays", "most new muffling lines per second for one maid (loudest sounds first; the rest go unheard)", 0, 1000, () -> 40, 40),
+        MUFFLE_SOLID("muffleSolid", "share of a sound a solid block takes away", 0, 1, () -> 0.55, 0.55),
+        MUFFLE_WOOL("muffleWool", "share a block of wool or carpet takes away", 0, 1, () -> 0.85, 0.85),
+        MUFFLE_GLASS("muffleGlass", "share glass, panes and bars take away", 0, 1, () -> 0.25, 0.25),
+        MUFFLE_LEAVES("muffleLeaves", "share leaves take away", 0, 1, () -> 0.1, 0.1),
+        MUFFLE_LIQUID("muffleLiquid", "share water or lava takes away", 0, 1, () -> 0.35, 0.35),
+        MUFFLE_DOOR("muffleDoor", "share a closed door, trapdoor or gate takes away", 0, 1, () -> 0.4, 0.4),
+        MUFFLE_PARTIAL("mufflePartial", "share other blocks that aren't full (slabs, stairs, fences) take away", 0, 1, () -> 0.3, 0.3);
 
         public final String id, what;
         public final double min, max;

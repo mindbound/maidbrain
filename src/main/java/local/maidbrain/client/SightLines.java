@@ -43,6 +43,28 @@ public final class SightLines {
 
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         VIEWS.clear();
+        HEARD.clear();
+    }
+
+    /** 0.22.0: a sound she heard (or that stayed under her threshold), drawn for {@link #HEARD_KEEP} ticks. */
+    private record Sound(float ex, float ey, float ez, float sx, float sy, float sz, float tx, float ty, float tz, float loud, byte flags, long at) {}
+
+    private static final java.util.ArrayDeque<Sound> HEARD = new java.util.ArrayDeque<>();
+    static final int HEARD_KEEP = 40;
+
+    public static void onHeard(Payloads.HeardView v) {
+        Minecraft mc = Minecraft.getInstance();
+        long now = mc.level == null ? 0 : mc.level.getGameTime();
+        for (int i = 0; i < v.flags().length; i++) {
+            HEARD.addLast(new Sound(v.ex(), v.ey(), v.ez(), v.src()[i * 3], v.src()[i * 3 + 1], v.src()[i * 3 + 2],
+                    v.est()[i * 3], v.est()[i * 3 + 1], v.est()[i * 3 + 2], v.loud()[i], v.flags()[i], now));
+        }
+        while (HEARD.size() > 512) HEARD.removeFirst();
+    }
+
+    /** Sounds drawn now (the client test). */
+    public static int heardShown() {
+        return HEARD.size();
     }
 
     /** The first shown glance's lines, blocks and blocks seen (the client test). */
@@ -106,12 +128,13 @@ public final class SightLines {
     private static double camX, camY, camZ;
 
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || VIEWS.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || VIEWS.isEmpty() && HEARD.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
         VIEWS.values().removeIf(s -> now - s.at() > KEEP || now < s.at());
-        if (VIEWS.isEmpty()) return;
+        HEARD.removeIf(s -> now - s.at() > HEARD_KEEP || now < s.at());
+        if (VIEWS.isEmpty() && HEARD.isEmpty()) return;
         Vec3 cam = event.getCamera().getPosition();
         camX = cam.x;
         camY = cam.y;
@@ -120,6 +143,7 @@ public final class SightLines {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer c = buffers.getBuffer(Types.THROUGH);
         for (Shown s : VIEWS.values()) draw(c, pose, s.view());
+        for (Sound s : HEARD) drawSound(c, pose, s);
         buffers.endBatch(Types.THROUGH);
     }
 
@@ -175,6 +199,29 @@ public final class SightLines {
                 default -> { rgb = 0xFFFFFF; alpha = 90; }
             }
             box(c, pose, cb[i * 6], cb[i * 6 + 1], cb[i * 6 + 2], cb[i * 6 + 3], cb[i * 6 + 4], cb[i * 6 + 5], rgb, alpha);
+        }
+    }
+
+    /**
+     * 0.22.0: a sound: a small box at its source, coloured by what came of it (green heard clearly, yellow faintly, blue one
+     * she's used to, grey under her threshold, magenta skipped for the line limit), brighter the louder it was at her ears;
+     * the line from it to her head; crossed out when she didn't hear it; a white cross where she thinks it was.
+     */
+    private static void drawSound(VertexConsumer c, PoseStack.Pose pose, Sound s) {
+        boolean heard = (s.flags() & 1) != 0, clear = (s.flags() & 2) != 0, used = (s.flags() & 4) != 0, rayless = (s.flags() & 8) != 0;
+        int rgb = rayless ? 0xFF33FF : !heard ? 0x9A9A9A : used ? 0x6699FF : clear ? 0x33FF66 : 0xFFCC33;
+        int alpha = (int) (110 + 145 * Math.min(1, s.loud() / 0.5f));
+        double r = 0.25;
+        box(c, pose, s.sx() - r, s.sy() - r, s.sz() - r, s.sx() + r, s.sy() + r, s.sz() + r, rgb, alpha);
+        line(c, pose, s.sx(), s.sy(), s.sz(), s.ex(), s.ey(), s.ez(), rgb, heard ? alpha / 2 : 60);
+        if (!heard) { // crossed out
+            line(c, pose, s.sx() - r, s.sy() - r, s.sz() - r, s.sx() + r, s.sy() + r, s.sz() + r, 0xFF3333, 220);
+            line(c, pose, s.sx() - r, s.sy() + r, s.sz() - r, s.sx() + r, s.sy() - r, s.sz() + r, 0xFF3333, 220);
+        } else {
+            double q = 0.3;
+            line(c, pose, s.tx() - q, s.ty(), s.tz(), s.tx() + q, s.ty(), s.tz(), 0xFFFFFF, 220);
+            line(c, pose, s.tx(), s.ty(), s.tz() - q, s.tx(), s.ty(), s.tz() + q, 0xFFFFFF, 220);
+            line(c, pose, s.tx(), s.ty() - q, s.tz(), s.tx(), s.ty() + q, s.tz(), 0xFFFFFF, 220);
         }
     }
 

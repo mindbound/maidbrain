@@ -42,7 +42,7 @@ import java.util.UUID;
  */
 public final class Events {
     /** How she knows it. */
-    public enum How { SAW, FELT, DID, HAPPENED }
+    public enum How { SAW, FELT, DID, HAPPENED, HEARD }
 
     public static final class Event {
         public final String key;
@@ -60,6 +60,9 @@ public final class Events {
         @Nullable String journalKind;
         int importance;
         boolean journaled;
+        /** 0.22.0, a sound heard again: its words for several ("heard %d gunshots nearby to the north"), or null for "(2 times)". */
+        @Nullable String again;
+        String once = "";
 
         Event(String key, How how, long now, String text) {
             this.key = key;
@@ -317,8 +320,11 @@ public final class Events {
                 continue;
             }
             Tracks.Track seen = Tracks.of(maid).get(dead.getUUID());
-            if (seen == null || !seen.seenWithin(now, SEEN_NOW)) continue; // she didn't see it die
             boolean mattered = person(dead) || dead instanceof EntityMaid || ownerOf(dead) != null;
+            if (seen == null || !seen.seenWithin(now, SEEN_NOW)) { // she didn't see it die; 0.22.0: she may have heard it
+                if (mattered && !dead.isSilent()) heardDeath(maid, dead, now);
+                continue;
+            }
             boolean byHousehold = killer != null && (killer instanceof EntityMaid || killer.getUUID().equals(maid.getOwnerUUID()));
             if (mattered) {
                 String victim = who(maid, dead);
@@ -331,6 +337,15 @@ public final class Events {
                 fight(maid, killer, dead, now);
             }
         }
+    }
+
+    /** 0.22.0: a death she heard but didn't see (a person, a maid, an owned animal): "heard a Villager die nearby to the east". */
+    static void heardDeath(EntityMaid maid, LivingEntity dead, long now) {
+        Hearing.Heard h = Hearing.perceive(maid, dead.position(), 1f, 16);
+        if (h == null || !h.heard()) return;
+        String who = h.clear() ? who(maid, dead) : "someone";
+        Event e = add(maid.getUUID(), "death:" + dead.getUUID(), How.HEARD, now, "heard " + who + " die " + h.where());
+        journal(maid, e, "happened", person(dead) || dead instanceof EntityMaid ? 3 : 2);
     }
 
     static boolean seenNow(EntityMaid maid, Entity e, long now) {
@@ -357,6 +372,26 @@ public final class Events {
         for (var k : e.killed.entrySet()) parts.add(e.named.contains(k.getKey()) ? k.getKey() + (k.getValue() > 1 ? " (" + k.getValue() + " times)" : "") : plural(k.getKey(), k.getValue()));
         String list = parts.size() == 1 ? parts.getFirst() : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.getLast();
         e.text = hers ? "killed " + list : "saw " + who(maid, killer) + " kill " + list;
+    }
+
+    /**
+     * 0.22.0: something she heard (an explosion, a shot, blocks broken, a door): one event, or the same one again within
+     * {@code merge} ticks counted ("heard 3 gunshots nearby to the north", "heard stone breaking nearby to the west (4
+     * times)"). {@code journal}: its importance in her journal (0: not journaled), on the first only.
+     */
+    public static Event heard(EntityMaid maid, String key, String text, @Nullable String again, long merge, long now, int journal) {
+        Event e = recent(maid.getUUID(), key, now, merge);
+        if (e != null && e.how == How.HEARD) {
+            e.count++;
+            e.last = now;
+            e.text = e.again != null ? e.again.replace("%d", Integer.toString(e.count)) : e.once + " (" + e.count + " times)";
+            return e;
+        }
+        e = add(maid.getUUID(), key, How.HEARD, now, text);
+        e.once = text;
+        e.again = again;
+        if (journal > 0) journal(maid, e, "happened", journal);
+        return e;
     }
 
     /** Brought back from a film at the shrine (a new entity): her record moves to her new self. */

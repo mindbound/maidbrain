@@ -1,0 +1,52 @@
+{
+  "values": {
+    "minecraft:entity.creeper.primed": {
+      "kind": "creature",
+      "alarm": "high",
+      "words": "a Creeper hissing"
+    },
+    "minecraft:entity.tnt.primed": {
+      "kind": "alarm",
+      "alarm": "high",
+      "words": "a fuse hissing"
+    },
+    "minecraft:event.raid.horn": {
+      "kind": "alarm",
+      "alarm": "high",
+      "words": "a raid horn",
+      "range": 96
+    },
+    "minecraft:block.bell.use": {
+      "kind": "alarm",
+      "alarm": "medium",
+      "words": "a bell ringing"
+    },
+    "minecraft:block.bell.resonate": {
+      "kind": "alarm",
+      "alarm": "medium",
+      "words": "a bell ringing"
+    },
+    "minecraft:entity.generic.explode": {
+      "kind": "explosion",
+      "range": 64
+    },
+    "minecraft:entity.lightning_bolt.thunder": {
+      "kind": "thunder"
+    },
+    "minecraft:entity.lightning_bolt.impact": {
+      "kind": "thunder"
+    },
+    "minecraft:entity.firework_rocket.blast": {
+      "kind": "other"
+    },
+    "minecraft:entity.firework_rocket.large_blast": {
+      "kind": "other"
+    },
+    "minecraft:entity.firework_rocket.blast_far": {
+      "kind": "other"
+    },
+    "minecraft:entity.firework_rocket.large_blast_far": {
+      "kind": "other"
+    }
+  }
+}

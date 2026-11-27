@@ -3,7 +3,7 @@
 Read `..\CLAUDE.md` (my-mc-mods) first: how we work, where files live, how they move. `README.md` here is the
 user-facing documentation; keep it current with every change. This file is the working notes.
 
-Last updated: 2026-11-27, at 0.21.9 (an already marked place is only said to be: "Already marked … until …", the user's choice). Before that: 0.21.8 (config `mind.logTrace`: the Mind trace in the game log; until_gone at an infection place; her own place re-marked keeps its lifetime). Before that: 0.21.7 (a lead reported twice when its errand ended on arrival; fixed). Before that: 0.21.6 (her places as a "Maid Brain" waypoint set on Xaero's Minimap, routine check place_exists, Mark place keep until_gone). Before that: 0.21.5 (places of her own, one "where", lead_to, routine Mark/Forget place, infection and diary places; roadmap tab "Her own places", file ed90dd4f-2706, node 7a024dab-b1b3). Before that: 0.21.4 (check_seen reported in her master's words with a short journal line; ⚠ for alarms, ✉ for news; from the user's in-game test). Before that: 0.21.3 (an item's exact name is that item only; a Store of all with none is skipped; the user chose both recommendations at 13:36). Before that: 0.21.2 (the user's two fixes to a routine's Take and Store, 0.21.1 and 0.21.2, built and tested on the PC; reviewed in a cloud chat). Before that: 0.21.0 (her recent events: step 8 / takeover phase 1; hearing 0.22.0 next). Before that: 0.20.2 (the noticeable-blocks tags and the Create pack skill after the user removed mods: Design n' Decor, Visual Workbench, Buzzy Beez out; Simulated Additions' engines in). Before that: 0.20.1 (Self-Talk's Chinese welcome lines: a reply-language reminder at the end of a request's last message; the crank self-test flake found: the test's chunk forcing, not her crank work). Before that: 0.20.0 (seeing creatures, option C: passive creature glances, a short-term creature memory, threats and safety from her senses). Before that: 0.19.1 (`check_seen`, the user's option C; before it 0.19.0, seeing blocks phase 2: areas, `recall_seen`, the look of a place, hazards in her context and reports; written in the chat that built layer 2 from the census on). Before that: 2026-11-24, at 0.17.8 (item pieces with their count as a number piece of its own, one kind per step, the red border instead of the "?"; the user's design after seeing 0.17.7's list). Before that: 0.17.7 (the item index, one Item icon and a searchable item list in the editor). Before that: 0.17.6 (the routine end report's counts, the instant search's time limit, checks no longer
+Last updated: 2026-11-27, at 0.22.0 (her hearing, step 8 layer 3, as planned in the roadmap's "Hearing and her recent events" tab, part 2; `mind.logTrace` request lines with what was asked and what she knew). Before that: 0.21.9 (an already marked place is only said to be: "Already marked … until …", the user's choice). Before that: 0.21.8 (config `mind.logTrace`: the Mind trace in the game log; until_gone at an infection place; her own place re-marked keeps its lifetime). Before that: 0.21.7 (a lead reported twice when its errand ended on arrival; fixed). Before that: 0.21.6 (her places as a "Maid Brain" waypoint set on Xaero's Minimap, routine check place_exists, Mark place keep until_gone). Before that: 0.21.5 (places of her own, one "where", lead_to, routine Mark/Forget place, infection and diary places; roadmap tab "Her own places", file ed90dd4f-2706, node 7a024dab-b1b3). Before that: 0.21.4 (check_seen reported in her master's words with a short journal line; ⚠ for alarms, ✉ for news; from the user's in-game test). Before that: 0.21.3 (an item's exact name is that item only; a Store of all with none is skipped; the user chose both recommendations at 13:36). Before that: 0.21.2 (the user's two fixes to a routine's Take and Store, 0.21.1 and 0.21.2, built and tested on the PC; reviewed in a cloud chat). Before that: 0.21.0 (her recent events: step 8 / takeover phase 1; hearing 0.22.0 next). Before that: 0.20.2 (the noticeable-blocks tags and the Create pack skill after the user removed mods: Design n' Decor, Visual Workbench, Buzzy Beez out; Simulated Additions' engines in). Before that: 0.20.1 (Self-Talk's Chinese welcome lines: a reply-language reminder at the end of a request's last message; the crank self-test flake found: the test's chunk forcing, not her crank work). Before that: 0.20.0 (seeing creatures, option C: passive creature glances, a short-term creature memory, threats and safety from her senses). Before that: 0.19.1 (`check_seen`, the user's option C; before it 0.19.0, seeing blocks phase 2: areas, `recall_seen`, the look of a place, hazards in her context and reports; written in the chat that built layer 2 from the census on). Before that: 2026-11-24, at 0.17.8 (item pieces with their count as a number piece of its own, one kind per step, the red border instead of the "?"; the user's design after seeing 0.17.7's list). Before that: 0.17.7 (the item index, one Item icon and a searchable item list in the editor). Before that: 0.17.6 (the routine end report's counts, the instant search's time limit, checks no longer
 redirecting her walk, the trace naming each search's target and asker, "already true: no wait"; same chat). Before that: 0.17.5 (Create's seats, report wording's history check, diary repeats, the ▷ mark).
 Before that: 0.17.4 (the JSON view's key checks, layout kept for value edits, a larger console). Before that: 0.17.3 (routine history, her cancel pausing the routine, JSON colours). Before that: 2026-11-23, at 0.17.2 (fixes from the routines test and the language line). Before that: 0.17.1
 (her sense of the weather; written in the chat that built routines and ran their in-game test). Before that: 2026-11-22, at 0.16.1 (her own pathfinder, after its first walk in play; written in the chat that planned and built
@@ -404,6 +404,79 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   the 2-core workspace that came back at 16:23; everything timed ran ~2.4× slower), 399 of 399 routines-only, 132 of
   132 client checks (shots 42–45). To install in place of 0.17.7 or 0.17.6 (whether the user installed 0.17.7 is not
   confirmed).
+- 0.22.0 (2026-11-27, 19:46–, the user's "A": build now, they test 0.21.0's open checks later). Her hearing, the
+  Hearing tab's part 2. New `senses/Hearing` (hooks: `PlayLevelSoundEvent` → `sound()`, `VanillaGameEvent` →
+  `onGameEvent` (identity checks on BLOCK_DESTROY/OPEN/CLOSE/PLACE as "marks" of who did it at a block,
+  PROJECTILE_SHOOT, LIGHTNING_STRIKE, EXPLODE, and a key check for `scguns:silenced_gunshot`; any other holder cached
+  in `OTHER_EVENTS` and dropped first), `mixin/senses/ServerLevelHearingMixin` (`levelEvent` HEAD, 2001 → `onLevelEvent`
+  with the block and the breaking player); each makes a `Noise` (kind, at, volume, range, alarm, source, cause, block,
+  words, verb, open, silenced, gun, autocannon), dropped at once unless a maid of the level (`MAIDS`, refreshed every
+  second) is within its range; `flush(server)` at `ServerTickEvent.Post` (the tests call it): marks give block noises
+  their cause, `merge` makes one noise of a break's level event and game event, a shot's events, an explosion's sound
+  and event, then per maid `hear()`: base = min(volume, 1) × (1 − d/range), sorted loudest first; under the threshold
+  without muffling: nothing (drawn if watched); else `muffle` (a `RayKey` cache for 20 ticks per source block and head
+  block, `hearRays` new lines per maid per second, over it: unheard) by `trace`, an exact voxel walk (Amanatides–Woo)
+  that sums the line's length inside each block by `kind()` (NONE, SOLID full collision, WOOL incl. carpets, GLASS
+  glass/panes/bars/TransparentBlock, LEAVES, LIQUID, DOOR closed door/trapdoor/gate, PARTIAL other collision) and takes
+  Π(1 − share)^length (the first try counted whole blocks, and a slanted line through a 1-thick wall hit two voxels:
+  the heard death read "from somewhere"); heard ≥ threshold, clear ≥ 3×; `threshold` = `hearThreshold` × `mask`
+  (Weather.here: wet 2×, heavy 1.5×, thunder 1.5×; kept 100 ticks; `testMask`), asleep ≥ 0.4; `estimate` (angle
+  ±(6° + 25°·(1−factor) + 10°·d/range), distance ±(10% + 30%·(1−factor)), `errorScale` for tests); `used` (habit per
+  kind, what (type/block/id) and 16-block cube, halving in 6000 ticks; used at 6, at 20 when alarm ≥ 2); words (clear:
+  data map words, "a Zombie groaning" via `creature()` (maid: her name; player: "someone"; type names cached),
+  "stone breaking", "a door opening", "a gunshot", "a cannon firing"; faint: "something groaning", "footsteps", "a
+  creak", "a boom", "a sharp crack", "a faint note"), `where` ("close by"/"nearby"/"far" < 8/24, "to the <dir>", ",
+  above"/", below" when |dy| > 4 and > half the horizontal; factor < 0.3: "from somewhere to the <dir>"); `effects`:
+  `Tracks.heard` for a living source (CREATURE, STEPS, ALARM), then (not used, and the cause or source not seen now)
+  `event` (Events.heard: explosion, cannon, shots ("heard 3 gunshots nearby to the north (a Revolver, by the
+  sound)"), break/door/container/note, lightning < 32 blocks, alarm, a creature sound with data-map words and alarm
+  2) and `report` (explosion, cannon or unsilenced shot with its estimate within `BlockMemory.PLACE_RADIUS` of a
+  household place, her master not within 48 blocks of the sound or elsewhere: `hazard` report
+  `maidbrain.report.heard_at_place`, per place and kind per `hazardCooldown`). `perceive(maid, at, volume, range)` for
+  deaths. Stats in `sight memory` ("Heard: …. Hearing: …"), `resetStats` with `tune reset`; `PHASE` timers for the
+  tests. New `senses/Audible`: the `maidbrain:audible` data map on `sound_event` (kind, alarm low/medium/high, words,
+  range), `classify` and `verb` from the sound's name (cached per name), default entries in
+  `data/maidbrain/data_maps/sound_event/audible.json` (creeper and TNT fuse, raid horn, bell, generic explode, lightning,
+  fireworks as other). Guns and cannons need no hook (checked in the jars, Vineflower, local only): Scorched Guns
+  1.1.6.1's `ServerPlayHandler.playFireSound` emits `GameEvent.PROJECTILE_SHOOT` (silenced: `ModGameEvents.SILENCED_GUNSHOT`,
+  `scguns:silenced_gunshot`, radius 8) from the shooter; the gun by `guns` (default `gunOf`: an `scguns` item whose class
+  name has "Gun", by its name); its `S2CMessageGunSound` goes to clients only. Big Cannons' shells are projectiles:
+  their first tick's PROJECTILE_SHOOT has no owner, so `projectileAt` finds the shell (tickCount ≤ 3), and
+  "autocannon"/"bullet" in its type's path makes it an autocannon (CBC's `CBCUtils.playBlastLikeSoundOnServer`, used by
+  autocannons, sends a client packet only). `Tracks`: `heard`, `heardAt`, `heardWords`, `heardBlocked`, `heardUsed`,
+  `heardCount`; `heardWithin`, `byEar()` (heard since last seen, not older than a blow), `place()`; `latest`,
+  `knownWithin`, `knowsThreat`, `threats` (sorted by place), `hostileSeenNear` count heard; `words`/`where` by ear
+  ("a Husk, heard about 6 blocks west of her just now, behind a wall"); `Tracks.heard(...)`, `believed(maid, e)`.
+  `ReportTriggers.checkHeardThreats` when none in sight (`threat_heard_one/many`, kind "threat", not when `heardUsed`).
+  `Safety.threats`, the outmatched count and `nearAny` use `believed` positions. `MaidContext.threatsSeen`: "none seen
+  or heard in the last minute" with hearing on. `Events`: `How.HEARD`, `heard(maid, key, text, again, merge, now,
+  journal)` (merged within `merge` ticks: `again` with %d, else "(N times)"; journal "happened" on the first),
+  `heardDeath` (people, maids, owned animals, not silent; "heard X die <where>"; faint "someone"). Config
+  `senses.hearing` (on); `threatsFromSight`'s comment updated. `SightTuning`: `hearThreshold` 0.05, `hearRays` 40,
+  `muffleSolid` 0.55, `muffleWool` 0.85, `muffleGlass` 0.25, `muffleLeaves` 0.1, `muffleLiquid` 0.35, `muffleDoor` 0.4,
+  `mufflePartial` 0.3 (session only, no config entries yet). Visualiser: `Payloads.HeardView` (maid, ear, src, est,
+  loud, flags HEARD 1, CLEAR_F 2, USED 4, RAYLESS 8, BLOCKED 16), `SightShow.sendHeard`/`lastHeard`, client
+  `SightLines.onHeard`/`heardShown`/`drawSound` (kept 40 ticks). `mind.logTrace` (the user, 20:46: "shape the log lines
+  to contain what's most useful for diagnostics", not the whole request): a request's line ends `| asked (<role>):
+  <last non-system message, cut 600> | knew: <MaidContext.logLines>` (asked left out for "chat": her master's message
+  has its own "you" line); `MaidContext.logLines` = Where she is, Threats near her, Hazards she's seen nearby, What she
+  noticed lately, Her latest report (the switched-on ones); `MindTrace.add(..., logged)` supplier, run only when logging.
+  Tests: `HearingSelfTest` (scene at y 200, spawn + 70, 70; before EventsSelfTest; TEST_FROM_SIGHT for Hibiki since
+  the run's `Tracks.testDefault` is the old scan): note blocks open/stone/wool, rain (testMask) and the game's rain
+  → 2×, asleep, words, error over 20 tries, Husk heard then seen, heard threat report + cooldown + context, safety
+  outmatched by heard Husks, explosion + 3 shots (+ an arrow ignored) + journal, door habituation, her own door vs
+  Akatsuki, a block broken once, the creeper fuse data map, a heard death, the visualiser view, the switch, the log
+  line, the cost (50 cows in "rain": as in play, each moos with 1/6 chance a second, median over 30 s; and every cow
+  every second); ClientTest 4012/4018 (two sounds drawn). Cost on the 2-core workspace (storage-only run): as in play
+  (~8 sounds/s) 0.065 ms per maid per second (median; mean 0.073); 50 a second 0.29 (median; mean 0.70, GC pauses);
+  the full run: 0.063 (mean 0.062) and 0.25 (mean 0.56). Full run 907 of 907; storage-only 384 of 384. Client test
+  138 of 138 (first try 136: the copied world was at night, so the 0.18.0 sight check saw nothing, and the sounds came
+  before `sight show` reached the server; ClientTest 4000 now sets noon, the sounds play at 4014; frame shot 46 shows
+  the note block's green box and the white cross). Server threads only: a mod playing a sound off the server thread
+  isn't heard (her state isn't shared).
+  Before the cost check measured medians it failed at 0.6–1.1 ms means with every cow every second; per-phase timers
+  showed the time moving between phases run to run (GC), and a classify/verb cache and a chunk per line traced came
+  of it.
 - 0.21.9 (2026-11-27, 16:37–). The user, on 0.21.8's question (master-asked mark over an existing place): "the most
   natural way to go about an already marked place is just having her tell me it's already marked and until when,
   without doing anything else." Read as: nothing new asked = no keep, no days, no run, and at empty or `sameThing`
@@ -413,7 +486,8 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   still moves, keep or days still change terms. Also: with at empty and the name marked (same dim, not a routine), the
   spot stays the place's own ("where it is"), and a blank note keeps the old one; the same-spot result says "Before, it
   was X's own, until …" instead of "replaces the old spot". ErrandSelfTest's porch re-mark now moves 2 blocks east and
-  back; its test camp check takes either wording. Full run 889 of 889 (client test not rerun: server-side).
+  back; its test camp check takes either wording. Full run 889 of 889 (client test not rerun: server-side). Installed by
+  the user 2026-11-27, 19:08, with `mind.logTrace = "AI"` set in the pack's config.
 - 0.21.8 (2026-11-27, 15:57–). The user (the game closed, so the Mind trace of "Please mark it" was gone): add logging,
   "useful both now and later"; a simulated self-test optional. `mind.logTrace` (OFF default, as offered; AI; ALL adds
   path and routine events) logs each trace event from `MindTrace.add` via `MaidBrain.LOG` as `[Mind] <maid>, day <d>
@@ -1238,7 +1312,7 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   Bash heredocs with long Python bodies failed once here ("unexpected EOF"): write the script to a file and run it.
 - Build in the cloud workspace (JDK 21): copy the project from the PC (tar via `claude-tmp\claude\`), put the TLM and
   Self-Talk jars `libs/README.txt` names into `libs/`, `run-selftest/mods/` and `run-client/mods/`. `./gradlew build`.
-- `./gradlew runSelftest` (756 at 0.20.0, the crank flake aside; 747 of 747 at 0.19.1; 741 of 741 at 0.19.0, 323 with only.txt storage, 134 client checks; 708 checks, 707 passing on the 2-core workspace (the pathfinder speed check at 6.08 µs), 399 routines-only, 132 client checks at 0.17.8; 694 checks and 127 client checks at 0.17.7; 683 checks, 379 routines-only, at 0.17.6; 677 checks and 124 client checks at 0.17.5; 663 at 0.17.4; 654 and 119 at 0.17.3; 605 checks at 0.17.1 with packfixes 1.33.0, Personality 1.6.5 and Create: Atmospherics in `run-selftest/mods`, client checks not rerun; 590 checks and 110 client checks at 0.17.0, `only.txt` `routines` for script U alone; 553 checks and 97 client checks at 0.16.1; 533 checks at 0.16.0 with Sable 2.0.6, Create: Atmospherics 2.0.0 and Lithium 0.15.4 added to
+- `./gradlew runSelftest` (907 of 907 at 0.22.0, 384 with only.txt storage, 138 client checks; 756 at 0.20.0, the crank flake aside; 747 of 747 at 0.19.1; 741 of 741 at 0.19.0, 323 with only.txt storage, 134 client checks; 708 checks, 707 passing on the 2-core workspace (the pathfinder speed check at 6.08 µs), 399 routines-only, 132 client checks at 0.17.8; 694 checks and 127 client checks at 0.17.7; 683 checks, 379 routines-only, at 0.17.6; 677 checks and 124 client checks at 0.17.5; 663 at 0.17.4; 654 and 119 at 0.17.3; 605 checks at 0.17.1 with packfixes 1.33.0, Personality 1.6.5 and Create: Atmospherics in `run-selftest/mods`, client checks not rerun; 590 checks and 110 client checks at 0.17.0, `only.txt` `routines` for script U alone; 553 checks and 97 client checks at 0.16.1; 533 checks at 0.16.0 with Sable 2.0.6, Create: Atmospherics 2.0.0 and Lithium 0.15.4 added to
   `run-selftest/mods`, plus 93 client checks; 427 with script G; 418 checks at 0.15.0 with Create 6.0.10, packfixes 1.30.0, MCA 7.7.36-beta.3, Create: Lights & Controls 2.2.1 and Create: Stats & Power 1.16.0 in
   `run-selftest/mods`; at 0.7.0: 142
   without Create, 142 with Maid Use Hand Crank added). The crank checks (`CrankSelfTest`) run over ticks 61–660 after
@@ -1368,6 +1442,10 @@ Keeping it current (the user's choice, 2026-11-27):
   for the planner (written into the roadmap's "Learning from experience" tab: build them into step 12 phase 1 and
   ask Planner for the exact names and types then); routines phase 3's constraints (written into the main tab,
   Step 10, after Phases: take Planner up on drafting the JSON and the checker rules when phase 3 starts).
+- **`claude-tmp`** (the user's decision, 2026-11-27, 19:28): a shared workspace for the user, Core and Planner, with
+  both sessions given access to all of it. Planner's work goes in `claude-tmp\planner\` (its commit messages for the
+  user included), Core's in `claude-tmp\claude\`: good housekeeping, not a limit. Either session asks the user before
+  any potentially risky step there.
 
 ## Status and open threads (2026-11-20)
 

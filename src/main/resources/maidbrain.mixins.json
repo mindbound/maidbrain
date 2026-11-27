@@ -25,7 +25,8 @@
     "path.MaidMoveControlSwimMixin",
     "path.MaidNavigationManagerMixin",
     "research.ServerLevelCensusMixin",
-    "senses.LevelChunkSightMixin"
+    "senses.LevelChunkSightMixin",
+    "senses.ServerLevelHearingMixin"
   ],
   "injectors": {
     "defaultRequire": 1

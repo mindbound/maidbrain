@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'local.maidbrain'
-version = '0.21.9'
+version = '0.22.0'
 
 base {
     archivesName = 'maidbrain'

@@ -127,7 +127,7 @@ public final class MaidContext {
     public static String threatsSeen(EntityMaid maid, List<? extends String> mods) {
         long now = maid.level().getGameTime();
         List<local.maidbrain.senses.Tracks.Track> ts = local.maidbrain.senses.Tracks.threats(maid, mods, now, 1200);
-        if (ts.isEmpty()) return "none seen in the last minute";
+        if (ts.isEmpty()) return local.maidbrain.senses.Hearing.enabled() ? "none seen or heard in the last minute" : "none seen in the last minute";
         List<String> parts = new java.util.ArrayList<>();
         for (local.maidbrain.senses.Tracks.Track t : ts.subList(0, Math.min(3, ts.size()))) parts.add(local.maidbrain.senses.Tracks.words(maid, t, now, false));
         return String.join("; ", parts) + (ts.size() > 3 ? "; and " + (ts.size() - 3) + " more" : "");
@@ -145,6 +145,31 @@ public final class MaidContext {
         long hours = age / 1000;
         String when = hours < 1 ? "just now" : hours == 1 ? "an hour ago" : hours + " hours ago";
         return last.text().getString() + " (" + when + ")";
+    }
+
+    /**
+     * 0.22.0, for the game log ({@code mind.logTrace}): what her senses told her, as her context has it now (the lines
+     * that go with each request; computed again, as TLM does when it builds the request): "Where she is: …; Threats near
+     * her: …; Hazards she's seen nearby: …; What she noticed lately: …; Her latest report: …". Only the lines that are on.
+     */
+    public static String logLines(EntityMaid maid) {
+        List<String> parts = new java.util.ArrayList<>();
+        try {
+            if (!MaidBrainConfig.CONTEXT.get()) return "";
+            boolean sight = MaidBrainConfig.CONTEXT_SIGHT.get() && local.maidbrain.senses.BlockSight.enabled();
+            if (sight) parts.add("Where she is: " + item(place(maid)));
+            parts.add("Threats near her: " + item(threats(maid)));
+            if (sight) parts.add("Hazards she's seen nearby: " + item(local.maidbrain.senses.Hazards.nearby(maid)));
+            if (local.maidbrain.senses.Events.enabled()) parts.add("What she noticed lately: " + item(local.maidbrain.senses.Events.lately(maid)));
+            parts.add("Her latest report: " + item(latestReport(maid)));
+        } catch (RuntimeException | LinkageError e) {
+            parts.add("(context: " + e + ")");
+        }
+        return String.join("; ", parts);
+    }
+
+    private static String item(String v) {
+        return v == null ? "unknown" : v;
     }
 
     /** For the self-test: a value TLM would put into the context line, by key. */

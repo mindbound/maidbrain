@@ -61,15 +61,41 @@ public final class Tracks {
         /** She felt it hit her (game time), 0 if never. */
         public long felt;
         public int sightings;
+        /** 0.22.0: she last heard it (game time), 0 if never; where she thinks it was; what she heard ("a Zombie groaning"). */
+        public long heard;
+        @Nullable
+        public Vec3 heardAt;
+        @Nullable
+        public String heardWords;
+        /** The last sound came through a wall; it was one she's used to (no report for it). */
+        public boolean heardBlocked, heardUsed;
+        public int heardCount;
 
         Track(UUID id, String type) {
             this.id = id;
             this.type = type;
         }
 
-        /** When she last saw or felt it (never felt or never seen: the other). */
+        /** When she last saw, felt or heard it. */
         public long latest() {
-            return sightings == 0 ? felt : felt == 0 ? last : Math.max(last, felt);
+            long t = Math.max(felt, heard);
+            return sightings == 0 ? t : Math.max(last, t);
+        }
+
+        /** Heard within {@code ticks} of {@code now}. */
+        public boolean heardWithin(long now, long ticks) {
+            return heard > 0 && now - heard <= ticks;
+        }
+
+        /** What she knows of it now is by ear: heard since she last saw it (or never seen). */
+        public boolean byEar() {
+            return heard > 0 && heardAt != null && (sightings == 0 || heard > last) && heard >= felt;
+        }
+
+        /** Where she thinks it is: where she last saw it, or where she heard it since. */
+        @Nullable
+        public Vec3 place() {
+            return byEar() ? heardAt : at;
         }
 
         /** Seen (not only felt) within {@code ticks} of {@code now}. */
@@ -77,9 +103,9 @@ public final class Tracks {
             return sightings > 0 && now - last <= ticks;
         }
 
-        /** Known now: seen within {@code ticks}, or felt within {@code feltTicks}. */
+        /** Known now: seen or heard within {@code ticks}, or felt within {@code feltTicks}. */
         public boolean knownWithin(long now, long ticks, long feltTicks) {
-            return seenWithin(now, ticks) || felt > 0 && now - felt <= feltTicks;
+            return seenWithin(now, ticks) || heardWithin(now, ticks) || felt > 0 && now - felt <= feltTicks;
         }
 
         /** "east", "north-west"... from the sighting before to the last, or null if it hardly moved. */
@@ -239,6 +265,46 @@ public final class Tracks {
         if (t.at == null || t.sightings == 0) t.at = by.position();
     }
 
+    /**
+     * 0.22.0: she heard it: where she thinks it is, what she heard. Heard clearly ({@code clear}: a creature's own voice,
+     * well over her threshold), she can tell what it is ({@code name}: "a Zombie") and whether it's hostile; faintly, it
+     * stays "something". Joined with what she saw of it (the same creature), and settled when she sees it again.
+     */
+    public static void heard(EntityMaid maid, LivingEntity e, Vec3 est, boolean clear, String name, String words, boolean blocked, boolean used, long now) {
+        if (e == maid) return;
+        Store st = of(maid);
+        Track t = st.tracks.get(e.getUUID());
+        if (t == null) {
+            t = new Track(e.getUUID(), BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString());
+            t.first = now;
+            t.what = e instanceof Player ? "someone" : "something";
+            t.kind = Sight.kind(e);
+            st.tracks.put(e.getUUID(), t);
+            habit(st, t.type, now);
+        }
+        t.heard = now;
+        t.heardAt = est;
+        t.heardWords = words;
+        t.heardBlocked = blocked;
+        t.heardUsed = used;
+        t.heardCount++;
+        if (clear) {
+            if (!t.madeOut) t.what = name;
+            if (e instanceof Enemy) t.hostile = true;
+            t.person = e instanceof Player;
+            t.maid = e instanceof EntityMaid;
+            t.master = maid.getOwnerUUID() != null && maid.getOwnerUUID().equals(e.getUUID());
+        }
+        if (st.tracks.size() > CAP) prune(maid, now);
+    }
+
+    /** Where she believes a creature is: her memory's place for it, else where it really is (one she has no track of). */
+    public static Vec3 believed(EntityMaid maid, Entity e) {
+        Track t = of(maid).tracks.get(e.getUUID());
+        Vec3 p = t == null ? null : t.place();
+        return p == null ? e.position() : p;
+    }
+
     static void onHurt(LivingDamageEvent.Post event) {
         if (!(event.getEntity() instanceof EntityMaid maid) || maid.level().isClientSide()) return;
         if (event.getSource().getEntity() instanceof LivingEntity by) felt(maid, by, maid.level().getGameTime());
@@ -276,7 +342,7 @@ public final class Tracks {
      */
     public static boolean knowsThreat(EntityMaid maid, UUID id, long now, long ticks) {
         Track t = of(maid).tracks.get(id);
-        return t != null && (t.hostile && t.seenWithin(now, ticks) || t.felt > 0 && now - t.felt <= 100);
+        return t != null && (t.hostile && (t.seenWithin(now, ticks) || t.heardWithin(now, ticks)) || t.felt > 0 && now - t.felt <= 100);
     }
 
     /** The threats she knows of: made-out hostiles of the given mods (empty: any mod) seen within {@code ticks}, or felt lately. */
@@ -288,7 +354,7 @@ public final class Tracks {
             out.add(t);
         }
         Vec3 from = maid.position();
-        out.sort(java.util.Comparator.comparingDouble(t -> t.at == null ? 1e9 : t.at.distanceToSqr(from)));
+        out.sort(java.util.Comparator.comparingDouble(t -> t.place() == null ? 1e9 : t.place().distanceToSqr(from)));
         return out;
     }
 
@@ -303,7 +369,9 @@ public final class Tracks {
     /** Hostiles she has seen near a spot within {@code ticks} (getting to safety: is that place safe, as far as she knows). */
     public static boolean hostileSeenNear(EntityMaid maid, Vec3 spot, double radius, long now, long ticks) {
         for (Track t : of(maid).tracks.values()) {
-            if (t.hostile && t.at != null && t.seenWithin(now, ticks) && t.at.distanceToSqr(spot) <= radius * radius) return true;
+            if (!t.hostile) continue;
+            if (t.at != null && t.seenWithin(now, ticks) && t.at.distanceToSqr(spot) <= radius * radius) return true;
+            if (t.heardAt != null && t.heardWithin(now, ticks) && t.heardAt.distanceToSqr(spot) <= radius * radius) return true; // 0.22.0
         }
         return false;
     }
@@ -319,6 +387,11 @@ public final class Tracks {
     /** "an Ogre, last seen 15 blocks east of you 20 seconds ago, coming at you" (or "felt hit you ..."). */
     public static String words(EntityMaid maid, Track t, long now, boolean ofYou) {
         StringBuilder b = new StringBuilder(t.what == null ? "something" : t.what);
+        if (t.byEar()) { // 0.22.0: "an Ogre, heard about 15 blocks north-east of you 20 seconds ago, behind a wall"
+            b.append(", heard ").append(heardWhere(maid, t, ofYou)).append(' ').append(ago(now - t.heard));
+            if (t.heardBlocked) b.append(", behind a wall");
+            return b.toString();
+        }
         if (t.at != null) {
             double d = Math.sqrt(t.at.distanceToSqr(maid.position()));
             String dir = Sight.direction(maid.position(), t.at);
@@ -339,8 +412,21 @@ public final class Tracks {
         return doing.replace("your master", "her master").replace("at you", "at her");
     }
 
+    /** "about 15 blocks north-east of you", "right by her": where she heard it, roughly. */
+    static String heardWhere(EntityMaid maid, Track t, boolean ofYou) {
+        double d = Math.sqrt(t.heardAt.distanceToSqr(maid.position()));
+        String dir = Sight.direction(maid.position(), t.heardAt);
+        if (d < 1.5 || dir.startsWith("right here")) return "right by " + (ofYou ? "you" : "her");
+        String dist = BlockWords.dist(d, true);
+        return (dist.startsWith("about") ? dist : "about " + dist) + " " + dir + (ofYou ? " of you" : " of her");
+    }
+
     /** "15 blocks east, coming at her", "right by her" (reports, in her master's words about her). */
     public static String where(EntityMaid maid, Track t) {
+        if (t.byEar()) { // 0.22.0: "about 15 blocks north-east, behind a wall"
+            String w = heardWhere(maid, t, false).replace(" of her", "");
+            return t.heardBlocked ? w + ", behind a wall" : w;
+        }
         String w;
         if (t.at == null) w = "near her";
         else {

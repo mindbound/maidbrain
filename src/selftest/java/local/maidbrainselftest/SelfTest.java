@@ -845,6 +845,7 @@ public final class SelfTest {
             check("codec: send result", roundTrip(Payloads.SendResult.CODEC, sr, server).equals(sr), sr);
             Payloads.Watch w = new Payloads.Watch(List.of(reimu.getUUID(), marisa.getUUID()));
             check("codec: watch", roundTrip(Payloads.Watch.CODEC, w, server).equals(w), w);
+            HearingSelfTest.run(server); // 0.22.0
             EventsSelfTest.run(server); // 0.21.0: last, as it moves the game clock on by ten minutes
         } catch (Throwable t) {
             fail++;

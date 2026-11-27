@@ -122,6 +122,22 @@ public final class SightShow {
         }
     }
 
+    /** The last heard view sent (tests). */
+    @Nullable
+    public static Payloads.HeardView lastHeard;
+
+    /** 0.22.0: what she heard, to whoever watches her (tests: kept in {@link #lastHeard}). */
+    public static void sendHeard(EntityMaid maid, Payloads.HeardView v) {
+        Set<UUID> s = SHOWN.get(maid.getUUID());
+        if (s == null || s.isEmpty()) return;
+        lastHeard = v;
+        if (maid.getServer() == null) return;
+        for (UUID id : s) {
+            ServerPlayer p = maid.getServer().getPlayerList().getPlayer(id);
+            if (p != null && p.level() == maid.level()) PacketDistributor.sendToPlayer(p, v);
+        }
+    }
+
     static Payloads.SightView hidden(int maid) {
         return new Payloads.SightView(maid, 0, 0, 0, 0, 0, 0, 0, 0, new float[0], new byte[0], new int[0], new int[0], new int[0], new byte[0], new byte[0],
                 new float[0], new byte[0]);
@@ -184,7 +200,10 @@ public final class SightShow {
             c.getSource().sendSuccess(() -> Component.literal("Maid Brain: showing " + name + "'s glances (" + SightTuning.glanceTicks()
                     + " ticks apart): lines green where they got through, red where stopped; blocks she saw in their kind's colour, "
                     + "dim at the side of her view; turned away: grey out of view, blue too far, purple too dark, red hidden, white left for later; "
-                    + "her field of view cyan (centre) and teal (side)." + (BlockSight.enabled() ? "" : " Her block sight is off (senses.blockSight).")), false);
+                    + "her field of view cyan (centre) and teal (side)." + (BlockSight.enabled() ? "" : " Her block sight is off (senses.blockSight).")
+                    + (Hearing.enabled() ? " Sounds (0.22.0): a box at each, with a line to her head: green heard clearly, yellow faintly, blue one she's "
+                    + "used to, grey and crossed out under her threshold, magenta skipped (line limit); brighter when louder at her ears; a white "
+                    + "cross where she thinks it was. Tune: hearThreshold and muffleSolid, muffleWool... in /maidbrain sight tune." : "")), false);
         } else {
             PacketDistributor.sendToPlayer(player, hidden(maid.getId()));
             c.getSource().sendSuccess(() -> Component.literal("Maid Brain: no longer showing " + name + "'s glances."), false);
@@ -227,6 +246,8 @@ public final class SightShow {
         sb.append(near.isEmpty() ? "none in this dimension" : String.join("; ", near)).append(". Glances: ").append(BlockSight.stats()).append('.');
         // 0.20.0: creatures
         sb.append(" Creatures: ").append(Tracks.summary(maid, now, 4)).append(". ").append(Sight.stats()).append('.');
+        // 0.22.0: sounds
+        sb.append(" Heard: ").append(Hearing.recentWords(maid, 4)).append(". Hearing: ").append(Hearing.stats()).append('.');
         c.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
         return 1;
     }
@@ -304,6 +325,7 @@ public final class SightShow {
         double v = SightTuning.set(k, DoubleArgumentType.getDouble(c, "value"));
         BlockSight.resetStats();
         Sight.resetStats();
+        Hearing.resetStats();
         c.getSource().sendSuccess(() -> Component.literal("Maid Brain: " + k.id + " (" + k.what + ") is " + fmt(v) + " for this session (config "
                 + fmt(k.configured()) + "; bounds " + fmt(k.min) + " to " + fmt(k.max) + ")."), false);
         return 1;
@@ -317,6 +339,7 @@ public final class SightShow {
         SightTuning.reset();
         BlockSight.resetStats();
         Sight.resetStats();
+        Hearing.resetStats();
         c.getSource().sendSuccess(() -> Component.literal("Maid Brain: her sight's numbers are the config's again."), false);
         return 1;
     }

@@ -796,6 +796,46 @@ public final class Payloads {
         @Override public Type<SightView> type() { return TYPE; }
     }
 
+    /**
+     * 0.22.0: sounds she heard (or that stayed under her threshold) since the last view, for {@code /maidbrain sight show}:
+     * where each was, where she thinks it was, its loudness at her ears, and flags (Hearing.HEARD, CLEAR_F, USED, RAYLESS,
+     * BLOCKED).
+     */
+    public record HeardView(int maid, float ex, float ey, float ez, float[] src, float[] est, float[] loud, byte[] flags) implements CustomPacketPayload {
+        public static final Type<HeardView> TYPE = payloadType("heard_view");
+        public static final int MAX = 128;
+        public static final StreamCodec<FriendlyByteBuf, HeardView> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.maid);
+                    buf.writeFloat(p.ex);
+                    buf.writeFloat(p.ey);
+                    buf.writeFloat(p.ez);
+                    int n = Math.min(MAX, p.flags.length);
+                    buf.writeVarInt(n);
+                    for (int i = 0; i < n; i++) {
+                        for (int j = 0; j < 3; j++) buf.writeFloat(p.src[i * 3 + j]);
+                        for (int j = 0; j < 3; j++) buf.writeFloat(p.est[i * 3 + j]);
+                        buf.writeFloat(p.loud[i]);
+                        buf.writeByte(p.flags[i]);
+                    }
+                },
+                buf -> {
+                    int maid = buf.readVarInt();
+                    float ex = buf.readFloat(), ey = buf.readFloat(), ez = buf.readFloat();
+                    int n = Math.min(MAX, buf.readVarInt());
+                    float[] src = new float[n * 3], est = new float[n * 3], loud = new float[n];
+                    byte[] flags = new byte[n];
+                    for (int i = 0; i < n; i++) {
+                        for (int j = 0; j < 3; j++) src[i * 3 + j] = buf.readFloat();
+                        for (int j = 0; j < 3; j++) est[i * 3 + j] = buf.readFloat();
+                        loud[i] = buf.readFloat();
+                        flags[i] = buf.readByte();
+                    }
+                    return new HeardView(maid, ex, ey, ez, src, est, loud, flags);
+                });
+        @Override public Type<HeardView> type() { return TYPE; }
+    }
+
     static String cut(String s, int max) {
         return s == null ? "" : s.length() <= max ? s : s.substring(0, max - 1) + "…";
     }

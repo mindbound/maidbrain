@@ -1367,6 +1367,7 @@ final class ClientTest {
                         ServerLevel sl = server.overworld();
                         ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                         EntityMaid m = (EntityMaid) sl.getEntity(marisa);
+                        sl.setDayTime(6000); // 0.22.0: noon, whatever time the copied world had (at night her glances saw nothing: "0 seen")
                         sightFrom = p.position();
                         BlockPos b = p.blockPosition().offset(3, 0, -12);
                         b = new BlockPos(b.getX(), sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, b.getX(), b.getZ()), b.getZ());
@@ -1412,6 +1413,16 @@ final class ClientTest {
                     ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                     if (sightAt != null) p.connection.teleport(sightAt.getX() - 5.5, sightAt.getY() + 5, sightAt.getZ() + 0.5, -90, 32);
                 }).join();
+                case 4014 -> server.submit(() -> { // 0.22.0: two sounds for her to hear, once 'sight show' has reached the server
+                    ServerLevel sl = server.overworld();
+                    EntityMaid m = (EntityMaid) sl.getEntity(marisa);
+                    if (m != null) {
+                        sl.playSeededSound(null, m.getX() + 4, m.getY() + 1.5, m.getZ(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HARP,
+                                net.minecraft.sounds.SoundSource.RECORDS, 3f, 1f, 0L); // heard
+                        sl.playSeededSound(null, m.getX() - 9, m.getY() + 1.5, m.getZ(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HARP,
+                                net.minecraft.sounds.SoundSource.RECORDS, 0.05f, 1f, 0L); // under her threshold: crossed out
+                    }
+                }).join();
                 case 4016 -> frameShot("46_sight_lines");
                 case 4018 -> {
                     Class<?> sl = Class.forName("local.maidbrain.client.SightLines");
@@ -1419,6 +1430,8 @@ final class ClientTest {
                     int[] n = (int[]) sl.getMethod("counts").invoke(null);
                     check("sight lines (0.18.0): her glances arrive on the client while someone watches, with lines and the blocks she saw",
                             shown == 1 && n[0] > 3 && n[2] >= 4, shown + " shown, " + n[0] + " lines, " + n[1] + " blocks, " + n[2] + " seen");
+                    int heard = (int) sl.getMethod("heardShown").invoke(null);
+                    check("sight lines (0.22.0): what she heard arrives too and is drawn (the note block, and the faint one crossed out)", heard >= 2, heard + " sounds");
                     mc.player.connection.sendCommand("maidbrain sight hide " + marisa);
                     mc.player.connection.sendCommand("maidbrain sight tune reset");
                 }

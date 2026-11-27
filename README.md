@@ -3,7 +3,7 @@
 A local NeoForge 1.21.1 mod for the pack: extended capabilities for Touhou Little Maid's AI and for how maids deal with
 the world, beyond what TLM itself offers. Private; not published.
 
-**0.21.9** (2026-11-27) has three pieces in one screen: a **chat screen** for talking to your maids from anywhere within
+**0.22.0** (2026-11-27) has three pieces in one screen: a **chat screen** for talking to your maids from anywhere within
 range, one, several or all at once, with each maid's conversation shown in the screen (it replaces Tell Maids'
 `/tellmaid`, which is awkward to type and fills the command history); a **maid console**: each maid's status, and
 buttons for follow or stay home, sit or stand, item pickup, task and schedule that act at once, without the AI or tokens;
@@ -65,7 +65,7 @@ her worded report has the numbers as they stand; her pathfinder's first try stop
 a search that only checks whether she could get somewhere no longer changes the walk she's on, and her trace names what
 each search of her own walks was for and who asked. New in 0.17.7: item names are found in an index built once a
 session (about 0.003 ms a name instead of 7 to 150, which made Run once hitch), and in the routines editor an item piece
-shows one Item icon, its item chosen from a searchable list of every item with their icons. New in 0.21.9: asked to mark a place that's already marked, she says so and until when, and changes nothing. New in 0.21.8: her Mind trace in the game log (config `mind.logTrace`), and a place she marks "until it's gone" at an infection place works. New in 0.21.7: leading you somewhere reports once ("Led you to …"), also when she goes home right after. New in 0.21.6: your household's places on Xaero's Minimap (a "Maid Brain" waypoint set; turn on Xaero's "Render all waypoint sets" to see it beside yours), the routine check Place exists, and Mark place's Keep (this run, days, until gone). New in 0.21.5: places of her own (temporary, or until what they mark is gone), one way to say where (a place, something she remembers, coordinates), `lead_to` (she leads you there), the routine steps Mark place and Forget place, and places she marks by herself (Spore's infection at a household place, up to two a night from her diary). New in 0.21.4: her reports are marked ⚠ only when something's wrong (hurt, a threat or hazard, a failed errand), ✉ in blue for news (an errand done, a routine's report); what she went to check on is reported in your words, and her journal gets a short line. New in 0.21.3: an item's exact name means that item only ("Wheat" is never her Wheat Seeds), and a routine's Store of all of something she has none of is skipped. New in 0.21.1 and 0.21.2: a routine's Takes and Stores count by themselves (a second Take of the same item takes its own count; a Store of `"taken"` puts away what she took and still carries, and is skipped when nothing is left), and their counts survive a save and quit or a pause of her routine task. New in 0.21.0: **her recent events**: what happened around her and to her, as she saw and felt it, in her context (*What she noticed lately*) and, the notable ones, her journal; it takes over Self-Talk's environment events (switch those off: `event_context.enabled = false` in Self-Talk's config). New in 0.20.2: the blocks she notices and her Create pack skill follow the pack's mod changes (Design n' Decor, Visual Workbench and Buzzy Beez out, Create: Simulated Additions' engines in). New in 0.20.1: Self-Talk's welcome greetings stay in your language (a short reply-language reminder at the end of a request whose last message is in Chinese characters, as Self-Talk's prompts are), and the self-test's crank flake is found and gone (a test setup problem, not her crank work). New in 0.20.0: **seeing creatures**: her half-second glances take in creatures too, kept in a short-term memory (what each is, where she last saw it, which way it went, what it was doing), and blows she feels count; threat reports, her context's threats, getting to safety and the routines' "hostiles in sight" go by what she has seen instead of scanning through walls (`senses.threatsFromSight`, on; until she can hear, a threat behind her goes unnoticed until she turns or it hits her); recall_seen covers creatures; the ray visualiser draws them (see *Seeing creatures*). New in 0.19.1: `check_seen`: she goes to look at something she remembers (or at a household place) and tells you at once how it is now against how she remembered it; recall_seen says when what it remembers is old enough to have changed. New in 0.19.0: **making sense of what she sees** (seeing blocks phase 2): a field, an ore vein or an infested patch is one thing in her memory; `recall_seen` answers from it ("is the wheat ripe?"); she knows what a place looks like (a small room with a window, a cave, outdoors by water); hazards she's seen are in her context, and she reports fire or infection at home and armed explosives at once; place_contents names the containers she's seen there but never opened (see *Making sense of it*). New in 0.18.3: her glances read only the weather's visibility (kept 5 seconds, without Create: Atmospherics' forecast) and reuse what they saw at the side of her view. New in 0.18.2: her glances do less work per block and skip empty parts of the world at once; Create: Railgun's rail and core are machines. New in 0.18.1: her passive glances skip blocks she saw lately just as she remembers them and blocks hidden from about the same spot (`senses.recheckTicks`), and `/maidbrain sight memory` says where a glance's time goes and lists one kind (`memory kind glow`). New in 0.18.0: **her eyes for blocks** (step 8, layer 2, phase 1): she sees the blocks that matter (chests, doors, crops, lights, fire, machines, the census's kinds) when they're in her view, with a clear line from her eyes and enough light, and remembers each as she saw it; look_around names them; `/maidbrain sight show` draws her glances in the world, `/maidbrain sight tune` sets her sight's numbers for the session, `/maidbrain sight memory` lists what she remembers (see *Her eyes for blocks*). New in 0.17.12: fixes from the second census (lamps the light check missed, glowing devices as machines, alarms as warnings, freezers out of errand storage). New in 0.17.11: hazard stripes and caution blocks seen as low-weight warning areas. New in 0.17.10: the census review applied: natural glow (as glow) beside lights someone made, thrusters, warning signs, hazards, furniture storage her errands may use, ammunition as explosive and ammo boxes as containers, colony huts as landmarks, and an errand storage check in the census file. New in 0.17.9: the block census (`/maidbrain census blocks`), the first piece of seeing blocks (step 8,
+shows one Item icon, its item chosen from a searchable list of every item with their icons. New in 0.22.0: **her hearing**: the sounds the server plays reach her, fainter with distance and through walls (wool most, then stone, doors, water, glass, leaves), harder to hear in rain and thunder and only loud ones while she sleeps; a creature she hears clearly is in her creature memory (a threat behind a wall is reported, counted for getting to safety, and in her context), explosions, shots, cannons, blocks broken and doors are in her recent events, and an explosion or gunfire at a household place while you're away is reported; sounds she keeps hearing at one place stop being news; `/maidbrain sight show` draws what she hears (see *Her hearing*). New in 0.21.9: asked to mark a place that's already marked, she says so and until when, and changes nothing. New in 0.21.8: her Mind trace in the game log (config `mind.logTrace`), and a place she marks "until it's gone" at an infection place works. New in 0.21.7: leading you somewhere reports once ("Led you to …"), also when she goes home right after. New in 0.21.6: your household's places on Xaero's Minimap (a "Maid Brain" waypoint set; turn on Xaero's "Render all waypoint sets" to see it beside yours), the routine check Place exists, and Mark place's Keep (this run, days, until gone). New in 0.21.5: places of her own (temporary, or until what they mark is gone), one way to say where (a place, something she remembers, coordinates), `lead_to` (she leads you there), the routine steps Mark place and Forget place, and places she marks by herself (Spore's infection at a household place, up to two a night from her diary). New in 0.21.4: her reports are marked ⚠ only when something's wrong (hurt, a threat or hazard, a failed errand), ✉ in blue for news (an errand done, a routine's report); what she went to check on is reported in your words, and her journal gets a short line. New in 0.21.3: an item's exact name means that item only ("Wheat" is never her Wheat Seeds), and a routine's Store of all of something she has none of is skipped. New in 0.21.1 and 0.21.2: a routine's Takes and Stores count by themselves (a second Take of the same item takes its own count; a Store of `"taken"` puts away what she took and still carries, and is skipped when nothing is left), and their counts survive a save and quit or a pause of her routine task. New in 0.21.0: **her recent events**: what happened around her and to her, as she saw and felt it, in her context (*What she noticed lately*) and, the notable ones, her journal; it takes over Self-Talk's environment events (switch those off: `event_context.enabled = false` in Self-Talk's config). New in 0.20.2: the blocks she notices and her Create pack skill follow the pack's mod changes (Design n' Decor, Visual Workbench and Buzzy Beez out, Create: Simulated Additions' engines in). New in 0.20.1: Self-Talk's welcome greetings stay in your language (a short reply-language reminder at the end of a request whose last message is in Chinese characters, as Self-Talk's prompts are), and the self-test's crank flake is found and gone (a test setup problem, not her crank work). New in 0.20.0: **seeing creatures**: her half-second glances take in creatures too, kept in a short-term memory (what each is, where she last saw it, which way it went, what it was doing), and blows she feels count; threat reports, her context's threats, getting to safety and the routines' "hostiles in sight" go by what she has seen instead of scanning through walls (`senses.threatsFromSight`, on; since 0.22.0 also what she has heard clearly); recall_seen covers creatures; the ray visualiser draws them (see *Seeing creatures*). New in 0.19.1: `check_seen`: she goes to look at something she remembers (or at a household place) and tells you at once how it is now against how she remembered it; recall_seen says when what it remembers is old enough to have changed. New in 0.19.0: **making sense of what she sees** (seeing blocks phase 2): a field, an ore vein or an infested patch is one thing in her memory; `recall_seen` answers from it ("is the wheat ripe?"); she knows what a place looks like (a small room with a window, a cave, outdoors by water); hazards she's seen are in her context, and she reports fire or infection at home and armed explosives at once; place_contents names the containers she's seen there but never opened (see *Making sense of it*). New in 0.18.3: her glances read only the weather's visibility (kept 5 seconds, without Create: Atmospherics' forecast) and reuse what they saw at the side of her view. New in 0.18.2: her glances do less work per block and skip empty parts of the world at once; Create: Railgun's rail and core are machines. New in 0.18.1: her passive glances skip blocks she saw lately just as she remembers them and blocks hidden from about the same spot (`senses.recheckTicks`), and `/maidbrain sight memory` says where a glance's time goes and lists one kind (`memory kind glow`). New in 0.18.0: **her eyes for blocks** (step 8, layer 2, phase 1): she sees the blocks that matter (chests, doors, crops, lights, fire, machines, the census's kinds) when they're in her view, with a clear line from her eyes and enough light, and remembers each as she saw it; look_around names them; `/maidbrain sight show` draws her glances in the world, `/maidbrain sight tune` sets her sight's numbers for the session, `/maidbrain sight memory` lists what she remembers (see *Her eyes for blocks*). New in 0.17.12: fixes from the second census (lamps the light check missed, glowing devices as machines, alarms as warnings, freezers out of errand storage). New in 0.17.11: hazard stripes and caution blocks seen as low-weight warning areas. New in 0.17.10: the census review applied: natural glow (as glow) beside lights someone made, thrusters, warning signs, hazards, furniture storage her errands may use, ammunition as explosive and ammo boxes as containers, colony huts as landmarks, and an errand storage check in the census file. New in 0.17.9: the block census (`/maidbrain census blocks`), the first piece of seeing blocks (step 8,
 layer 2): every block in the pack sorted into what she'd see it as, written to `logs`. New in 0.17.8: how many
 of an item a step moves is a number piece of its own on the item piece's count side (any number value, worked out when
 the step starts; none: all of it; below 1 the step is skipped), one kind per item piece (a list of kinds is read as one
@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.21.9-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.22.0-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -971,6 +971,58 @@ settings).
   she only watched stay short-term.
 - **Setting:** `senses.recentEvents` (on).
 
+### Her hearing (0.22.0)
+
+Step 8's layer 3, cut to what the sound census showed the server can hear. Her ears are the census's hooks: every
+sound the server plays (creatures' voices and steps, doors and chests, a note block, a bell, TNT's fuse), blocks
+broken (the server's level event, with the block), and a few game events: a shot fired (Scorched Guns' guns: which
+gun, and whether it's silenced), a cannon's shell leaving the barrel (Create Big Cannons), lightning, an explosion.
+Machines, campfires and furnaces play only on the client, so she doesn't hear them yet.
+
+- **How loud at her ears:** as the game does it, full at the source and down to nothing at its range (16 blocks, or
+  16 × volume when louder: a note block carries 48, a gunshot 64, a cannon 128); then **muffled** along a line from the
+  sound to her head, each block between taking off a share: wool and carpet 85%, a solid block 55%, a closed door,
+  trapdoor or gate 40%, water or lava 35%, part blocks (slabs, stairs, fences) 30%, glass, panes and bars 25%, leaves 10%.
+  Starting values, to tune by ear (`/maidbrain sight tune muffleSolid 0.6` and so on, for the session).
+- **Whether she notices it:** over her threshold (`hearThreshold`, 0.05 of a sound at full volume right by her);
+  rain she sees or hears on the roof doubles it, a downpour and thunder raise it more; asleep, only loud sounds
+  (0.4), and she stays asleep. Three times over the threshold she hears it **clearly** and can tell what it is ("a
+  Zombie groaning", "stone breaking", "a door opening", "a gunshot (a Revolver, by the sound)"); fainter, she can't
+  ("something groaning", "a creak", "a boom", "a faint note"). A maid is known by her voice, a person is "someone".
+- **Where:** one of eight directions, close by (under 8 blocks), nearby (under 24) or far, above or below; off by an
+  angle and a share of the distance that grow with distance and muffling; through much ("from somewhere to the north").
+- **What comes of it:**
+  - a creature heard goes into her **creature memory**: heard clearly, she knows what it is and whether it's hostile;
+    it's one track with what she sees of it, and seeing it settles where it is. A hostile of the threat mods heard just
+    now is **reported** like one seen ("Heard an Ogre (about 15 blocks north-east, behind a wall).", same setting and
+    cooldown), counted by **getting to safety** at where she thinks it is, and in her context's *Threats near her*
+    ("an Ogre, heard about 15 blocks north-east of her 20 seconds ago, behind a wall");
+  - into her **recent events**: an explosion, a shot ("heard 3 gunshots nearby to the north"), a cannon, blocks
+    broken, a door or chest, a note block, lightning close by, a bell or a fuse, and deaths she hears but doesn't see
+    (people, maids, owned animals: "heard a Villager die nearby to the west"). Explosions, shots, cannons and deaths go
+    into her journal;
+  - an **explosion, a cannon or gunfire at a household place** while you're more than 48 blocks from it is reported
+    ("Heard an explosion at Storage room (about 20 blocks north of her).", with `reports.hazards`, once per place and
+    kind per `hazardCooldown`).
+- **Not news:** her own doings (a door she opened, a block she broke), what she sees happen anyway, and a sound she
+  keeps hearing at the same place (per kind and 16-block cube; 6 times, 20 for gunfire and explosions, the count
+  halving in 5 minutes): she's used to it, it still moves her creature memory but makes no events or reports.
+- **What a sound is** comes from its name ("entity.zombie.ambient", "block.stone.break", "block.wooden_door.open") and,
+  for the sounds the name doesn't tell, a data map: `data/<namespace>/data_maps/sound_event/audible.json`, keyed by
+  sound id, with `kind` (creature, steps, break, place, door, container, explosion, gunshot, cannon, thunder, note,
+  alarm, other, ignore), `alarm` (low, medium, high), `words` (her words when heard clearly) and `range` (blocks).
+  Maid Brain's own entries name a creeper's and TNT's fuse, a raid horn, a bell, and keep fireworks from counting as
+  explosions; the pack can add more through `kubejs/data` and `/reload`.
+- **Seeing it:** `/maidbrain sight show` also draws each sound: a box at the source with a line to her head, green
+  heard clearly, yellow faintly, blue one she's used to, grey and crossed out under her threshold, magenta skipped for
+  the line limit; brighter when louder at her ears; a white cross where she thinks it was. `/maidbrain sight memory`
+  adds what she heard lately and the cost.
+- **Cost:** a sound no maid could hear is dropped at once; a muffling line only when the sound could reach her
+  threshold unmuffled, kept a second per source block and head block, at most 40 new ones per maid per second
+  (`hearRays`), loudest first. On the dev server, 50 cows mooing around her as in play, in the rain (about 8 sounds a
+  second): 0.063 ms per maid per second; every cow every second (50 a second): 0.25.
+- **Setting:** `senses.hearing` (on). Off: as in 0.21.
+
 ## Sound census
 
 A research tool for step 8 of the roadmap (her senses): before she hears anything, it measures what a server-side
@@ -1346,6 +1398,24 @@ PC can't build.
 
 ## Versions
 
+- **0.22.0** (2026-11-27): **her hearing** (step 8, layer 3; see *Her hearing*): the sounds the server plays, blocks
+  broken, shots (Scorched Guns, with the gun and a silencer, no hook needed), cannons' shells (Big Cannons), lightning
+  and explosions reach the maids in range; loudness falls off with distance and is muffled by the length of the line
+  through each block between (wool, solid, doors, liquids, part blocks, glass, leaves); her threshold rises in rain
+  and thunder and while she sleeps; clearly heard she can tell what it is, faintly she can't; where in eight
+  directions, close, nearby or far, above or below, roughly. A creature heard goes into her creature memory, so a
+  threat behind a wall is reported ("Heard a Husk (about 6 blocks west, behind a wall)."), counted by getting to
+  safety and listed in *Threats near her*; explosions, shots, cannons, blocks broken, doors, a note block, a bell, a
+  fuse and close lightning go into her recent events, deaths she hears but doesn't see too ("heard a Wandering
+  Trader die close by to the west"), the loud ones into her journal; an explosion, a cannon or gunfire at a household
+  place while you're away is reported. Her own doings, what she sees anyway and sounds she keeps hearing at one place
+  aren't news. A data map (`maidbrain:audible` on sound events) names the sounds their names don't tell.
+  `/maidbrain sight show` draws what she hears, `sight memory` lists it with the cost, `sight tune` has the
+  hearing numbers. `mind.logTrace`: a request's line in the game log now ends with what it asked (unless it's your
+  own message, which has its line) and what her senses told her (where she is, threats, hazards, what she noticed
+  lately, her latest report), the user's choice over logging whole requests. Setting `senses.hearing` (on). Full
+  run 907 of 907, client checks 138 of 138; cost on the dev server: 0.063 ms per maid per second with 50 cows mooing around her as in play in the
+  rain (about 8 sounds a second; median), 0.25 with every cow every second.
 - **0.21.9** (2026-11-27, the user's answer to 0.21.8's question, option 3): marking a place that's already marked,
   with nothing new asked (no `at`, or `at` naming that place or what it marks within 8 blocks; no `keep`, no `days`;
   not a routine), returns "Already marked: \"…\" at x, y, z, whose (marked by …, on day …), until when. Nothing changed.

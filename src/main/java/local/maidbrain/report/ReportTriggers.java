@@ -328,7 +328,7 @@ public final class ReportTriggers {
             for (local.maidbrain.senses.Tracks.Track t : local.maidbrain.senses.Tracks.threats(maid, mods, now, SEEN_NOW)) {
                 if (t.seenWithin(now, SEEN_NOW) && t.at != null && t.at.distanceToSqr(maid.position()) <= (double) range * range) seen.add(t);
             }
-            if (seen.isEmpty()) return 0;
+            if (seen.isEmpty()) return checkHeardThreats(maid, mods, range, now);
             local.maidbrain.senses.Tracks.Track n = seen.getFirst();
             String where = local.maidbrain.senses.Tracks.where(maid, n);
             Component text = seen.size() == 1 ? ReportText.tr("maidbrain.report.threat_seen_one", n.what, where)
@@ -345,6 +345,24 @@ public final class ReportTriggers {
                 : ReportText.tr("maidbrain.report.threat_many", threats.size(), nearest.getName(), dist);
         report(maid, "threat", text);
         return threats.size();
+    }
+
+    /**
+     * 0.22.0: none in sight, but threats she heard just now and could tell for what they are ("Heard an Ogre (about 15
+     * blocks north-east, behind a wall)."), at where she thinks they are; not one she has got used to hearing there.
+     */
+    static int checkHeardThreats(EntityMaid maid, List<? extends String> mods, int range, long now) {
+        List<local.maidbrain.senses.Tracks.Track> heard = new java.util.ArrayList<>();
+        for (local.maidbrain.senses.Tracks.Track t : local.maidbrain.senses.Tracks.threats(maid, mods, now, SEEN_NOW)) {
+            if (t.byEar() && t.heardWithin(now, SEEN_NOW) && !t.heardUsed && t.heardAt.distanceToSqr(maid.position()) <= (double) range * range) heard.add(t);
+        }
+        if (heard.isEmpty()) return 0;
+        local.maidbrain.senses.Tracks.Track n = heard.getFirst();
+        String where = local.maidbrain.senses.Tracks.where(maid, n);
+        Component text = heard.size() == 1 ? ReportText.tr("maidbrain.report.threat_heard_one", n.what, where)
+                : ReportText.tr("maidbrain.report.threat_heard_many", heard.size(), n.what, where);
+        report(maid, "threat", text);
+        return heard.size();
     }
 
     /** 0.20.0: a threat seen within this many ticks counts as in sight now (her passive glances come every 10). */
