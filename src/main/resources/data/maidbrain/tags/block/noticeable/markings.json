@@ -1,0 +1,594 @@
+{
+  "_comment": "Maid Brain 0.17.11: hazard stripes and caution blocks: markings around a danger, seen as a low-weight warning area (the data map gives them weight 1, area).",
+  "replace": false,
+  "values": [
+    {
+      "id": "create_stats:hazard_trim",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:hazard_stripe_block",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:radiation_hazard_stripe_block",
+      "required": false
+    },
+    {
+      "id": "railways:black_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:black_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:black_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:black_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:blue_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:blue_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:blue_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:blue_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:brown_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:brown_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:brown_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:brown_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:chartreuse_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:chartreuse_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:chartreuse_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:chartreuse_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:cyan_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:cyan_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:cyan_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:cyan_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:diorite_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:diorite_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:diorite_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:diorite_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:dripstone_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:dripstone_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:dripstone_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:dripstone_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:granite_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:granite_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:granite_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:granite_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:gray_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:gray_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:gray_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:gray_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:green_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:green_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:green_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:green_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:light_blue_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:light_blue_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:light_blue_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:light_blue_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:light_gray_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:light_gray_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:light_gray_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:light_gray_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:lime_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:lime_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:lime_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:lime_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:limestone_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:limestone_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:limestone_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:limestone_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:magenta_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:magenta_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:magenta_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:magenta_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:maroon_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:maroon_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:maroon_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:maroon_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:ochrum_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:ochrum_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:ochrum_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:ochrum_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:olive_green_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:olive_green_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:olive_green_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:olive_green_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:orange_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:orange_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:orange_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:orange_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:pine_green_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:pine_green_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:pine_green_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:pine_green_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:pink_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:pink_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:pink_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:pink_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:purple_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:purple_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:purple_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:purple_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:red_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:red_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:red_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:red_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:royal_blue_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:royal_blue_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:royal_blue_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:royal_blue_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:scorchia_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:scorchia_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:scorchia_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:scorchia_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:sea_green_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:sea_green_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:sea_green_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:sea_green_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:tuff_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:tuff_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:tuff_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:tuff_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:turquoise_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:turquoise_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:turquoise_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:turquoise_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:vermilion_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:vermilion_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:vermilion_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:vermilion_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:white_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:white_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:white_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:white_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:yellow_hazard_stripes_chevron_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:yellow_hazard_stripes_chevron_on_white",
+      "required": false
+    },
+    {
+      "id": "railways:yellow_hazard_stripes_diagonal_on_black",
+      "required": false
+    },
+    {
+      "id": "railways:yellow_hazard_stripes_diagonal_on_white",
+      "required": false
+    },
+    {
+      "id": "tfmg:black_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:blue_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:brown_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:cyan_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:gray_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:green_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:light_blue_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:light_gray_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:lime_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:magenta_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:orange_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:pink_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:purple_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:red_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:white_caution_block",
+      "required": false
+    },
+    {
+      "id": "tfmg:yellow_caution_block",
+      "required": false
+    }
+  ]
+}

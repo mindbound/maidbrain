@@ -1,0 +1,33 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "local.maidbrain.mixin",
+  "plugin": "local.maidbrain.MaidBrainMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "crank.HandCrankBlockEntityMixin",
+    "crank.KineticBlockEntityMixin",
+    "crank.ItemFrameMixin",
+    "seat.SeatBlockMixin",
+    "tlm.UserPromptContextsMixin",
+    "tlm.LLMCallbackMixin",
+    "tlm.LLMOpenAIClientMindMixin",
+    "tlm.MaidAIChatManagerMindMixin",
+    "tlm.WorldWeatherContextMixin",
+    "tlm.LLMCallbackMessagesAccessor",
+    "errand.EntityMaidErrandMixin",
+    "errand.MaidFollowOwnerTaskMixin",
+    "errand.MaidFollowOwnerVehicleTaskMixin",
+    "errand.MaidBrainMixin",
+    "errand.MaidPanicTaskMixin",
+    "doors.MaidNodeEvaluatorDoorMixin",
+    "path.EntityMaidSwimMixin",
+    "path.MaidMoveControlSwimMixin",
+    "path.MaidNavigationManagerMixin",
+    "research.ServerLevelCensusMixin",
+    "senses.LevelChunkSightMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

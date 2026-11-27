@@ -1,0 +1,350 @@
+{
+  "_comment": "Maid Brain 0.17.9: Spore's infected and fungal blocks (its laboratory blocks, doors and lights are left out). 0.17.10: more from the census review.",
+  "replace": false,
+  "values": [
+    {
+      "id": "spore:biomass_block",
+      "required": false
+    },
+    {
+      "id": "spore:calcified_biomass_block",
+      "required": false
+    },
+    {
+      "id": "spore:freeze_burned_biomass",
+      "required": false
+    },
+    {
+      "id": "spore:gastric_biomass_block",
+      "required": false
+    },
+    {
+      "id": "spore:sicken_biomass_block",
+      "required": false
+    },
+    {
+      "id": "spore:rooted_biomass",
+      "required": false
+    },
+    {
+      "id": "spore:membrane_block",
+      "required": false
+    },
+    {
+      "id": "spore:mycelium_block",
+      "required": false
+    },
+    {
+      "id": "spore:mycelium_slab",
+      "required": false
+    },
+    {
+      "id": "spore:mycelium_veins",
+      "required": false
+    },
+    {
+      "id": "spore:growth_mycelium",
+      "required": false
+    },
+    {
+      "id": "spore:rooted_mycelium",
+      "required": false
+    },
+    {
+      "id": "spore:growths_big",
+      "required": false
+    },
+    {
+      "id": "spore:growths_small",
+      "required": false
+    },
+    {
+      "id": "spore:wall_growths",
+      "required": false
+    },
+    {
+      "id": "spore:wall_growths_big",
+      "required": false
+    },
+    {
+      "id": "spore:wall_growths_fleshy",
+      "required": false
+    },
+    {
+      "id": "spore:hive_spawn",
+      "required": false
+    },
+    {
+      "id": "spore:outpost_watcher",
+      "required": false
+    },
+    {
+      "id": "spore:overgrown_spawner",
+      "required": false
+    },
+    {
+      "id": "spore:heart_block",
+      "required": false
+    },
+    {
+      "id": "spore:brain_remnants",
+      "required": false
+    },
+    {
+      "id": "spore:cerebrum_block",
+      "required": false
+    },
+    {
+      "id": "spore:innards_block",
+      "required": false
+    },
+    {
+      "id": "spore:organite",
+      "required": false
+    },
+    {
+      "id": "spore:remains",
+      "required": false
+    },
+    {
+      "id": "spore:frozen_remains",
+      "required": false
+    },
+    {
+      "id": "spore:wall_remains",
+      "required": false
+    },
+    {
+      "id": "spore:bile_lump",
+      "required": false
+    },
+    {
+      "id": "spore:biomass_lump",
+      "required": false
+    },
+    {
+      "id": "spore:biomass_bulb",
+      "required": false
+    },
+    {
+      "id": "spore:drowned_lump",
+      "required": false
+    },
+    {
+      "id": "spore:exploding_lump",
+      "required": false
+    },
+    {
+      "id": "spore:fang_lump",
+      "required": false
+    },
+    {
+      "id": "spore:poisoning_lump",
+      "required": false
+    },
+    {
+      "id": "spore:acid",
+      "required": false
+    },
+    {
+      "id": "spore:acidic_sack",
+      "required": false
+    },
+    {
+      "id": "spore:tar",
+      "required": false
+    },
+    {
+      "id": "spore:crusted_bile",
+      "required": false
+    },
+    {
+      "id": "spore:fungal_roots",
+      "required": false
+    },
+    {
+      "id": "spore:fungal_shell",
+      "required": false
+    },
+    {
+      "id": "spore:fungal_clamp",
+      "required": false
+    },
+    {
+      "id": "spore:fungal_stem",
+      "required": false
+    },
+    {
+      "id": "spore:fungal_stem_top",
+      "required": false
+    },
+    {
+      "id": "spore:fungal_stem_sapling",
+      "required": false
+    },
+    {
+      "id": "spore:hanging_fungal_stem",
+      "required": false
+    },
+    {
+      "id": "spore:underwater_fungal_stem",
+      "required": false
+    },
+    {
+      "id": "spore:underwater_fungal_stem_top",
+      "required": false
+    },
+    {
+      "id": "spore:blomfung",
+      "required": false
+    },
+    {
+      "id": "spore:bloomfung2",
+      "required": false
+    },
+    {
+      "id": "spore:braio_block",
+      "required": false
+    },
+    {
+      "id": "spore:zoaholic",
+      "required": false
+    },
+    {
+      "id": "spore:vocals",
+      "required": false
+    },
+    {
+      "id": "spore:lungs",
+      "required": false
+    },
+    {
+      "id": "spore:hand",
+      "required": false
+    },
+    {
+      "id": "spore:body_bag",
+      "required": false
+    },
+    {
+      "id": "spore:infested_bricks",
+      "required": false
+    },
+    {
+      "id": "spore:infested_clay",
+      "required": false
+    },
+    {
+      "id": "spore:infested_cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "spore:infested_cobblestone",
+      "required": false
+    },
+    {
+      "id": "spore:infested_deepslate",
+      "required": false
+    },
+    {
+      "id": "spore:infested_dirt",
+      "required": false
+    },
+    {
+      "id": "spore:infested_end_stone",
+      "required": false
+    },
+    {
+      "id": "spore:infested_gravel",
+      "required": false
+    },
+    {
+      "id": "spore:infested_laboratory_block",
+      "required": false
+    },
+    {
+      "id": "spore:infested_laboratory_block1",
+      "required": false
+    },
+    {
+      "id": "spore:infested_laboratory_block2",
+      "required": false
+    },
+    {
+      "id": "spore:infested_laboratory_block3",
+      "required": false
+    },
+    {
+      "id": "spore:infested_netherrack",
+      "required": false
+    },
+    {
+      "id": "spore:infested_red_sand",
+      "required": false
+    },
+    {
+      "id": "spore:infested_sand",
+      "required": false
+    },
+    {
+      "id": "spore:infested_soul_sand",
+      "required": false
+    },
+    {
+      "id": "spore:infested_stone",
+      "required": false
+    },
+    {
+      "id": "spore:infested_stone_bricks",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_log",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_planks",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_slab",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_stair",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_branch",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_bush",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_crops",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_fern",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_grass",
+      "required": false
+    },
+    {
+      "id": "spore:rotten_scraps",
+      "required": false
+    },
+    {
+      "id": "spore:bile",
+      "required": false
+    },
+    {
+      "id": "spore:glowshroom",
+      "required": false
+    }
+  ]
+}

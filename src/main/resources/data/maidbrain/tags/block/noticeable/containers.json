@@ -1,0 +1,346 @@
+{
+  "_comment": "Maid Brain 0.17.9: storage she notices besides what her errands' storage rule counts (any entry may be missing). 0.17.10: more from the census review. 0.17.12: more from the second census.",
+  "replace": false,
+  "values": [
+    {
+      "id": "create:item_vault",
+      "required": false
+    },
+    {
+      "id": "#create:toolboxes",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockminecoloniesrack",
+      "required": false
+    },
+    {
+      "id": "touhou_little_maid:snack_cabinet",
+      "required": false
+    },
+    {
+      "id": "camping:goodybag",
+      "required": false
+    },
+    {
+      "id": "camping:large_backpack",
+      "required": false
+    },
+    {
+      "id": "camping:sheepbag",
+      "required": false
+    },
+    {
+      "id": "camping:small_backpack",
+      "required": false
+    },
+    {
+      "id": "camping:wanderer_backpack",
+      "required": false
+    },
+    {
+      "id": "camping:wanderer_bag",
+      "required": false
+    },
+    {
+      "id": "cbc_at:creative_heavy_autocannon_ammo_box",
+      "required": false
+    },
+    {
+      "id": "cbc_at:heavy_autocannon_ammo_box",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:carousel_ammunition_rack",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:large_autocannon_ammo_box",
+      "required": false
+    },
+    {
+      "id": "cbcmodernwarfare:rotarycannon_ammo_drum",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:autocannon_ammo_container",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:creative_autocannon_ammo_container",
+      "required": false
+    },
+    {
+      "id": "createthrusters:smart_vault",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:silo_copper",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:silo_wood",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:kitchen_shelf",
+      "required": false
+    },
+    {
+      "id": "legendarysurvivaloverhaul:cooler",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:black_urn",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:blue_urn",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:red_urn",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:urn",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:white_urn",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:yellow_urn",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:acacia_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:acacia_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:birch_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:birch_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:cherry_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:cherry_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:crimson_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:crimson_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_oak_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_oak_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:jungle_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:jungle_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:mangrove_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:mangrove_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:oak_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:oak_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:spruce_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:spruce_storage_jar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:warped_mail_box",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:warped_storage_jar",
+      "required": false
+    },
+    {
+      "id": "scguns:ammo_box",
+      "required": false
+    },
+    {
+      "id": "shupapium:creative_warium_ammo_container",
+      "required": false
+    },
+    {
+      "id": "shupapium:warium_ammo_container",
+      "required": false
+    },
+    {
+      "id": "sophisticatedbackpacks:backpack",
+      "required": false
+    },
+    {
+      "id": "sophisticatedbackpacks:copper_backpack",
+      "required": false
+    },
+    {
+      "id": "sophisticatedbackpacks:diamond_backpack",
+      "required": false
+    },
+    {
+      "id": "sophisticatedbackpacks:gold_backpack",
+      "required": false
+    },
+    {
+      "id": "sophisticatedbackpacks:iron_backpack",
+      "required": false
+    },
+    {
+      "id": "sophisticatedbackpacks:netherite_backpack",
+      "required": false
+    },
+    {
+      "id": "spore:cabinet",
+      "required": false
+    },
+    {
+      "id": "spore:container",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_black",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_blue",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_brown",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_cyan",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_gray",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_green",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_light_blue",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_light_gray",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_lime",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_magenta",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_orange",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_pink",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_purple",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_red",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_white",
+      "required": false
+    },
+    {
+      "id": "starcatcher:tackle_box_yellow",
+      "required": false
+    },
+    {
+      "id": "wariumce:autocannon_drum",
+      "required": false
+    },
+    {
+      "id": "industrialhellscape:red_wall_medkit",
+      "required": false
+    },
+    {
+      "id": "industrialhellscape:white_wall_medkit",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:amphore",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:black_amphore",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:blue_amphore",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:red_amphore",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:white_amphore",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:yellow_amphore",
+      "required": false
+    }
+  ]
+}

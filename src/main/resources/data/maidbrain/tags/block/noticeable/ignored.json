@@ -1,0 +1,10 @@
+{
+  "_comment": "Maid Brain 0.17.9: blocks she never notices, whatever the rules say (minecraft:light is the invisible light block).",
+  "replace": false,
+  "values": [
+    {
+      "id": "minecraft:light",
+      "required": false
+    }
+  ]
+}

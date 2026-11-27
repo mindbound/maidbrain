@@ -1,0 +1,22 @@
+{
+  "_comment": "Maid Brain 0.17.10: hazards that aren't fire: radioactive ash, powder snow, wither roses.",
+  "replace": false,
+  "values": [
+    {
+      "id": "minecraft:powder_snow",
+      "required": false
+    },
+    {
+      "id": "minecraft:wither_rose",
+      "required": false
+    },
+    {
+      "id": "wariumce:radioactive_ash",
+      "required": false
+    },
+    {
+      "id": "wariumce:radioactive_ash_full_block",
+      "required": false
+    }
+  ]
+}

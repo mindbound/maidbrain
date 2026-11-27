@@ -1,0 +1,712 @@
+package local.maidbrain.routine;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import local.maidbrain.routine.Program.Const;
+import local.maidbrain.routine.Program.Connector;
+import local.maidbrain.routine.Program.ItemValue;
+import local.maidbrain.routine.Program.Op;
+import local.maidbrain.routine.Program.Sensor;
+import local.maidbrain.routine.Program.Step;
+import local.maidbrain.routine.Program.Value;
+import local.maidbrain.routine.Problem.Path;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Reads a routine from its JSON and writes it back (0.17.0). Reading builds as much as it can and lists what it couldn't
+ * make sense of as errors with their place in the tree; types, missing parts and names are the {@link Checker}'s job.
+ */
+public final class ProgramJson {
+    private ProgramJson() {}
+
+    public record Read(@Nullable Program program, List<Problem> problems) {}
+
+    /** Width the pretty printer aims for. */
+    public static final int WIDTH = 100;
+
+    // ---- reading ------------------------------------------------------------------------------------------------
+
+    public static Read read(String text) {
+        List<Problem> problems = new ArrayList<>();
+        JsonElement root;
+        try {
+            root = parse(stripFence(text), problems);
+        } catch (Exception e) {
+            problems.clear();
+            problems.add(Problem.error("", "not valid JSON" + jsonError(e), null));
+            return new Read(null, problems);
+        }
+        if (!root.isJsonObject()) {
+            problems.add(Problem.error("", "a routine is a JSON object: {\"routine\": \"name\", \"steps\": [...]}", null));
+            return new Read(null, problems);
+        }
+        return new Read(fromJson(root.getAsJsonObject(), problems), problems);
+    }
+
+    public static Program fromJson(JsonObject o, List<Problem> problems) {
+        String name = "";
+        List<Step> steps = new ArrayList<>();
+        int[] startAt = null;
+        List<Connector> connectors = new ArrayList<>();
+        Program p = new Program(name, steps);
+        for (Map.Entry<String, JsonElement> en : o.entrySet()) {
+            String k = en.getKey();
+            JsonElement v = en.getValue();
+            switch (k) {
+                case "routine", "name" -> {
+                    if (v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()) p.name = v.getAsString().trim();
+                    else problems.add(Problem.error(k, "the routine's name is text", p));
+                }
+                case "steps" -> {
+                    if (v.isJsonArray()) p.steps.addAll(steps(v.getAsJsonArray(), new Path(List.of("steps")), problems, 1));
+                    else problems.add(Problem.error("steps", "steps is a list: [{\"do\": ...}, ...]", p));
+                }
+                case "start_at" -> p.startAt = cell(v, new Path(List.of("start_at")), problems, p);
+                case "connectors" -> {
+                    if (!v.isJsonArray()) {
+                        problems.add(Problem.error("connectors", "connectors is a list", p));
+                        break;
+                    }
+                    int i = 0;
+                    for (JsonElement c : v.getAsJsonArray()) {
+                        Path at = new Path(List.of("connectors")).index(i++);
+                        Connector con = connector(c, at, problems);
+                        if (con != null) p.connectors.add(con);
+                    }
+                }
+                default -> problems.add(Problem.error(k, "unknown part \"" + k + "\"" + closeTo(k, List.of("routine", "steps", "start_at", "connectors"))
+                        + " (a routine has routine, steps, and from the editor start_at and connectors)", p));
+            }
+        }
+        Layout.complete(p); // 0.17.8: an older routine's counts get pieces of their own
+        return p;
+    }
+
+    private static List<Step> steps(JsonArray a, Path path, List<Problem> problems, int depth) {
+        List<Step> out = new ArrayList<>();
+        for (int i = 0; i < a.size(); i++) {
+            Path at = path.index(i);
+            JsonElement e = a.get(i);
+            if (!e.isJsonObject()) {
+                problems.add(Problem.error(at.toString(), "a step is an object: {\"do\": \"go_to\", ...}", null));
+                continue;
+            }
+            for (JsonObject one : oneKindEach(e.getAsJsonObject())) {
+                Step s = step(one, at, problems, depth);
+                if (s != null) out.add(s);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 0.17.8: a step whose items are a list of kinds (her AI's way, and older routines') is read as one step per kind,
+     * in order, each with the rest of the step; only the first keeps the step's cell (the layout places the others).
+     */
+    static List<JsonObject> oneKindEach(JsonObject o) {
+        JsonElement its = o.get("items");
+        JsonArray list = null;
+        if (its != null && its.isJsonArray()) list = its.getAsJsonArray();
+        else if (its != null && its.isJsonObject() && its.getAsJsonObject().get("value") instanceof JsonArray a) list = a; // laid out before 0.17.8
+        if (list == null || list.isEmpty()) return List.of(o);
+        List<JsonObject> out = new ArrayList<>();
+        for (int j = 0; j < list.size(); j++) {
+            JsonObject c = o.deepCopy();
+            c.add("items", list.get(j).deepCopy());
+            if (j > 0) {
+                c.remove("at");
+                c.remove("sides");
+            }
+            out.add(c);
+        }
+        return out;
+    }
+
+    @Nullable
+    private static Step step(JsonObject o, Path path, List<Problem> problems, int depth) {
+        JsonElement d = o.get("do");
+        if (d == null || !d.isJsonPrimitive() || !d.getAsJsonPrimitive().isString()) {
+            problems.add(Problem.error(path.toString(), "a step needs \"do\": which step it is (" + String.join(", ", Spec.STEPS.keySet()) + ")", null));
+            return null;
+        }
+        String kind = d.getAsString().trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_').replace('-', '_');
+        Spec.StepSpec spec = Spec.STEPS.get(kind);
+        Step s = new Step(kind);
+        if (spec == null) {
+            problems.add(Problem.error(path.key("do").toString(), "unknown step \"" + d.getAsString() + "\"" + Names.suggest(kind, Spec.STEPS.keySet()), s));
+            return null;
+        }
+        for (Map.Entry<String, JsonElement> en : o.entrySet()) {
+            String k = en.getKey();
+            JsonElement v = en.getValue();
+            Path at = path.key(k);
+            if (k.equals("do")) continue;
+            if (k.equals("at")) s.at = cell(v, at, problems, s);
+            else if (k.equals("sides")) s.sides = sides(v, at, problems, s);
+            else if (k.equals("else_at") && kind.equals("if")) s.elseAt = cell(v, at, problems, s);
+            else if (k.equals("else_sides") && kind.equals("if")) s.elseSides = sides(v, at, problems, s);
+            else if (spec.param(k) != null) {
+                Value val = value(v, at, problems, depth);
+                if (val != null && spec.param(k).type() == Spec.Type.ITEMS) val = items(val);
+                if (val != null) s.params.put(k, val);
+            } else if (spec.blocks().contains(k)) {
+                if (!v.isJsonArray()) problems.add(Problem.error(at.toString(), k + " is a list of steps: [{\"do\": ...}, ...]", s));
+                else s.blocks.put(k, steps(v.getAsJsonArray(), at, problems, depth + 1));
+            } else {
+                List<String> takes = new ArrayList<>();
+                for (Spec.Param p : spec.params()) takes.add(p.key());
+                takes.addAll(spec.blocks());
+                List<String> could = new ArrayList<>(takes);
+                could.addAll(List.of("at", "sides"));
+                if (kind.equals("if")) could.addAll(List.of("else_at", "else_sides"));
+                problems.add(Problem.error(at.toString(), "unknown part \"" + k + "\" for " + kind + closeTo(k, could)
+                        + (takes.isEmpty() ? " (it takes none)" : " (it takes " + String.join(", ", takes) + ")"), s));
+            }
+        }
+        // keep the spec's order, whatever order the JSON had
+        reorder(s, spec);
+        return s;
+    }
+
+    private static void reorder(Step s, Spec.StepSpec spec) {
+        Map<String, Value> ps = new java.util.LinkedHashMap<>(s.params);
+        s.params.clear();
+        for (Spec.Param p : spec.params()) if (ps.containsKey(p.key())) s.params.put(p.key(), ps.get(p.key()));
+        Map<String, List<Step>> bs = new java.util.LinkedHashMap<>(s.blocks);
+        s.blocks.clear();
+        for (String b : spec.blocks()) if (bs.containsKey(b)) s.blocks.put(b, bs.get(b));
+    }
+
+    @Nullable
+    static Value value(JsonElement e, Path path, List<Problem> problems, int depth) {
+        if (e == null || e.isJsonNull()) {
+            problems.add(Problem.error(path.toString(), "empty: a value goes here", null));
+            return null;
+        }
+        if (e.isJsonPrimitive()) {
+            JsonPrimitive p = e.getAsJsonPrimitive();
+            if (p.isBoolean()) return new Const(p.getAsBoolean());
+            if (p.isNumber()) return new Const(p.getAsDouble());
+            return new Const(p.getAsString());
+        }
+        if (e.isJsonArray()) {
+            problems.add(Problem.error(path.toString(), "a list goes only in a step's items (it's read as one step per kind)", null));
+            return null;
+        }
+        JsonObject o = e.getAsJsonObject();
+        if (o.has("value")) {
+            Value inner = value(o.get("value"), path.key("value"), problems, depth);
+            if (inner == null) return null;
+            if (!(inner instanceof Const)) {
+                problems.add(Problem.error(path.toString(), "\"value\" holds a constant (a number, text, true or false)", inner));
+                return null;
+            }
+            layout(o, inner, path, problems, Set.of("value"));
+            return inner;
+        }
+        if (o.has("item")) {
+            ItemValue iv = itemValue(o, path, problems, depth);
+            if (iv == null) return null;
+            layout(o, iv, path, problems, Set.of("item", "count"));
+            return iv;
+        }
+        String name = null;
+        for (String k : o.keySet()) {
+            if (Spec.LAYOUT_KEYS.contains(k)) continue;
+            if (name != null) {
+                problems.add(Problem.error(path.toString(), "an operator or sensor is an object with one key, such as {\">=\": [a, b]} or {\"in_bag\": \"Wheat\"}", null));
+                return null;
+            }
+            name = k;
+        }
+        if (name == null) {
+            problems.add(Problem.error(path.toString(), "empty object: a value goes here", null));
+            return null;
+        }
+        String opName = Spec.OP_ALIASES.getOrDefault(name, name);
+        JsonElement argsJ = o.get(name);
+        List<Value> args = new ArrayList<>();
+        Value out;
+        if (Spec.OPS.containsKey(opName)) {
+            Path ap = path.key(opName);
+            if (argsJ.isJsonArray()) {
+                JsonArray a = argsJ.getAsJsonArray();
+                for (int i = 0; i < a.size(); i++) {
+                    Value v = value(a.get(i), ap.index(i), problems, depth + 1);
+                    if (v != null) args.add(v);
+                }
+            } else {
+                Value v = value(argsJ, ap, problems, depth + 1);
+                if (v != null) args.add(v);
+            }
+            out = new Op(opName, args);
+        } else if (Spec.SENSORS.containsKey(name)) {
+            Path ap = path.key(name);
+            if (argsJ.isJsonArray()) {
+                JsonArray a = argsJ.getAsJsonArray();
+                for (int i = 0; i < a.size(); i++) {
+                    Value v = value(a.get(i), ap.index(i), problems, depth + 1);
+                    if (v != null) args.add(v);
+                }
+            } else if (!argsJ.isJsonNull() && !(argsJ.isJsonObject() && argsJ.getAsJsonObject().size() == 0)
+                    && !(argsJ.isJsonPrimitive() && argsJ.getAsJsonPrimitive().isBoolean() && argsJ.getAsBoolean())) {
+                Value v = value(argsJ, ap, problems, depth + 1);
+                if (v != null) args.add(v);
+            }
+            Spec.Fn fn = Spec.SENSORS.get(name);
+            for (int i = 0; i < args.size(); i++) if (fn.arg(i) == Spec.Type.ITEM) args.set(i, items(args.get(i))); // 0.17.8: an item piece
+            out = new Sensor(name, args);
+        } else {
+            List<String> all = new ArrayList<>(Spec.OPS.keySet());
+            all.addAll(Spec.SENSORS.keySet());
+            problems.add(Problem.error(path.toString(), "unknown operator or sensor \"" + name + "\"" + Names.suggest(name, all), null));
+            return null;
+        }
+        layout(o, out, path, problems, Set.of(name));
+        return out;
+    }
+
+    /** Text where an item goes: "all", "taken", or one item's name (all of it), as an item piece (0.17.8). */
+    static Value items(Value v) {
+        if (!(v instanceof Const c) || !(c.value instanceof String s)) return v;
+        String t = s.trim();
+        ItemValue out = new ItemValue(special(t) ? t.toLowerCase(java.util.Locale.ROOT) : t, null);
+        out.at = v.at;
+        out.sides = v.sides;
+        return out;
+    }
+
+    static boolean special(String t) {
+        return t.equalsIgnoreCase("all") || t.equalsIgnoreCase("taken");
+    }
+
+    /** Reads "at" and "sides" from an object onto a piece; anything else but {@code own} is an error. */
+    private static void layout(JsonObject o, Program.Piece piece, Path path, List<Problem> problems, Set<String> own) {
+        for (Map.Entry<String, JsonElement> en : o.entrySet()) {
+            String k = en.getKey();
+            if (own.contains(k)) continue;
+            if (k.equals("at")) piece.at = cell(en.getValue(), path.key(k), problems, piece);
+            else if (k.equals("sides")) piece.sides = sides(en.getValue(), path.key(k), problems, piece);
+            else {
+                List<String> could = new ArrayList<>(own);
+                could.addAll(List.of("at", "sides"));
+                problems.add(Problem.error(path.key(k).toString(), "unknown part \"" + k + "\" here" + closeTo(k, could), piece));
+            }
+        }
+    }
+
+    /**
+     * 0.17.8: {"item": "Bread", "count": 16}: the count a number, a value giving one ({"value": 16, "at": ...} when laid
+     * out), or "all" / left out for all of it. Whether it's whole and in range is the {@link Checker}'s job.
+     */
+    @Nullable
+    private static ItemValue itemValue(JsonObject o, Path path, List<Problem> problems, int depth) {
+        JsonElement it = o.get("item");
+        if (!it.isJsonPrimitive() || !it.getAsJsonPrimitive().isString() || it.getAsString().isBlank()) {
+            problems.add(Problem.error(path.key("item").toString(), "\"item\" is the item's name: \"Bread\"", null));
+            return null;
+        }
+        for (String k : o.keySet()) {
+            if (!k.equals("item") && !k.equals("count") && !Spec.LAYOUT_KEYS.contains(k)) {
+                problems.add(Problem.error(path.key(k).toString(), "unknown part \"" + k + "\" of an item" + closeTo(k, List.of("item", "count")) + " (it takes item and count)", null));
+                return null;
+            }
+        }
+        Value count = null;
+        JsonElement c = o.get("count");
+        if (c != null && !c.isJsonNull() && !(c.isJsonPrimitive() && c.getAsJsonPrimitive().isString() && c.getAsString().equalsIgnoreCase("all"))) {
+            if (c.isJsonPrimitive() && c.getAsJsonPrimitive().isNumber()) count = new Const(c.getAsDouble());
+            else if (c.isJsonObject()) {
+                count = value(c, path.key("count"), problems, depth + 1);
+                if (count == null) return null;
+            } else {
+                problems.add(Problem.error(path.key("count").toString(), "count is a number (or a value that gives one), or \"all\"", null));
+                return null;
+            }
+        }
+        String name = it.getAsString().trim();
+        return new ItemValue(special(name) ? name.toLowerCase(java.util.Locale.ROOT) : name, count);
+    }
+
+    @Nullable
+    private static int[] cell(JsonElement e, Path path, List<Problem> problems, @Nullable Object node) {
+        if (e.isJsonArray() && e.getAsJsonArray().size() == 2) {
+            JsonArray a = e.getAsJsonArray();
+            if (a.get(0).isJsonPrimitive() && a.get(1).isJsonPrimitive() && a.get(0).getAsJsonPrimitive().isNumber() && a.get(1).getAsJsonPrimitive().isNumber()) {
+                double x = a.get(0).getAsDouble(), y = a.get(1).getAsDouble();
+                if (x == Math.floor(x) && y == Math.floor(y) && x >= 0 && y >= 0 && x < 64 && y < 64) return new int[]{(int) x, (int) y};
+            }
+        }
+        problems.add(Problem.error(path.toString(), "a cell is [column, row], two whole numbers from 0", node));
+        return null;
+    }
+
+    @Nullable
+    private static String[] sides(JsonElement e, Path path, List<Problem> problems, @Nullable Object node) {
+        String[] out = new String[4];
+        if (e.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> en : e.getAsJsonObject().entrySet()) {
+                int i = Spec.SIDES.indexOf(en.getKey());
+                if (i < 0) {
+                    problems.add(Problem.error(path.key(en.getKey()).toString(), "a side is up, right, down or left", node));
+                    return null;
+                }
+                if (en.getValue().isJsonNull()) continue;
+                if (!en.getValue().isJsonPrimitive()) {
+                    problems.add(Problem.error(path.key(en.getKey()).toString(), "a side's role is text", node));
+                    return null;
+                }
+                out[i] = en.getValue().getAsString();
+            }
+            return out;
+        }
+        problems.add(Problem.error(path.toString(), "sides is {\"up\": ..., \"right\": ..., \"down\": ..., \"left\": ...}", node));
+        return null;
+    }
+
+    @Nullable
+    private static Connector connector(JsonElement e, Path path, List<Problem> problems) {
+        if (!e.isJsonObject()) {
+            problems.add(Problem.error(path.toString(), "a connector is {\"at\": [column, row], \"from\": side, \"to\": side}", null));
+            return null;
+        }
+        JsonObject o = e.getAsJsonObject();
+        int[] at = o.has("at") ? cell(o.get("at"), path.key("at"), problems, null) : null;
+        String from = o.has("from") && o.get("from").isJsonPrimitive() ? o.get("from").getAsString() : "";
+        String to = o.has("to") && o.get("to").isJsonPrimitive() ? o.get("to").getAsString() : "";
+        if (at == null || !Spec.SIDES.contains(from) || !Spec.SIDES.contains(to) || from.equals(to)) {
+            problems.add(Problem.error(path.toString(), "a connector needs at, and from and to as two different sides (up, right, down, left)", null));
+            return null;
+        }
+        for (String k : o.keySet()) {
+            if (!Set.of("at", "from", "to").contains(k)) problems.add(Problem.error(path.key(k).toString(), "unknown part \"" + k + "\" of a connector" + closeTo(k, List.of("at", "from", "to")), null));
+        }
+        return new Connector(at, from, to);
+    }
+
+    private static JsonElement parse(String text, List<Problem> problems) throws Exception {
+        JsonReader r = new JsonReader(new StringReader(text));
+        r.setLenient(false);
+        JsonElement e = element(r, Path.ROOT, problems);
+        if (r.peek() != JsonToken.END_DOCUMENT) throw new IllegalStateException("more after the end, at line " + r.getPath());
+        return e;
+    }
+
+    /**
+     * 0.17.4: Gson's own reading, but a key given twice in one object is an error (Gson keeps the last one without a
+     * word, so {"hours": 1, "hours": 2} would read as 2 hours). The paths are the ones the rest of the reading uses.
+     */
+    private static JsonElement element(JsonReader r, Path path, List<Problem> problems) throws java.io.IOException {
+        switch (r.peek()) {
+            case BEGIN_OBJECT -> {
+                JsonObject o = new JsonObject();
+                r.beginObject();
+                while (r.hasNext()) {
+                    String k = r.nextName();
+                    Path at = path.key(k);
+                    JsonElement v = element(r, at, problems);
+                    if (o.has(k)) problems.add(Problem.error(at.toString(), "\"" + k + "\" is here twice: write it once (only the last one would count)", null));
+                    o.add(k, v);
+                }
+                r.endObject();
+                return o;
+            }
+            case BEGIN_ARRAY -> {
+                JsonArray a = new JsonArray();
+                r.beginArray();
+                int i = 0;
+                while (r.hasNext()) a.add(element(r, path.index(i++), problems));
+                r.endArray();
+                return a;
+            }
+            case STRING -> {
+                return new JsonPrimitive(r.nextString());
+            }
+            case NUMBER -> {
+                return new JsonPrimitive(new com.google.gson.internal.LazilyParsedNumber(r.nextString()));
+            }
+            case BOOLEAN -> {
+                return new JsonPrimitive(r.nextBoolean());
+            }
+            case NULL -> {
+                r.nextNull();
+                return JsonNull.INSTANCE;
+            }
+            default -> throw new IllegalStateException("unexpected " + r.peek() + " at " + r.getPath());
+        }
+    }
+
+    /** 0.17.4: ": did you mean place?" for a part that's close to one this place takes, else nothing. */
+    static String closeTo(String k, java.util.Collection<String> takes) {
+        List<String> close = Names.close(k, takes, 2);
+        return close.isEmpty() ? "" : ": did you mean " + String.join(" or ", close) + "?";
+    }
+
+    /** Models often wrap JSON in a ```json fence. */
+    static String stripFence(String text) {
+        String t = text == null ? "" : text.trim();
+        if (t.startsWith("```")) {
+            int nl = t.indexOf('\n');
+            if (nl > 0) t = t.substring(nl + 1);
+            if (t.endsWith("```")) t = t.substring(0, t.length() - 3);
+        }
+        return t.trim();
+    }
+
+    private static final java.util.regex.Pattern GSON_AT = java.util.regex.Pattern.compile("^(.*?)\\s*at line (\\d+) column (\\d+)(?: path (\\S+))?");
+
+    /** Gson's message, put plainly (0.17.3): ": what" or " at line L, column C: a guess at what's wrong (Gson's words, path)". */
+    static String jsonError(Exception e) {
+        String m = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        int cut = m.indexOf("\nSee https");
+        if (cut >= 0) m = m.substring(0, cut);
+        m = m.replace("com.google.gson.stream.MalformedJsonException: ", "").trim().replaceAll("\\s+", " ");
+        boolean strict = m.startsWith("Use JsonReader.setLenient(true) to accept malformed JSON");
+        m = m.replace("Use JsonReader.setLenient(true) to accept malformed JSON", "").trim();
+        java.util.regex.Matcher mt = GSON_AT.matcher(m);
+        if (!mt.find()) return ": " + m;
+        String what = mt.group(1).trim(), path = mt.group(4);
+        String hint = what.startsWith("Unterminated array") ? "a comma or ] missing just before?"
+                : what.startsWith("Unterminated object") ? "a comma or } missing just before?"
+                : what.startsWith("Expected name") ? "a key in quotes expected: a comma too many just before?"
+                : what.startsWith("Expected ':'") ? "a : missing after the key?"
+                : what.startsWith("Unterminated string") ? "a closing \" missing?"
+                : what.startsWith("Expected value") ? "a value missing?"
+                : strict ? "something JSON doesn't allow: a comma before ] or }, a word without quotes, or more after the end?"
+                : null;
+        String detail = (what.isEmpty() ? "" : what) + (path == null ? "" : (what.isEmpty() ? "" : ", ") + "path " + path);
+        String at = " at line " + mt.group(2) + ", column " + mt.group(3) + ": ";
+        if (hint == null) return at + (what.isEmpty() ? "" : what) + (path == null ? "" : " (path " + path + ")");
+        return at + hint + (detail.isEmpty() ? "" : " (" + detail + ")");
+    }
+
+    // ---- writing ------------------------------------------------------------------------------------------------
+
+    public static JsonObject toJson(Program p) {
+        JsonObject o = new JsonObject();
+        if (p.name != null && !p.name.isEmpty()) o.addProperty("routine", p.name);
+        if (p.startAt != null) o.add("start_at", cellJson(p.startAt));
+        if (!p.connectors.isEmpty()) {
+            JsonArray cs = new JsonArray();
+            for (Connector c : p.connectors) {
+                JsonObject co = new JsonObject();
+                co.add("at", cellJson(c.at()));
+                co.addProperty("from", c.from());
+                co.addProperty("to", c.to());
+                cs.add(co);
+            }
+            o.add("connectors", cs);
+        }
+        o.add("steps", stepsJson(p.steps));
+        return o;
+    }
+
+    private static JsonArray stepsJson(List<Step> steps) {
+        JsonArray a = new JsonArray();
+        for (Step s : steps) a.add(stepJson(s));
+        return a;
+    }
+
+    public static JsonObject stepJson(Step s) {
+        JsonObject o = new JsonObject();
+        o.addProperty("do", s.kind);
+        Spec.StepSpec spec = s.spec();
+        for (Map.Entry<String, Value> en : s.params.entrySet()) {
+            Spec.Param par = spec == null ? null : spec.param(en.getKey());
+            o.add(en.getKey(), valueJson(en.getValue(), par != null && par.type() == Spec.Type.ITEMS));
+        }
+        for (Map.Entry<String, List<Step>> en : s.blocks.entrySet()) o.add(en.getKey(), stepsJson(en.getValue()));
+        if (s.at != null) o.add("at", cellJson(s.at));
+        if (s.sides != null && !Arrays.equals(s.sides, Spec.usualSides(s.kind))) o.add("sides", sidesJson(s.sides));
+        if (s.elseAt != null) o.add("else_at", cellJson(s.elseAt));
+        if (s.elseSides != null && !Arrays.equals(s.elseSides, Spec.usualElseSides())) o.add("else_sides", sidesJson(s.elseSides));
+        return o;
+    }
+
+    public static JsonElement valueJson(Value v) {
+        return valueJson(v, false);
+    }
+
+    /**
+     * A value; {@code forItems}: it fills a step's items (0.17.8: an item piece there says "count": "all" when it has no
+     * count, as her skill shows; in a sensor it's the item's name alone).
+     */
+    public static JsonElement valueJson(Value v, boolean forItems) {
+        JsonElement core;
+        boolean laid = v.at != null || v.sides != null;
+        if (v instanceof ItemValue iv) {
+            if (!laid && iv.count == null && (iv.isSpecial() || !forItems)) return new JsonPrimitive(iv.item);
+            JsonObject o = new JsonObject();
+            o.addProperty("item", iv.item);
+            if (iv.count != null) o.add("count", valueJson(iv.count));
+            else if (forItems && !iv.isSpecial()) o.addProperty("count", "all");
+            if (v.at != null) o.add("at", cellJson(v.at));
+            if (v.sides != null && !Arrays.equals(v.sides, Spec.usualItemSides(iv.count != null))) o.add("sides", sidesJson(v.sides));
+            return o;
+        }
+        if (v instanceof Const c) {
+            core = constJson(c.value);
+            if (!laid) return core;
+            JsonObject o = new JsonObject();
+            o.add("value", core);
+            addLayout(o, v, 0);
+            return o;
+        }
+        JsonObject o = new JsonObject();
+        if (v instanceof Op op) {
+            if (op.op.equals("not") && op.args.size() == 1) o.add("not", valueJson(op.args.getFirst()));
+            else {
+                JsonArray a = new JsonArray();
+                for (Value x : op.args) a.add(valueJson(x));
+                o.add(op.op, a);
+            }
+            addLayout(o, v, op.args.size());
+        } else if (v instanceof Sensor s) {
+            if (s.args.size() == 1) o.add(s.name, valueJson(s.args.getFirst()));
+            else {
+                JsonArray a = new JsonArray();
+                for (Value x : s.args) a.add(valueJson(x));
+                o.add(s.name, a);
+            }
+            addLayout(o, v, s.args.size());
+        }
+        return o;
+    }
+
+    private static void addLayout(JsonObject o, Value v, int inputs) {
+        if (v.at != null) o.add("at", cellJson(v.at));
+        if (v.sides != null && !Arrays.equals(v.sides, Spec.usualValueSides(inputs))) o.add("sides", sidesJson(v.sides));
+    }
+
+    static JsonElement constJson(Object value) {
+        if (value instanceof Boolean b) return new JsonPrimitive(b);
+        if (value instanceof Double d) return number(d);
+        if (value instanceof String s) return new JsonPrimitive(s);
+        return JsonNull.INSTANCE;
+    }
+
+    static JsonPrimitive number(double d) {
+        if (d == Math.rint(d) && Math.abs(d) < 1e15) return new JsonPrimitive((long) d);
+        return new JsonPrimitive(d);
+    }
+
+    private static JsonArray cellJson(int[] at) {
+        JsonArray a = new JsonArray();
+        a.add(at[0]);
+        a.add(at[1]);
+        return a;
+    }
+
+    private static JsonObject sidesJson(String[] sides) {
+        JsonObject o = new JsonObject();
+        for (int i = 0; i < 4; i++) if (sides[i] != null) o.addProperty(Spec.SIDES.get(i), sides[i]);
+        return o;
+    }
+
+    /** The routine's JSON, laid out for reading: short parts on one line, blocks one step a line. */
+    public static String write(Program p) {
+        return pretty(toJson(p));
+    }
+
+    public static String pretty(JsonElement e) {
+        StringBuilder sb = new StringBuilder();
+        pretty(e, 0, sb);
+        return sb.toString();
+    }
+
+    public static String compact(JsonElement e) {
+        if (e.isJsonObject()) {
+            StringBuilder sb = new StringBuilder("{");
+            boolean first = true;
+            for (Map.Entry<String, JsonElement> en : e.getAsJsonObject().entrySet()) {
+                if (!first) sb.append(", ");
+                sb.append(new JsonPrimitive(en.getKey())).append(": ").append(compact(en.getValue()));
+                first = false;
+            }
+            return sb.append('}').toString();
+        }
+        if (e.isJsonArray()) {
+            StringBuilder sb = new StringBuilder("[");
+            boolean first = true;
+            for (JsonElement x : e.getAsJsonArray()) {
+                if (!first) sb.append(", ");
+                sb.append(compact(x));
+                first = false;
+            }
+            return sb.append(']').toString();
+        }
+        return e.toString();
+    }
+
+    private static int column(StringBuilder sb) {
+        int nl = sb.lastIndexOf("\n");
+        return sb.length() - (nl + 1);
+    }
+
+    private static void pretty(JsonElement e, int col, StringBuilder sb) {
+        String c = compact(e);
+        if (e.isJsonPrimitive() || e.isJsonNull() || col + c.length() <= WIDTH) {
+            sb.append(c);
+            return;
+        }
+        if (e.isJsonArray()) {
+            sb.append('[');
+            boolean first = true;
+            for (JsonElement x : e.getAsJsonArray()) {
+                if (!first) sb.append(",\n").append(" ".repeat(col + 1));
+                pretty(x, col + 1, sb);
+                first = false;
+            }
+            sb.append(']');
+            return;
+        }
+        sb.append('{');
+        int start = col + 1;
+        boolean first = true;
+        for (Map.Entry<String, JsonElement> en : e.getAsJsonObject().entrySet()) {
+            String head = new JsonPrimitive(en.getKey()) + ": ";
+            JsonElement v = en.getValue();
+            String vc = compact(v);
+            if (!first) {
+                boolean inline = column(sb) + 2 + head.length() + vc.length() <= WIDTH;
+                boolean ownLine = start + head.length() + vc.length() <= WIDTH;
+                boolean blockHead = isBlock(v) && column(sb) + 2 + head.length() + 1 <= WIDTH;
+                if (inline || (blockHead && !ownLine)) sb.append(", ");
+                else sb.append(",\n").append(" ".repeat(start));
+            }
+            sb.append(head);
+            if (column(sb) + vc.length() <= WIDTH) sb.append(vc);
+            else if (isBlock(v)) {
+                sb.append("[\n");
+                boolean f = true;
+                for (JsonElement x : v.getAsJsonArray()) {
+                    if (!f) sb.append(",\n");
+                    sb.append(" ".repeat(col + 2));
+                    pretty(x, col + 2, sb);
+                    f = false;
+                }
+                sb.append(']');
+            } else pretty(v, column(sb), sb);
+            first = false;
+        }
+        sb.append('}');
+    }
+
+    private static boolean isBlock(JsonElement v) {
+        if (!v.isJsonArray() || v.getAsJsonArray().isEmpty()) return false;
+        for (JsonElement x : v.getAsJsonArray()) if (!x.isJsonObject() || !x.getAsJsonObject().has("do")) return false;
+        return true;
+    }
+}

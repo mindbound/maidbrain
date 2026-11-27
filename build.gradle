@@ -1,0 +1,78 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = 'local.maidbrain'
+version = '0.21.9'
+
+base {
+    archivesName = 'maidbrain'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+// Dev-only tests, never part of the jar: a dedicated-server self-test and a client smoke test with screenshots.
+// See src/selftest and the runSelftest / runClienttest tasks.
+sourceSets {
+    selftest
+}
+
+dependencies {
+    // Touhou Little Maid, compile-only (never bundled). Copy the jar named in libs/README.txt into libs/.
+    compileOnly fileTree('libs') { include '*.jar' }
+
+    selftestImplementation sourceSets.main.output
+    selftestCompileOnly fileTree('libs') { include '*.jar' }
+}
+
+neoForge {
+    version = '21.1.265'
+
+    addModdingDependenciesTo(sourceSets.selftest)
+
+    mods {
+        maidbrain {
+            sourceSet sourceSets.main
+        }
+        maidbrainselftest {
+            sourceSet sourceSets.selftest
+        }
+    }
+
+    runs {
+        // ./gradlew runSelftest: a dev server in run-selftest/ with this mod, the self-test and whatever is in
+        // run-selftest/mods (Touhou Little Maid). Logs [SELFTEST] lines and exits.
+        selftest {
+            server()
+            programArgument '--nogui'
+            gameDirectory = project.file('run-selftest')
+            loadedMods = [mods.maidbrain, mods.maidbrainselftest]
+        }
+        // xvfb-run ./gradlew runClienttest: a client with software OpenGL that joins run-client/saves/maidbraintest,
+        // spawns maids, opens the chat screen, the inventory and TLM's maid screen, and saves screenshots to
+        // run-client/screenshots. Copy a world there first (the one runSelftest leaves in run-selftest/world).
+        clienttest {
+            client()
+            gameDirectory = project.file('run-client')
+            loadedMods = [mods.maidbrain, mods.maidbrainselftest]
+            programArguments.addAll '--quickPlaySingleplayer', 'maidbraintest', '--username', 'Dev', '--width', '1280', '--height', '720'
+            systemProperty 'maidbrain.clienttest', 'true'
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:all' << '-Xlint:-processing' << '-Xlint:-serial'
+}
+
+// Every self-test run starts from a fresh world.
+def selftestWorld = file('run-selftest/world')
+tasks.matching { it.name == 'runSelftest' }.configureEach {
+    doFirst {
+        selftestWorld.deleteDir()
+    }
+}

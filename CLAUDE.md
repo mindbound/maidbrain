@@ -1,0 +1,2334 @@
+# maidbrain: notes for Claude
+
+Read `..\CLAUDE.md` (my-mc-mods) first: how we work, where files live, how they move. `README.md` here is the
+user-facing documentation; keep it current with every change. This file is the working notes.
+
+Last updated: 2026-11-27, at 0.21.9 (an already marked place is only said to be: "Already marked … until …", the user's choice). Before that: 0.21.8 (config `mind.logTrace`: the Mind trace in the game log; until_gone at an infection place; her own place re-marked keeps its lifetime). Before that: 0.21.7 (a lead reported twice when its errand ended on arrival; fixed). Before that: 0.21.6 (her places as a "Maid Brain" waypoint set on Xaero's Minimap, routine check place_exists, Mark place keep until_gone). Before that: 0.21.5 (places of her own, one "where", lead_to, routine Mark/Forget place, infection and diary places; roadmap tab "Her own places", file ed90dd4f-2706, node 7a024dab-b1b3). Before that: 0.21.4 (check_seen reported in her master's words with a short journal line; ⚠ for alarms, ✉ for news; from the user's in-game test). Before that: 0.21.3 (an item's exact name is that item only; a Store of all with none is skipped; the user chose both recommendations at 13:36). Before that: 0.21.2 (the user's two fixes to a routine's Take and Store, 0.21.1 and 0.21.2, built and tested on the PC; reviewed in a cloud chat). Before that: 0.21.0 (her recent events: step 8 / takeover phase 1; hearing 0.22.0 next). Before that: 0.20.2 (the noticeable-blocks tags and the Create pack skill after the user removed mods: Design n' Decor, Visual Workbench, Buzzy Beez out; Simulated Additions' engines in). Before that: 0.20.1 (Self-Talk's Chinese welcome lines: a reply-language reminder at the end of a request's last message; the crank self-test flake found: the test's chunk forcing, not her crank work). Before that: 0.20.0 (seeing creatures, option C: passive creature glances, a short-term creature memory, threats and safety from her senses). Before that: 0.19.1 (`check_seen`, the user's option C; before it 0.19.0, seeing blocks phase 2: areas, `recall_seen`, the look of a place, hazards in her context and reports; written in the chat that built layer 2 from the census on). Before that: 2026-11-24, at 0.17.8 (item pieces with their count as a number piece of its own, one kind per step, the red border instead of the "?"; the user's design after seeing 0.17.7's list). Before that: 0.17.7 (the item index, one Item icon and a searchable item list in the editor). Before that: 0.17.6 (the routine end report's counts, the instant search's time limit, checks no longer
+redirecting her walk, the trace naming each search's target and asker, "already true: no wait"; same chat). Before that: 0.17.5 (Create's seats, report wording's history check, diary repeats, the ▷ mark).
+Before that: 0.17.4 (the JSON view's key checks, layout kept for value edits, a larger console). Before that: 0.17.3 (routine history, her cancel pausing the routine, JSON colours). Before that: 2026-11-23, at 0.17.2 (fixes from the routines test and the language line). Before that: 0.17.1
+(her sense of the weather; written in the chat that built routines and ran their in-game test). Before that: 2026-11-22, at 0.16.1 (her own pathfinder, after its first walk in play; written in the chat that planned and built
+it). 0.16.0 was installed and tested in play (2026-11-22: the river crossing and the keycard bunker worked; she ran in
+circles at the crossing and on a bumpy patch); 0.16.1 is installed (2026-11-22); the user tests it as they play (terrain of all kinds, artificial obstacles) and reports
+back.
+
+## What it is
+
+Maid Brain (`maidbrain`, package `local.maidbrain`): a local NeoForge 1.21.1 mod with extended capabilities for Touhou
+Little Maid's AI and for how maids interact with the world, where core TLM doesn't support them (the user's aim). Private;
+not published. No git yet (like packfixes and glasstone): this folder is the master copy, `releases\` holds each jar and
+a source snapshot.
+
+0.1.0 is the MVP: a chat screen replacing Tell Maids' `/tellmaid` (the user found it awkward and it fills the command
+history). The user plans to remove Tell Maids once Maid Brain works in game.
+
+## Decisions (with the user, 2026-11-20)
+
+- **Taking over from Self-Talk** (2026-11-25, the user chose the gradual takeover after Claude's comparison of
+  Self-Talk 1.4.2 with Maid Brain 0.20.1): Maid Brain takes Self-Talk's parts over one at a time and each is switched
+  off in Self-Talk once Maid Brain's works; Self-Talk is removed at the end. Phases: 1 her recent events (Self-Talk's six
+  event kinds, gated by what she perceives; then `event_context.enabled` off), 2 the welcome greeting with "while you
+  were away" (then `welcome.enabled` off), 3 musings from attention with a boredom timer, quiet asleep, one request per
+  maid at a time (after senses layer 5; then `state_owner_online/offline.enabled` off), 4 household talk, alarms first
+  (then `inter_maid_chat.enabled` off), 5 removal (copy any four-section personas into TLM's Custom Setting first; they
+  live in Self-Talk's data in the maid's save). Not copied: overheard chat (single player, little to overhear, the
+  user), personas in sections, per-request chat search, saved-line reuse, the multiplayer parts, its settings screens.
+  Meanwhile Self-Talk's `general.toolCallEnabled` stays off (it would hand her Maid Brain's tools from an idle line).
+  Phase 1 built in 0.21.0 (her recent events from sight and feeling; hearing adds to them in 0.22.0).
+  Roadmap tab "Taking over from Self-Talk" (file 63c2bacf-f97e, body 89fc4974-44b6; verdict dropdowns, enum
+  efe1d8dd-4912). Self-Talk's source: github.com/ximeng-y/TouhouLittleMaid-Self-Talk (MIT), a shallow clone at
+  `/root/research/selftalk-git/repo` (workspace only).
+
+- Own mod, outside packfixes' scope. Name "Maid Brain" chosen with the broader aims in mind.
+- The screen is built as a shared base (maid list + sync) with chat as the first use; later features plug in.
+- Reach: the user's maids within 128 blocks in their dimension, loaded (config `chat.range`); a sphere, not Tell Maids'
+  cube.
+- Replies: in the screen, from TLM's own history. No copying into chat: TLM 1.5.3 already sends every reply to the
+  owner's chat (`ChatBubbleManager.addLLMChatText`); Claude first claimed replies beyond 64 blocks were invisible, which
+  was wrong and was corrected in the chat.
+- Opening: a keybind (unbound by default) plus, each switchable in the client config, a button in the inventory (and on
+  the creative screen's survival inventory tab, the user's wish after testing 0.1.0) and one on TLM's maid screen. (The
+  user has a crowded keybind map; on-screen buttons were their idea.)
+- Echo of sent messages in chat in grey: on by default, switchable.
+- Console (0.2.0, roadmap step 1; the user agreed to all of Claude's recommendations): commands act on every ticked
+  maid; status = task, health, armour, level, favorability, follow/home, sit, schedule, pickup (TLM's maid screen's
+  values); status and buttons above the conversation, always visible.
+- Reports (0.3.0, roadmap step 2; the user agreed to Claude's recommendations): hurt below half and below a quarter,
+  hurt with nothing to eat, threat nearby (hostile mobs of Spore, WariumCE, Cult of Azazel = mod ID `netherman`),
+  death + tombstone, favorability up; each switchable; toasts when the screen is closed (switchable); kept per owner
+  and maid in world saved data, not in TLM's history (no tokens, the AI doesn't see them). Threats need vanilla's
+  `Enemy` marker: the three mods also add friendly/helper living entities (checked in the pack's jars 2026-11-20:
+  Cult of Azazel's believers, traders, doctor, blacksmith, prisoners; Spore's multipart pieces, scent, tendrils, wave,
+  arena; WariumCE's seat), none marked; every hostile mob of theirs is.
+- Self-Talk lines (0.3.0, the user's wish; Claude judged it in scope of step 2): all three kinds (self-talk, welcome,
+  inter-chat) in the conversation, italic lavender with Self-Talk's own labels; unread dot, never a toast.
+- "Task done" (0.4.0, the user's choice): TLM's tasks never finish on their own, so for now "done" = her work shift
+  ended (`shift_over`). Claude also offered "can't go on" signals (a task's own TLM conditions stop holding: rod or bow
+  broke, out of torches, arrows, bottles, animal food; out of seeds on a farm task; TLM's "I can't" bubbles: fishing
+  with no seat, too many animals, nothing to eat at home, hands full); the user parked them for the long-term goal:
+  **more autonomy for the maids**, under the meta-goal of more advanced interactions between maids, other entities and
+  the world (maids managing their own tasks comes then).
+- Worded reports (0.4.0; the user agreed to Claude's recommendations): both lines (fixed report + her words below,
+  her words in the toast); she remembers them (event + words in her TLM history); no bubble. Toggleable (`wording.*`);
+  the user: tokens aren't a worry in general. Death and tombstone never worded.
+- Maid Brain is becoming the hub for more advanced AI features (the user, 2026-11-20), so TLM's AI chat screen
+  (persona, sites, history), which TLM opens only with the Chat key, gets buttons here (0.4.1), not in packfixes.
+- Personality (2026-11-20): kept, with Claude's middle path: Personality keeps its stats, rolls and events; Maid Brain
+  gives her chats its traits and feelings through TLM's context (0.5.0), and the user set Personality's
+  `promptInject = false` (done in their config), so personas stay clean and persona files can apply again. Replacing
+  Personality in Maid Brain stays possible later. The user's wish: a notice in the chat screen while `promptInject` is
+  on, in "a small pop-out section below the current UI for such things" (0.5.0: Notices).
+- Step 3 (2026-11-20, the plan in the roadmap doc, the user agreed): (1) Maid Brain's prompt context line (food,
+  favorability, threats, latest report) + Personality; (2) the pack's mods: Ecliptic Seasons' season and local weather
+  in every message (cheap), Spore and Legendary Survival Overhaul as tool categories (read when the AI asks); (3) skills
+  in Maid Brain's jar (`data/touhou_little_maid/skills/`): short guides to Spore and to "the pack's Create setup";
+  (4) per-maid knowledge stays in the persona. (1) and (2) are 0.5.0, the Spore guide 0.6.0.
+- Spore skill (0.6.0, the user agreed to Claude's outline): plain skill (not TLM's knowledge type), for her to use
+  both ways: advise the master and pick her own actions (warn, fight a few basic infected with a ranged task, keep
+  away from the rest, ask for milk). Running away on her own: later, through one of the pack's location-marking
+  options (which one(s) still to decide; the user, 2026-11-20). 0.14.0: any household place or Xaero waypoint, marked
+  safe with `place_safe`. Sources: Spore 2.2.0j's code (effects decompiled),
+  the instance's Spore and gate configs, https://www.fungalinfectionspore.wiki/ (the user's pointer; the wiki is
+  being revamped, so code and config won where they differ). The user's own observation (2026-11-14 chat): infected
+  persist in daylight (no sun burning in `Infected`, checked).
+- "The pack's Create setup" skill: the user didn't remember asking for it; it was Claude's own idea (turn 19 of this
+  chat, "Create basics" as a pack skill), carried into the roadmap. The user then (2026-11-20): maids already work
+  with Create through Steward (`touhou_little_maid_afn` 2.1.0, Create AFN 1.8.12) and Maid Use Hand Crank 1.6.2, and
+  "we could definitely look for more things she should know about Create tech". Facts gathered: Steward's AI tools
+  (`tlm_afn_send_channel`, `_clear_channel`, `_read_channels`, `_query_stock`, `_dispatch_logistics`,
+  `_dispatch_logistics_channel`) work only on the channel bindings, logistics and stock profiles the owner sets up
+  in Steward's screen, each with an alias, a kind and a description the AI sees; the hand crank task
+  (`muhc:hand_crank_task`) has no AI summary, so TLM's task switch shows the AI only "hand_crank_task"; with the
+  pack's `muhc-common.toml` a cranking maid gives 256 + 10 x favorability points SU (4,096 at 384), keeps a crank
+  going twice as long from 192 points (endurance) and uses both hands at 384.
+- Create support (the user, 2026-11-20): Maid Brain becomes the base for its own Create support. Steward stays for now
+  (they'll use its channels, automation triggers and reminders; stock and delivery profiles maybe later); anything new
+  goes through Create AFN's public channel API (`com.createafn.api.channel.AFNChannelApi`, `ChannelEndpoint`: an
+  endpoint at a position on a frequency pair, send strength or typed values, read reception), which is all Steward uses
+  of AFN. Maid Use Hand Crank is taken over (0.7.0): its source is MIT (github.com/sch246/MaidUseHandCrank, HEAD =
+  1.6.2), ported with credit; its lang texts are CC BY-NC-SA 4.0. A Steward replacement, if ever, would be designed from
+  its behaviour and AFN's API, never from its decompiled code (it's All Rights Reserved; see the main notes on
+  decompiling).
+- Create skills (the user, 2026-11-20, 0.7.1): (A) "working with Create" and (B) the pack's Create overview, both now;
+  (C) a per-world skill about the user's own base: later (no permanent world yet). (A) holds the crank, AFN channels and
+  deliveries, and what to stay clear of; the user named Electro Energetics' and (they thought) Power Grid's uninsulated
+  wires; both checked in the jars (see the README's Skills). Facts for the skills came from: Steward's tool texts and
+  confirmation policy and its workflow behaviours (a smart reminder goes to her AI as `chat(prompt, ..., owner)`, i.e.
+  in the master's name), TLM's `switch_work_task` (any task by uid, "not in work time" when off shift), the add-ons'
+  damage types and lang, Electro Energetics' `WireElectrocutionModule` (bare wires: no insulation resistance, shock
+  from ~0.06 A through 1,444 + 10 ohm to ground, i.e. ~90 V; insulated 330 kohm above 1,500 V, heavily insulated 660
+  kohm above 20 kV; reach up to 3 blocks at ~250 kV) and Power Grid's `EntityWireInteraction` (bare Copper, Iron,
+  Golden Wire; 5,000 ohm, damage from 0.1 A); the pack's configs keep the defaults. The overview (B) lists add-ons by
+  role from the instance's jars (104 that depend on Create, 2026-11-20): update it when the pack changes.
+- Her journal (the user's idea, 2026-11-20; roadmap step 7, design in the roadmap doc's "Step 7: her journal"): a
+  personal journal per maid, apart from TLM's chat memory (TLM keeps 512 messages; past `MaidHistoryCompressTokenLimit`,
+  48K by default, it keeps the newest 32 and folds the rest into one summary of at most 12 bullets / 1,600 characters,
+  re-summarized each time: `HistorySummaryManager`). Decided: all three writers from the start (Maid Brain's sensors;
+  her AI through a `journal_write` tool; an end-of-day diary LLM call); the user reads her journal (a read-only Journal
+  tab) but does not edit it; next to step 4 (journal first: Claude's call, the user left the order to Claude; text
+  retrieval first, vectors later). Storage: JSON Lines per maid in the world (`data/maidbrain/journal/
+  <uuid>.jsonl`). Phase 1 retrieval: keywords, recency, importance, place and time; vectors later through an
+  OpenAI-compatible `/v1/embeddings` client. The user's models: DeepSeek-V4.1-Flash for chat (1M context, multimodal);
+  embeddings Qwen3-Embedding 0.6B/4B/8B (on OpenRouter) and Nemotron-3.5-Embed-1B (2,048 dims, `query:`/`passage:`
+  prefixes; NanoGPT serves its 1B and 8B over an OpenAI-compatible embeddings API, so no local server needed). Inspiration: their work on Lumiverse (its Memory Cortex: LanceDB chunks,
+  hybrid vector + BM25, salience/recency/reinforcement scoring).
+- World tools (roadmap step 4; the user, 2026-11-21: "a solid, robust foundation for this is a must", it will grow
+  for a long time). Phase 1 decisions (all the recommended options): named places **shared by the household** (one
+  list per master, each place recording which maid marked it); errands **keep a small area loaded** (3×3 chunks moving
+  with her, with a time limit); after `go_to_place` **her AI decides** per request (stay, up to a game day by default,
+  or come straight back); hand-over **straight into the master's inventory** within ~3 blocks, dropped at their feet if
+  full. Claude's calls on top: nothing kept loaded while she waits somewhere (no day-long chunk loader); a teleport
+  (bell, trumpet) or sitting or a home-mode switch ends an errand; reports only when her AI isn't the one talking
+  (not for `cancel_errand`); gender-neutral wording for the master in tools and reports.
+- Step 4's later phases (the user, 2026-11-21: all six worth doing; roadmap "Phase 2 and later"): (1) chests at named
+  places (fetch, put away, several steps as one errand), (2) a look-around on arrival, (3) "come here" without an
+  item: these three are phase 2; then (4) getting to safety on her own, (5) Xaero's waypoints as places, (6) portals and
+  other dimensions last, maybe a later step of its own. Done: (1)–(3) in 0.10.0, (5) in 0.12.0, (4) in 0.14.0.
+- SmartBrainLib (evaluated 2026-11-21 at the user's request; jar `SmartBrainLib-neoforge-1.21.1-1.16.11.jar` in
+  `claude-tmp`, source branch `1.21` of github.com/Tslat/SmartBrainLib, MPL-2.0): no mixins, one access transformer
+  (opens `Brain`, un-finals `Behavior.tryStart` and `Sensor.tick`). Its gains (SmartBrain replacing the vanilla brain,
+  speed, activity groups) need a `SmartBrainOwner` entity; a maid's brain is TLM's (`EntityMaid.brainProvider`,
+  `MaidBrain.registerBrainGoals`, add-ons through `IExtraMaidBrain`), so that's out. `ExtendedBehaviour` extends
+  `Behavior` and `ExtendedSensor` extends `Sensor`, so its parts would run inside TLM's brain (sensors only with
+  their defaults through their `SensorType`, or a `SensorType` of our own for configured ones), but they overlap
+  TLM's own (walking, doors, panic) or are one-off scans better done at arrival. Claude's recommendation: not now
+  (one more pack library for little); revisit for Maid Brain entities of its own or a specific piece (fleeing, item 4).
+  Waiting for the user's call.
+- Her senses: **roadmap step 8** (2026-11-21, the user's long-standing wish; design in the roadmap doc's "Step 8: her
+  senses" section). The user's decisions: realistic senses ("she doesn't have to be omniscient ... as long as it
+  actually represents the state of the world"), a perception layer of our own building a simplified world
+  representation in her brain, layer by layer, each decision tested; Attract to Sound not adopted, a learning resource
+  only. Layers: 0 instruments (sound census, done in 0.9.3; Senses view; cost counters), 1 seeing living things (FOV,
+  multi-point visual rays, light, angular size), 2 seeing noticeable blocks (data map; section palette `maybeHas`
+  pre-check; `ClipContext.Block.VISUAL` rays: glass, panes, bars see-through, checked in 1.21.1's source; changes only
+  when seen or perceived), 3 hearing (server sounds, level events, game events, sounds derived from block states for
+  client-only ones; muffling ray; masking; habituation; rough direction), 4 world model (tracks with object
+  permanence and ageing, block memory, event ring), 5 attention (salience, where she looks), 6 use (context line,
+  `look_around`/`recall_seen`/`listen`, reports, journal, reflexes; replacing TLM's all-knowing `nearby_entities` is
+  option (a), recommended later), 7 other senses. Next: the user's census run, then layer 0's Senses view and layer 1.
+  Research (before the decision): today her brain sees living things in her task's search area within 16 blocks with line of sight
+  (vanilla `Sensor` rule: 360°, no light, glass blocks sight, invisibility/sneaking reduce range), no memory between
+  scans; TLM's only brain "hostile" is a creeper within 8 (panic); hurt-by; pickup items in sight (30 ticks). No
+  hearing or smell. Her AI's `nearby_entities` (20, task box) and Maid Brain's threat line ignore sight. Attract to
+  Sound 7.0.2 (GPL-3.0-only, github.com/Sylsatra/attract_to_sound, branch `7.0.2-1.21.1-neoforge`): client-side sound
+  capture (`PlaySoundEvent` → packet) plus server hooks, muffling, FOV/stealth/camo, scents, group AI; its
+  `SensingMixin`/`LivingEntityLosMixin` change line of sight for every mob, maids included, unless excluded. Sketch for
+  our own: server-side hearing from NeoForge's `PlayLevelSoundEvent` and `VanillaGameEvent` (both checked in 21.1.265),
+  muffling, habituation, a percept buffer with salience feeding context, reports, journal and behaviours.
+- Hunger: TLM 1.5.3 stores a hunger value per maid but nothing uses it (always 0, no maximum), so no hunger bar; the
+  status shows the food she carries. The user would like a hunger mechanic driven by Maid Brain later (roadmap item,
+  tracked by a new internal sensor).
+- Later (user's sketch, not started): links that gate chatting behind pack devices with no single-player use yet
+  (Create Interoperable's telephones, CC: Computer Energistics' radios), online/offline status, a maid picking up.
+  `MaidLink` is the seam for that.
+
+## Code map
+
+- `MaidBrain` (common entry: configs, payloads, server events), `MaidBrainConfig` (common: `range`, `reports.*`;
+  client: buttons, positions, echo, `reports.toasts`).
+- `link/`: `MaidLink` (id, `reachable(player)`, `find(player, uuid)`), `DirectLink` (the only one in 0.1),
+  `MaidLinks` (registry, merges reach by UUID, first link wins).
+- `net/Payloads`: C2S `Open` (list request, sent on opening and every 2 s), `Close`, `Watch(maids)`, `Send(message,
+  language, targets)`, `Command`, `TaskOptionsRequest`; S2C `MaidList` (with each maid's `Status`, incl. `food`, -1 =
+  unknown), `History(maid, lines)`, `SendResult(started, failures)`, `CommandResult`, `TaskOptions`, `Report(maid,
+  maidName, kind, text)`. A `Line` is (role USER/MAID/TOOL/SELF/REPORT, `Component` text, game time, tag); only REPORT
+  lines send the component (translatable), the others plain text; tag = report kind, or for SELF `source|speaker`.
+  Network version "4" since 0.5.0 (`MaidList` carries the notices). Size limits are
+  constants there (256-char message, 32 targets, 200 lines, 8192 chars a line). `MaidBrainNetwork` registers them;
+  client handlers are lambdas into `client.ClientState` so the client package never loads on a server.
+- `server/ChatSessions`: per-player session (watched maids, history signatures); `onSend` calls TLM's
+  `MaidAIChatManager.chat(message, ChatClientInfo, player)` per target; `push` every 10 ticks sends changed histories.
+  `out` is swappable (the self-test records payloads).
+- `server/MaidCommands`: `status(maid)` for the list; `onCommand` applies a `Payloads.Action` to each ticked maid
+  through the link, mirroring TLM's `MaidConfigPackage` / `MaidTaskPackage` handlers (and `SwitchSitTool` for sitting),
+  then sends `CommandResult` and a fresh `MaidList`; `taskOptions` = TLM's not-hidden task list for her, enabled or not
+  (TLM's `MaidTaskEnableEvent` with a conditions list, then `isEnable`), tooltip as TLM's `getTaskTooltips`.
+- `server/HistoryLines`: TLM's history as TLM's `HistoryAIChatScreen.transformMessage` shows it (user / reply chat text /
+  tool names; system and tool results hidden), merged with Self-Talk's archive by its running order (as Self-Talk's
+  `AutonomousChatHistoryView.mergeInto`: archive lines numbered at or before a TLM line go before it; an unnumbered TLM
+  line counts as newest) and with the reports by game time (a report goes before the first line with a later time);
+  `signature` = identities of the deque's messages + count + Self-Talk archive (size, last seq, hidden boundary) +
+  newest report id.
+- `server/SelfTalkLines` (no Self-Talk types; `installed()`, `View` wrapped so a `LinkageError` from another Self-Talk
+  version switches the lines off with one warning) and `SelfTalkBridge` (the only class touching Self-Talk 1.4.2's
+  `AutonomousChatHistoryHost.of(maid)`, `visibleArchive()`, `seqOf`, `hiddenBelowSeq`; display text as Self-Talk's
+  `displayText`). `server/MaidFood`: food = items in her hands and `getAvailableBackpackInv()` that a HEAL_MEAL meal
+  `canMaidEat` (as `MaidHealSelfTask`).
+- `report/ReportStore` (SavedData `maidbrain_reports` on the overworld: owner → maid → last 50 `Entry(kind, text,
+  gameTime, id)`, at most 128 maids per owner; `move(from, to)`) and `report/ReportTriggers` (listeners; `report(maid,
+  kind, text)` stores and sends to the owner via `owners` (swappable for the self-test) and `ChatSessions.out`;
+  `LivingDamageEvent.Pre` records her health, `Post` compares (TLM's `actuallyHurt` applies damage after its own
+  events, so `getNewDamage()` isn't always what she lost); `checkThreats`/`scanThreats` (every 40 ticks);
+  `onToMaid` + `settleFromItems`: TLM's film revives with a new UUID (`readAdditionalSaveData`, no `load`), its photo /
+  soul jar keep it (`load` after the event), so the move is decided a tick later by comparing UUIDs).
+- `report/ReportWording` (worded reports: `wanted(kind)`, `start` (swappable for the self-test) → `startLlm`: LLM on,
+  owner's tokens under TLM's limit, her site enabled, not DeepSeek without a key, `getMessages` by reflection (TLM 1.5.3:
+  private `MaidAIChatManager.getMessages(manager, language)`; empty without a setting → no wording), the prompt = MARKER
+  + the report's text + an instruction, with TLM's `UserPromptContexts.addContext`; `Callback extends LLMCallback`
+  (sub-agent: no thinking bubble; no tools; no token-usage caching; `onSuccess` overridden, so nothing reaches TLM's
+  history or chat) → `ReportTriggers.onWords` / `onWordsFailed` on the server thread). `report/ReportText`:
+  `translatableWithFallback` with our en_us.json as the fallback (a dedicated server has no mod lang files; the LLM and
+  the store get readable English there).
+- `mind/` (0.13.0, roadmap step 9, the Mind tab): `MindPlan` (`rows(maid)`: errands as `Payloads.MindNode(kind, state,
+  text, note, raw, children)`, kinds errand/step/info (decision/branch reserved for if-then), states now/done/todo/
+  skipped/waiting (taken/not_taken reserved); a RETURN last step is "skipped" when another errand waits; `asked(maid)`,
+  `facts(maid)`), `MindTrace` (per maid in memory: 80 events, the whole of 8 requests; `Payloads.MindEvent(seq, flow,
+  day, clock, kind, text, note, raw, full)`; kinds you/request/call/result/said/self/report/words/guard/error/errand;
+  a flow per conversation: `you` and `report` start one and wait in `PENDING_YOU`/`PENDING_REPORT` for the chat or
+  wording request that answers them; each `LLMCallback` keeps its flow in a `WeakHashMap` (its follow-ups after tool
+  calls are the same object); errands asked during a tool call join that call's flow via `MindTrace.CURRENT` (set
+  with `WorldTools.CALL` in the tool wrapper); other requests (diary, self-talk, TLM's history summary, its
+  `AutoGenSettingCallback`) start their own; `lastAsked(maid)` = her TLM history's newest USER message; cleared on
+  server stop), `MindView` (handlers; reach as for the journal). Errand fields `asked`, `askedAt` (day time),
+  `callId` (saved), set in `Errands.submit` when `WorldTools.CALL` is set. Hooks: `mixin/tlm/LLMCallbackMixin`
+  (onSuccess: said or the guard; HEAD of `onFunctionCall`, `addToolResult`, `onFailure`), `LLMOpenAIClientMindMixin`
+  (HEAD `chat(LLMCallback)`: every request, `site.id()`, model), `MaidAIChatManagerMindMixin` (HEAD `chat(String,
+  ChatClientInfo, ServerPlayer)`: your message from any screen), plus calls in `ReportTriggers.report`,
+  `ReportWording.Callback`, `ToolMarkup.rejected`, `Errands.submit`/`end`. Payloads `MindRequest(maid, since)`,
+  `MindState(maid, plan, asked, facts, events, first)`, `MindFullRequest(maid, seq)`, `MindFull(maid, seq, text)`;
+  network version "7". Client: `ClientState.MINDS` (`MindCache`, cleared on logout), `client/MindPanel` (header
+  Plan · Trace · Details; rows with glyph, text, right note, time, guides, click; plan reads from the top, trace from
+  the bottom; trace grouped by flow, `open` by flow; full-text view; `rowsText()` for the test); the screen's
+  `mind` flag, `showTab(0|1|2)`, `boxTop()` (cy + 26 on Mind), console buttons invisible on Mind, one-line status.
+- Routines (0.17.0, roadmap step 10; design in the roadmap tab "Routines build"). **`routine/`** is pure Java (no
+  Minecraft classes), shared by the server and the editor: `Spec` (steps, parts and types, `OPS`, `SENSORS`,
+  `OP_ALIASES`, grids 5/6/7/9 by favorability level, usual sides: plain steps in left / next right / parts up and down;
+  body steps in left / body right / next down; Else in up / body right / next down), `Program` (steps with params and
+  blocks; values `Const` (Double, String, Boolean, `Items`), `Op`, `Sensor`; `at`/`sides` per piece, `startAt`,
+  connectors), `ProgramJson` (`read` strict with ``` fences stripped, `write` pretty at width 100), `Problem` (error
+  or warning, tree path "steps 2 › place", node), `Checker` (with a `Lookup` for places, items, tasks, containers, grid),
+  `Render` (one line a step, `hours` as ¼ h / 24 min), `Interp` (frames per block, `next()` to the next action / say /
+  later / done / failed; `where(p, st)` for the Mind tab), `Layout` (automatic layout: `fit(p, grid)` tries the usual
+  and tighter variants unbounded, then layouts bounded to her grid where a row that runs out of room turns down round
+  a corner and runs back (`seq` with `flow` RIGHT or LEFT, `place`, a turn = connector (back, down) + the step below
+  coming in from above); `trimEnds` drops a block end's open next side where it faces a piece), `Grid` (cells of
+  `Piece(type, name, value, sides, max)`, `of(program)`, `read(name)` along next and body sides). Standalone tests in
+  the workspace's `/root/rt/src` (`RoutineQuick`, `InterpQuick`, `LayoutQuick`, `FitQuick`; javac with the Gson and
+  annotations jars from `~/.gradle/caches`). **`routines/`** is the game side: `RoutineStore` (SavedData
+  `maidbrain_routines`, per owner, every version kept since 0.17.3), `GameWorld` (the `Lookup` and sensors for a maid; place
+  names must match exactly, `Places.key` equal: errands' loose matches aren't taken), `Runner` (errand kinds
+  `run_routine` and `routine_task`; actions become errand steps; the task run in her work shift, 10 s between runs,
+  suspended for errands with what's left; `describe`, `livePath`), `WorkAs` (Work as: TLM task switched at the end
+  of the tick and put back; the work area answered by `mixin/errand/EntityMaidErrandMixin`'s `workHome/Has/Center/
+  Radius/Within/Search` only while `TICKING` (her brain's tick); `working(maid)` makes her walks the pathfinder's
+  `TASKS` scope during the step), `RoutineTask` (TLM task `maidbrain:routine`), `RoutineTools` (`routine_list/read/
+  draft/run`; `save`, `whyNotRun`, `fits`), `RoutineView` (the editor's server side: `onOpen/Close/Get/Save/Do`, state
+  with grid, places, tasks; the live piece every 5 ticks while open). Skill `data/touhou_little_maid/skills/
+  maidbrain_routines/skill.md`. **Editor**: `net/RoutinePayloads` (C2S `Open`, `Close`, `Get`, `Save(from, name,
+  json)`, `Do(act: RUN_ONCE, MAKE_TASK, STOP, DELETE, COPY, APPLY, IMPORT)`, `HistoryAsk` (0.17.3); S2C `State`,
+  `Text`, `Result`, `Live`, `History` (0.17.3); network version "10"), `client/RoutineClient`, `client/RoutineIcons` (atlas `textures/gui/routine_icons.png` from
+  `tools/icons/atlas_px.py`, style A, 51 glyphs in `icons_px.G` order), `client/RoutineScreen` (list, Grid | JSON,
+  palette by group with search, settings (constant value with suggestions, items count / all, While max, side roles,
+  turn), status line, buttons; undo 50; checks with a client `Lookup` from the server's state; live cell from
+  `Interp.block`). "▶ Routines" left of the console's tabs (`routinesLink`, `openRoutines`) opens it for the maid shown.
+- 0.17.2 (fixes from the routines in-game test, and the language line; decided with the user 2026-11-23):
+  `RoutineStore.renamed` (per master: key of an old name -> the name it went to; chains rewritten on rename; a new
+  routine under an old name drops the entry; at most 200; saved as `renamed` in each owner's tag) and `current(owner,
+  name)`; `Runner.taskRoutineNow(maid)` follows it, rewrites her task's name and traces "renamed from", used by `keep`,
+  `describe`, `RoutineView.state` and `RoutineTools.list`. Option B: `Run.timedAt`/`timedDim` (where a Stay, Wait until
+  or Work as began; saved; cleared when an action ends or a new one starts); `build` on a pick-up (`remaining > 0`) puts
+  a GO_TO labelled `Runner.BACK` ("where she left off") first when she's more than `WALK_BACK` (3) blocks off and builds
+  the timed step there; timed steps carry `until = -ticks` and `Errand.setSteps`/`next` turn a negative `until` into
+  "ticks from when the step starts"; `stepFailed` on the walk back rebuilds the timed step where she is. `Program.sameShape`
+  / `copyLayout`: `RoutineTools.save` keeps the stored layout when a program without cells has the same shape. Quiet end:
+  `Run.lastReported` (set by `say` for a Report, cleared by `start`), `Errand.quietEnd` (transient) set in `finished` for a
+  run once, `Errands.report` then calls `ReportTriggers.recordOnly` (report list, journal, Mind tab; no message, no
+  wording). Skill: "A value is read when its step runs". `RoutineScreen`: `MAX_W` 900 / `MAX_H` 520, `leftW`/`rightW`
+  160/180 from `WIDE` (760). Language: `context/Language` (`MARK`, `code(maid)` from `context.language`: "game" =
+  `ServerPlayer.clientInformation().language()` of her master, else `Known` (`data/maidbrain_languages.dat`), a fixed code,
+  or "off"; `name` via `Locale`; `apply(callback, replace)` appends the line to the first system message or puts one
+  first, skips a request that has it, replaces an unmodifiable list through `LLMCallbackMessagesAccessor`), called from
+  `LLMOpenAIClientMindMixin` before the trace. 0.20.1: `TAIL` ("(Reply language: ") / `tail(code)` / `hasHan`: in the
+  same pass, a last message with role USER that has Chinese characters (U+4E00–9FFF, U+3400–4DBF) gets the reminder at
+  its end when the code doesn't start with "zh" (Self-Talk's prompts; see the 0.20.1 entry), once (TAIL checked). Self-tests: Script U (walk back, rename, layout, quiet end), `LanguageSelfTest`,
+  ClientTest case 3226 (the editor at 960 × 540). That check found a resize (F11, GUI scale) emptying the name box: `init`
+  now keeps the name, JSON and search text it had. `Language.code` off the server thread uses `SEEN` (in memory) only.
+- 0.17.3 (decided with the user 2026-11-24): `RoutineStore.Version(n, json, author, day, from)` and `Entry(name,
+  versions)` (`now()`, `before()`, `version(n)`); `put` appends a version unless the JSON is the same as now, keeps the
+  first and the last `KEEP` (30); `apply(owner, name, n, author, day)` → `Applied` DONE / NO_ROUTINE / NO_VERSION / SAME
+  (saves version n's JSON as a new one with `from` = n); `rename` keeps the list; NBT `versions` (plus `now`/`before`
+  for 0.17.2; a save without `versions` reads now/before as 1 and 2). `routine/Diff` (`steps(json)` = `Render.lines`,
+  `lines(a, b)` LCS → `Line(kind SAME/OUT/IN, text)`, `summary(before, after)`: "first version", "X → Y", counts, or
+  for the same steps "only its name" / "only the layout" / "a setting changed"). `RoutineView.history(maid, entry, n)`
+  builds the rows server-side (newest first, " (since version N)" after a trimmed gap, `same` = equal to now);
+  `client/HistoryScreen` (list left, comparison right, Apply / Back; `shown()` for tests). `routine/JsonTokens`
+  (`kinds(text)` per char: KEY STRING NUMBER LITERAL PUNCT; `error(message)` → [from, to] from Gson's "line X column
+  Y") and `client/JsonBox` (a `MultiLineEditBox` drawing its lines in coloured runs; `MultilineTextField.StringView` is
+  protected, so it splits lines with the font's splitter and reads the selection by reflection; falls back to the
+  plain drawing if the text field can't be reached; the mark is a red background and underline within the line, and a
+  bar in the margin). `ProgramJson.jsonError` puts Gson's message plainly (" at line L, column C: a comma or ] missing
+  just before? (Unterminated array, path …)"; Gson 2.10.1's strict-mode "Use JsonReader.setLenient" cases get "something
+  JSON doesn't allow: a comma before ] or }, a word without quotes, or more after the end?"). Her cancel: `WorldTools.cancel` on the routine task errand calls
+  `Runner.pausedByHer` (suspend as for an errand, `Run.holdUntil` = now + `HOLD` 600, `keep` waits); which "routine" →
+  `Runner.stopForGood` (also the editor's STOP; sets the task errand's `workBefore` to Idle when a Work as step is on,
+  else `WorkAs.restore` put Routine back). `Runner.describe` names a paused step "not done yet"; `Runner.pausedNote`
+  for the shift-over report (`maidbrain.report.shift_over.routine`). `Language.label(code)`: "English (United States,
+  en_us)". Self-tests: `RoutineSelfTest.versions()` (store, history, apply, KEEP, rename, NBT, 0.17.2 save, Diff,
+  JsonTokens), three cancel steps (pause, hold, pick up between HOLD+200 and HOLD+700) and two stop-for-good steps;
+  ClientTest cases 3770–3900 (History screen, Apply, JSON colours, broken JSON marked; shots 37–39).
+- 0.17.4 (the user's go, 2026-11-24, option B of three for "check the keys too"): `ProgramJson.parse` builds the tree
+  itself (`element`, Gson's `JsonReader`, the same paths as `fromJson`): a key twice in one object is an error ("… is
+  here twice"); Gson's `JsonElement` adapter keeps the last without a word. `closeTo(k, takes)` adds ": did you mean
+  place?" to every unknown-part error (routine, step, value piece, item, connector); `Names.distance` is now optimal
+  string alignment (a swap of neighbours is one edit: "palce", "cuont", "rotuine"). `JsonTokens.locate(text)` (a small
+  recursive-descent walker: path string → `Spot(keyFrom, keyTo, valueFrom, valueTo)`, the last of a doubled key, as
+  Gson reads it) and `marks(text, problems)` (unknown or doubled part → its key; "unknown operator or sensor "X"" →
+  the key X inside; else the value, clipped to its first line; a path not in the text → the nearest one above).
+  `JsonBox.setErrors(List<int[]>)`. `RoutineScreen.jsonProblems(read)`: unreadable or reader errors → kept in
+  `jsonProblems` (status line, red, "(+N)"; all on hover) with the marks, cleared by the value listener; `applyJson`
+  and `currentJson` refuse on them (before, `fromJson`'s errors were ignored there: an unknown part dropped, an
+  unknown step gone, and the save went through without them). `checkJson` (Check in the JSON view). `applyJson`:
+  `read.laidOut() && Program.sameShape(read, p)` → `copyLayout` instead of `Layout.fit`. `MaidBrainScreen` (the
+  console): `MAX_W`/`MAX_H` = the editor's 900 × 520 (was 460 × 290), list 180 wide from `RoutineScreen.WIDE`.
+  Self-tests: `RoutineSelfTest.jsonChecks()` (7), the shift-end report with a paused routine (`scanShifts` with her
+  day shift for one tick), the "her target dropped" check as its own step (10 ticks); ClientTest 3880–3920 (the
+  routine moved by hand one cell, an unknown key refused and marked, Save refusing it, a value-only edit keeping the
+  moved layout; shots 40, 41).
+- 0.17.8 (2026-11-24, the user's design after the 0.17.7 screenshots; decided with the user: one kind per item piece,
+  a list split into steps; a count below 1 skips the step): `Program.ItemValue` (`item`, `@Nullable count`; `isSpecial`
+  for "all"/"taken"; `args()`), sealed `Value` permits it; `Program.values`, `sameValue` (counts must match in shape)
+  include it. `Items`/`Stack` stay as the resolved form for `Interp.Action` and `Runner`. `Spec.usualItemSides(boolean
+  count)` (count up, out down; without a count no count side, so older pieces read the same). `ProgramJson`:
+  `itemValue` (count: number → `Const`, object → any value, "all"/absent → null; unknown keys "of an item"),
+  `oneKindEach` in `steps()` (a list, or a laid-out `{"value": [...]}`, → one step per kind, only the first keeps
+  at/sides), arrays elsewhere an error, sensor ITEM args → `items()` (an `ItemValue`), `valueJson(v, forItems)` (an
+  item without count in a step's items written `"count": "all"`, in a sensor the name alone), `Layout.complete(p)` at
+  the end of `fromJson`. `Layout`: `args` gives the count, role "count"; `complete`/`placeCount` (count side, then up,
+  left, right, down; x, y ≥ 0; only a `Const` count; anything else without a cell → `clearLayout`). `Grid.ITEM` piece
+  ("item", value the name); `Reader.peek` (follow without marking); a count only from a value piece whose out faces the
+  count side, else none and no error. `Checker.item` (want ITEMS/ITEM; count NUMBER, a const 1–100,000 whole;
+  special: Store only, no count; ITEM: no count, no special), node the `ItemValue` (so its cell is marked). `Interp`:
+  `eval(ItemValue)` → its name; Action items worked out (floor; NaN or > 100,000 an `EvalError`; < 1 → `Passed(step,
+  why)`, lastWorked true); `Passed` has `why` (Runner traces it). `Render.items(Value)`; an item in a sensor renders as
+  `"name"`. `Runner`: `Run.itemCount` (saved "itemCount"), `itemsOf(act, r)` for a resumed action and `counted`.
+  Editor: palette entry "Item" (glyph Item, `usualItemSides(true)`), `settable(p)` (const or item), `kindOf` item →
+  "item"/"items" by what it feeds, `feeds` of a count side → NUMBER, `roles` adds "count", `isPart` "count",
+  `countPiece`, `specialsFor` (Store's items or not joined: "all", "taken", by prefix), `itemSpecials` pinned above
+  `itemList` (`itemTotal`, `itemListH`; `itemRows` = item rows only), `specialWord`; countBox, allB, `countEdited`,
+  `toggleAll`, `parseInt` gone; title hint "× 8" / "× a value" / "all of it", tooltip "how many: …"; the selection
+  outline at -1/+3 so a mark's red shows inside. Lang: `count_none`, `count_all`, `count_value`, `special_all`,
+  `special_taken`; `kind.items` "Item"; `count`, `all`, `some`, `special` gone. Skill: ITEMS one kind per step, counts
+  as values, below 1 skipped. Tests: `RoutineSelfTest.itemPieces` (9: JSON both ways, "all", a computed count,
+  a list split, an older laid-out routine's count placed and read back from the grid, an older laid-out list re-laid,
+  the checks, the grid's count side, a laid-out count kept through JSON), "a count worked out when the step runs" (a
+  0 count skipped with the trace, 1 + 1 took 2); `ClientTest` 3918–3980 (shots 42–45: count piece, red border while
+  "seed", set, Store's pinned rows; shots need ~9 ticks before the next case). `SelfTest`: far maids spawned when
+  `farLoaded` (forced chunks entity-ticking; cap tick 400), checks 40 ticks after: on the 2-core workspace of
+  2026-11-24 the fixed tick 20 lost Sakuya and Aya. Decided with the user (20:00): a JSON or AI edit that switches
+  a count between a number and "all" (a count piece added or removed) is laid out afresh, as any change of pieces;
+  keeping the layout there (placing the new count beside its item) was offered and declined.
+- 0.17.9 (2026-11-24, 22:35, step 8 layer 2's first piece): the block census. `senses/Noticeable` (record + codec,
+  `Kind` with weight and area defaults, `DATA` = `maidbrain:noticeable` registered on the mod bus), `senses/BlockKinds`
+  (`classify`: `#maidbrain:noticeable/ignored`, the data map (weight -1 = the kind's, 0 = never), then `rule`:
+  BaseFireBlock, lava, MagmaBlock (3), CampfireBlock (light), doors/trapdoors/gates and `Doors.kind`, beds, signs,
+  spawners, portals, TNT, CropBlock/Stem/berries/cocoa/wart and bonemealable bushes with "age" (not saplings),
+  vanilla workstations, landmarks, `#c:ores`, storage by `Containers.isStorage` on a block entity made at the origin,
+  `maxLight` >= 8 (`LIGHT_MIN`); `stateOf` per kind; cache `of`, `clear` on `TagsUpdatedEvent`). Data: `data_maps/
+  block/noticeable.json` maps `#maidbrain:noticeable/{containers,workstations,beds,seats,machines,infection,
+  explosives,landmarks}`; their entries all optional (ids read from the pack's jars 2026-11-24). `research/BlockCensus`
+  (`/maidbrain census blocks`; `take`, `hint` (Spore block not listed; inventory not storage (Container or the item
+  handler capability on the overworld at the origin); Create `KineticBlock` by class name; name patterns, with
+  light_blue/light_gray taken out; a little light), `write` public). Self-test `BlockKindsSelfTest` (5: vanilla by
+  rules, mods by the data map, areas and the cache, the census rows and hints, the file). Dev server: 2,217 blocks in
+  0.8–1.2 s, 546 noticed, 232 worth a look. Checked with only.txt "path" (the static checks and the pathfinder script:
+  535 of 535); the full run and the client test not rerun (nothing else changed). Waiting for the
+  user's census run in the pack; then the review, then phase 1 proper (0.18.0).
+  **Next (the user, 2026-11-24, 20:52–22:01): step 8 layer 2, seeing blocks, with layer 4's block memory.** The plan
+  is the roadmap tab "Seeing blocks" (what she will and won't see, how, memory, uses, the data map, phases, tools);
+  all six open questions decided as recommended (passive glances every 10 ticks with an off switch; exposed ores as
+  low-weight resources; camouflage by real kind; ships and contraptions later; hazard reports for fire and infection,
+  explosives when lit or armed, hearth fires on netherrack or magma and campfires not hazards; 1,000 entries, low
+  weight fading after a game day). The user's additions: a ray visualiser and live tuning in phase 1, a Senses
+  instrument in the Mind tab with a view through her eyes in phase 3 (full-screen camera switch, not a second render
+  in a panel: Sodium, Iris, Veil). Phase 1 starts with the block census, reviewed with the user.
+  **Built: 0.17.8 (2026-11-24, 17:35)**: 707 of 708 server checks (the pathfinder speed check, 6.08 µs against 6, on
+  the 2-core workspace that came back at 16:23; everything timed ran ~2.4× slower), 399 of 399 routines-only, 132 of
+  132 client checks (shots 42–45). To install in place of 0.17.7 or 0.17.6 (whether the user installed 0.17.7 is not
+  confirmed).
+- 0.21.9 (2026-11-27, 16:37–). The user, on 0.21.8's question (master-asked mark over an existing place): "the most
+  natural way to go about an already marked place is just having her tell me it's already marked and until when,
+  without doing anything else." Read as: nothing new asked = no keep, no days, no run, and at empty or `sameThing`
+  (a PLACE spot of that name, or a REMEMBERED spot within GONE_RADIUS of it); then `alreadyMarked` (whose, marked by,
+  day, `lasts` or "for good"), for any maid and mine either way (Bea over Aya's place gets it too, instead of the
+  "pick another name" refusal). Flagged to the user as my reading: an explicit at (here, master, coords, another place)
+  still moves, keep or days still change terms. Also: with at empty and the name marked (same dim, not a routine), the
+  spot stays the place's own ("where it is"), and a blank note keeps the old one; the same-spot result says "Before, it
+  was X's own, until …" instead of "replaces the old spot". ErrandSelfTest's porch re-mark now moves 2 blocks east and
+  back; its test camp check takes either wording. Full run 889 of 889 (client test not rerun: server-side).
+- 0.21.8 (2026-11-27, 15:57–). The user (the game closed, so the Mind trace of "Please mark it" was gone): add logging,
+  "useful both now and later"; a simulated self-test optional. `mind.logTrace` (OFF default, as offered; AI; ALL adds
+  path and routine events) logs each trace event from `MindTrace.add` via `MaidBrain.LOG` as `[Mind] <maid>, day <d>
+  <clock>, <kind>: <text> (<note>) | <raw>`, each part cut at 4,000, newlines as `\n`. The probe (in RoutineSelfTest,
+  calls like her likely ones over an auto infection place "infested patch near rt shed", master 120 blocks away):
+  (1) mine=false, no at: the place MOVED to the master and became permanent; (2/3) mine=false, at = the place or "the
+  infested patch": permanent at the patch (until-gone lost); (4/5) mine=true, until_gone, at = the place / "the
+  infested patch": REFUSED, the message suggesting "the infested patch" again (`Where` resolves that phrase to the
+  place by name first, so `seenQuery` stayed empty): the likeliest loop; (6) at = "mycelium": fine; (7) re-marking her
+  own place without keep: silently 3 days; (8) Bea with Aya's place's name: clear refusal. Fixed: `WorldTools.goneQuery`
+  (until_gone at a PLACE spot: the place's own untilGone, else `at`, whichever `Recall.near` finds within GONE_RADIUS for
+  this maid, the sweep's own test) and a refusal naming what she doesn't remember there; re-marking her own place with
+  keep and days left out inherits until-gone (if still remembered there) or the remaining untilTime; `at`'s
+  description. Asked the user (not changed): (1) and (2/3), a master-asked re-mark of an existing place. Checks: 5
+  places + 2 log checks in RoutineSelfTest ("places (0.21.8)", "mind (0.21.8)"); routines-only run 565 of 565; full run 886 of 886; client test not rerun (server-side; the config screen not checked).
+- 0.21.7 (2026-11-27, 15:32–). The user's in-game test of 0.21.6 (screenshots): lead_to and the infection places
+  work (two Mycelium patches, by the bunker and the Field; the map showed "infested patch near Field" in pink, the
+  household's marked places in aqua, the user's own waypoints in their colours; the bunker one gone after it was
+  burnt). Bug: at the bunker (she was staying home: then = return, and she was within her home area, so the RETURN
+  step ended at once) the chat showed "✉ Errand done: infested patch near bunker." before "✉ Led you to …", and she
+  worded both. Cause: `Errands.lead` called `advance` (which can finish the errand and send the generic DONE, since
+  `e.reported` was still false) before its own report. Fixed by reporting first. Test: ErrandSelfTest "lead_to
+  (0.21.7): an errand that ends where they arrive reports once" (following, then default follow: nothing after). Full run 879 of 879; client test not rerun (server-side only).
+  Open: "Please mark it!" made her call place_mark four times before "Marked" (the auto place "infested patch near
+  Field" already existed); the Mind trace (memory only, not in the log) would say why; asked the user.
+- 0.21.6 (2026-11-27, 14:31–). The user's answers after 0.21.5: routine Mark place gets "until gone" (not "for good",
+  kept out: a routine couldn't remove it again); a "Place exists" check ("if → place" didn't exist: If needs yes/no,
+  and the checker rejects unknown place names); Xaero: the user preferred "a controlled Maid Brain's own subset of
+  regular waypoints" to temporary ones (which I had recommended; they'd have been re-added on each join), then chose
+  "Own set" (a separate "Maid Brain" set, drawn only with Xaero's "Render all waypoint sets" on: `ModSettings.renderAllSets`,
+  key `keyAllSets`) over "inside the current set" (identified by a list Maid Brain keeps). Built: see README 0.21.6.
+  Xaero API used (26.6.0): `BuiltInHudModules.MINIMAP.getCurrentSession()`, `session.getWorldManager().getCurrentWorld()`,
+  `world.getDimId()`, `world.getWaypointSet(name)` / `addWaypointSet(name)`, `WaypointSet.clear/add/getWaypoints`,
+  `new Waypoint(x, y, z, name, initials, WaypointColor, WaypointPurpose.NORMAL, temporary false, global false)`,
+  `session.getWorldManagerIO().saveWorld(world)`. Xaero's jar is in `libs/` (compile-only) and `run-client/mods/`.
+  `Spec.KEEPS` / `Spec.keep(keep, days)`, `Grid.Piece.keep`, `RoutineScreen.keepB` / `cycleKeep` (keep left of the Days
+  box, which moves to rx+114 for Mark place), lang `maidbrain.routines.keep.*`, `Interp.PlaceStep.keep`,
+  `Interp.Env.placeExists` (default false; GameWorld: `Places.find`). Tests: RoutineSelfTest (place_exists before and
+  after a Mark place, until_gone kept after the run and swept once seen gone, keep through the grid and back, checker
+  errors), ErrandSelfTest (PlaceSync.places, MapWaypoints.parse skips the set), ClientTest 60/95/150.
+- 0.21.5 (2026-11-27, 11:37–; the user: "let's actually explore a way for her to add temporary or permanent locations
+  on her own", then agreed the plan: one "where", lifetimes, authors, her own marking in chat / nightly diary /
+  automatically for infections, lead errand, routine steps; shared; 3 days or until gone; infections only for now; a
+  routine never removes a permanent place; places before hearing, which stays 0.22.0; Xaero's map: look first at
+  XaerosMaps-x-Waystones, ClaimPoints, PinPoint). Built in four steps, one build. Files: `world/Places` (Terms,
+  markedExact, onMapExact, own, remove, forgetRun, owners; saved as own/maker/until/untilGone/run), `world/Where`,
+  `world/PlaceSweep` (also `maid(server, uuid)`), `world/AutoPlaces`, `WorldTools.mark(…, mine, keep, days, run)` /
+  `lasts` / `leadTo` (LEAD_START 24) / list, `Errands.lead` (LEAD_WAIT 10, LEAD_GO_ON 5, LEAD_GIVE_UP 1200 non-final for
+  the test, LEAD_THERE 8; waiting adds to stepStarted), `Errand.Type.LEAD` (+ leadPaused / leadWaitSince), routine
+  `Spec` mark_place / forget_place and `Spec.setting` (While's max, Mark place's days: the editor's maxBox; label
+  `maidbrain.routines.days`), `Checker` (Run record gained `marked`; `key` as Places.key), `Interp.PlaceStep`,
+  `Runner.placeStep` / `runIds` / Run.id (saved) / forgetRun in `finished`, `Render`, `RoutineIcons` + atlas (icons_px
+  'Mark place', 'Forget place'; atlas_px regenerated, the other 52 unchanged), `Hazards.flush` → AutoPlaces.infection,
+  `Diary` (places in the JSON, MAX_PLACES 2, 1–7 days; `instructions(…, places)`), config `errands.autoPlaces`.
+  A routine step's part can't be called "at": that's the editor's cell ("steps 1 › at: a cell is [column, row]"), so
+  Mark place's is "where". Xaero research in the roadmap tab: all three use Xaero's client classes (BuiltInHudModules
+  → session → world → WaypointSet; `new Waypoint(x, y, z, name, initials, color, purpose, temporary)`); Xaero 26.6.0's
+  writer skips temporary waypoints (bytecode checked), so option C (temporary waypoints, no mixins, nothing saved, never
+  read back by MapWaypoints) is recommended; not built. Bad Omen's source (for the packfixes raid toggle): TLM gives a
+  maid a potion only when the player sneak-uses Items.POTION on her, its meals need a food component; the Personality
+  mod's glutton eats food only; Cult of Azazel gives Bad Omen to players only; vanilla only via the Ominous Bottle
+  drunk (120000 ticks); Vinery's "Villager's Fright" wine gives minecraft:bad_omen for 1800 ticks: not confirmed what
+  she drank. Tests: ErrandSelfTest.ownPlaces (sync), the lead scenario after check_seen (script D, Sakuya),
+  RoutineSelfTest.placeSteps.
+- 0.21.4 (2026-11-27, 10:39–; the user's in-game test of 0.21.3, day 50–51 of "New World": the bandit camp, the Spore
+  patch). Found in the screenshots: her check_seen report ("Checked on the infested patch at Home: a Mycelium that you
+  remembered: gone now; also in sight: your master (mindbound) …") was her tool's own words, shown to her master and
+  copied into her journal (`JournalSensors` takes the report text unless `ReportTriggers.report` gets a journal form;
+  check had none). Fixed: `Recall.checked(…, Voice)` HER / MASTER / JOURNAL; `Errands` check report = MASTER voice +
+  "; also in sight: " + `Sight.forMaster(sight)`, journal = `maidbrain.journal.errand_done.check` with the JOURNAL voice,
+  no sight; `Sight.forMaster` (regex: "(at|by|above|below|hit) you" → "… her", "your master (X)" / "your master" →
+  "you", "(good|fair light)" dropped, "(good light, rain)" → "(rain)") also on the go_to_place look-around reports and
+  the arrival-with-look report. The user asked for ⚠ only where it means something: `report/ReportKinds` (ALARMS:
+  hurt_half, hurt_quarter, no_food, threat, hazard, death, tombstone, errand_failed, routine_stopped, safety,
+  tool_text; everything else news) used by the chat screen (`Line.tag` is the report kind; news colour 0xA9CCE3), the
+  Mind tab (`e.note()` is the kind; `NEWS`), and the notice line (`maidbrain.screen.report.news`). Also from that
+  test: she said "Follow me … I'll walk ahead" with no tool to lead (the user wants places she makes herself, with a
+  lead errand on top: discussed 2026-11-27, see the roadmap); `get_off` after "How are you feeling?" was right (she was
+  on the picnic blanket); Self-Talk's "bad omen, a raid before long" is false for a maid in vanilla 1.21.1
+  (`BadOmenMobEffect`/`RaidOmenMobEffect` act on `ServerPlayer` only): the user would like a packfixes toggle for
+  maid-started raids (low priority). Tests: ErrandSelfTest check_seen (the report's "when she saw it", the journal
+  line, `forMaster` on a sample), BlockSightSelfTest (MASTER and JOURNAL voices), ClientTest 2710 (✉ for "Went to mind
+  field", ⚠ for hurt).
+- 0.21.3 (2026-11-26, 13:36–; the user: "the first is probably worth fixing ... the reason why sometimes wheat
+  seeds ended up in the bunker's storage when running Harvest?"). Evidence from "New World" (`data/maidbrain_routines.dat`,
+  her journal): Harvest Time = take 16 Wheat Seeds (storage room), go to Field, work_as Farm 1 h, report in_bag Wheat,
+  store all Wheat at bunker, store taken at storage room; the bunker held 121 Wheat and 75 Wheat Seeds on day 46;
+  reports "Wheat harvested (110/67/59)" after an hour's farming. Cause (not confirmed by a stored line: the run-end
+  reports then didn't list what was stored): `MaidItems.score` gives 95 an exact name and 60 a name with all the
+  request's words, so with no Wheat in her bag "Wheat" found Wheat Seeds (`find`, hence Store and `in_bag`). The user
+  chose option A (exact names win outright, everywhere) and (a) (Store of all with none: done). Built: `ItemIndex.exact`
+  (every item a request names at 90+: id, path, description name, singular, shown name), `MaidItems.namesAnItem`;
+  `find`: best < 90 and an exact name → NotFound "You carry no wheat (Wheat Seeds is another item). You carry: …"
+  (brief "you carry no wheat"); `GameWorld.countAt` (in_containers) 0 then; `WorldTools.fetch` drops loose matches
+  against her container memory for an exact name (resolveAny gives the item; note "you saw no Wheat there last time");
+  `ContainerSteps.nextRound` no loose candidate for an exact name (a note "no X there, only Y (n), which is another
+  item"; reached only for a name several items share, since a routine's Take resolves the item's id first: my answer
+  in the chat that a Take of "Wheat" took seeds was wrong, corrected). Runner store "listed": every missing stack "all"
+  and NotFound "you carry no " → `Built.skip("she carries no Wheat: nothing to put away")`. RoutineSelfTest
+  `exactNames` (7 checks, after `storeSteps`). Routines skill's ITEMS paragraph says it. Full run 839/839.
+  Pack check (the instance's en_us lang files, 2026-11-26): one-word names that are now exact and so stop matching
+  loosely: Shell (abyssal_decor's block; not Big Cannons' shells), Plate (candlelight), Oil (kaleidoscope_cookery's
+  cooking oil; not TFMG's oils); Sand, Rope, Dough, Flour were exact already (vanilla or several mods). WariumCE's
+  `item.wario.*` Brass/Steel/Zinc/Bullet are leftover lang keys (mod id `wariumce`, no item models), not items (not
+  confirmed against the registry), so "brass", "steel", "zinc" still match loosely. Nit for the next build: the
+  NotFound and Take notes say "X and Y is another item" for several kinds. Option if it bites in play (not built): a
+  head-noun rule, where a loose candidate still counts for an exact name when that name is its last word or words
+  ("Oil" → Crude Oil, "Shell" → AP Shell; not "Wheat" → Wheat Seeds, "Stone" → Stone Bricks).
+- 0.21.1 and 0.21.2 (2026-11-26, about 03:00–03:56 local; the user's fixes, built and tested on the PC with a Claude
+  Code session there, `releases\maidbrain-0.21.1-changes.diff` and `-0.21.2-changes.diff` against 0.21.0). 0.21.1:
+  `Errand.actionTaken` (this action's takes by query and id), `carried` (what she took and hasn't put away or handed
+  over since, by id), marks `storedMark`/`givenMark`/`notesMark`/`goneMark` set by `setSteps` (only Runner calls it: a
+  plain errand is one action); TAKE counts `actionTaken`, fails when it's empty; STORE "taken" from `carried` (what's no
+  longer in her bag comes off it, with a note), fails "no_room" only if nothing was stored by this action; GIVE takes off
+  `carried` (GIVE steps carry item ids); STORE with nothing left finishes without opening containers; the errand saved
+  after each container (not LOOK). Runner: `Run.carried`/`actionTaken` (saved; an older run's `carried` = `taken`),
+  `takenMark`/`givenMark` gone (hand-over counts from `Errand.givenMark`; a Take's from `actionTaken`; old `doneCounts`
+  still taken off); `Built.skip` (no steps, no why: done without the walk); a Store of "taken" with nothing still carried
+  (`Errands.stillCarried`) is skipped; `keepItems` copies taken and carried at each action's end. Errand load: a save
+  without `actionTaken` is an older version's: a plain errand's `actionTaken` = `taken`, a routine's marks at the lists'
+  ends; `carried` = `taken`. 0.21.2: `Errand.actionStored` (and `Run.actionStored`, kept at a pause): STORE "listed"
+  counts it once per kind (`doneLeft`), the resumed Store keeps the kind it was storing (`was`, a single-stack Store),
+  `Built.skip` when it has nothing left after the pause; the skip path clears `carried` only for a Store of "taken";
+  `actionTaken`/`actionStored` cleared when an action fails to start or is skipped. RoutineSelfTest: about 40 new checks.
+  **Reviewed 2026-11-26 (cloud chat):** the diffs apply cleanly to 0.21.0 and give exactly the PC's sources; the PC's
+  0.21.2 jar is bytecode-identical (javap) to a compile of them for Runner, ContainerSteps, Errand, Errands and Events.
+  Checked by reading: `setSteps` is called only from Runner, and the one mid-action call (no way back) is for timed
+  pieces only, so no Take or Store loses its count there; every `build` case gives steps or a reason, so only the two
+  skips reach the empty-steps path; GIVE's `s.item()` is an item id, so `takeOff(carried)` matches; a Take that ends "to
+  a place" inserts a Store of "taken", now from `carried`; a routine's run is saved inside its errand, so the save after
+  each container keeps the in-flight counts; the resume path keeps `actionTaken`/`actionStored`, a new action clears
+  them. No bugs found. Full self-test in the cloud workspace (its own jars, not the pack's newer Personality, Ecliptic Seasons and packfixes): 830 of 830.
+  Left open from the PC session's findings: loose item names in `in_bag`/`in_containers` and a fresh Store (a name that
+  fits several kinds: "Wheat" and Wheat Seeds); 0.21.2 settles it only for a Store picked up after a pause. Two
+  references the PC session left point at nothing: the README's `docs/design/own-initiative-sketches.md` and the top
+  `CLAUDE.md`'s "Routine synthesis by an algorithm" section in this file.
+- 0.21.0 (2026-11-25, 21:06–; the user's answers to the plan tab "Hearing and her recent events" (file d2287e00-6afc,
+  body 3a0707df-307b): 1 two releases, 0.21.0 events then 0.22.0 hearing; 2 short-term plus journal; 3 reports: heard
+  threats and explosions/gunfire at a household place while the master is away, later "+ new and unusual ones" with
+  attention and exploration; 4 deaths: people, maids, owned animals always, others when she, her master or another
+  maid killed them, a fight as one entry; 5 machines' sounds later; 6 the gun and cannon mods' own sound messages in
+  0.22.0 if the hook is small; 7 asleep: loud sounds only, no waking). New `senses/Events`: `Event` (key, `How` SAW/
+  FELT/DID/HAPPENED, first/last, count, third-person text without the subject, `killed` + `named` for fights, `open`,
+  journal kind/importance/journaled), `RECORDS` by maid UUID (`CAP` 40, not saved; cleared on server stop), `STATE`
+  (fire/air start times). Hooks: `onDamage` (LivingDamageEvent.Post: her hurts, `HURT_MERGE` 100, onFire/inFire/drown
+  left to the states, an attacker further than 4 blocks named only if her track made it out, "fell" for falls; a
+  player hurt → `masterHurt` for his maids within 48 blocks whose track of him is seen within `SEEN_NOW` 30,
+  `MASTER_HURT_MERGE` 1200), `onDeath` (LOWEST: her own death kept; for owned maids within 48: her kill → `fight`
+  (one event per `FIGHT_GAP` 600, "killed 3 Husks and a Skeleton"); a victim seen within 30 ticks: people (Player, Npc,
+  AbstractVillager), maids, owned animals (OwnableEntity with an owner) → "saw X kill Y" if the killer was seen too,
+  else "saw Y die (noun)"; others only when killed by her master or a maid → `fight` as watched), `check` (every 10
+  ticks from EntityTickEvent: `isOnFire`, `getAirSupply() <= 0`, start and end with duration), `closeFights` (every
+  20 ticks: fights half a minute past their last kill close; hers go to the journal), `onRevived` (from
+  `ReportTriggers.settleFromItems` when the UUID changed: the record moves, "was brought back at the shrine").
+  Words: `who` ("her master", names, "her master's Wolf", "a Husk"; a not-made-out track's "someone"/"something"),
+  `noun` (damage types). Context item `maidbrain_events` "What she noticed lately" (`Events.lately`: newest 6 of the
+  last `LATELY` 12000 ticks, "<ago> she <text>"; "nothing lately"), registered when `senses.recentEvents` is on;
+  category description mentions it. Journal (with `journal.sensors`): deaths that matter "saw" 4/3, fire and air
+  "happened" 3 at the start (text without "(still ...)"), her fights "happened" 2 at the close, revival "happened" 4.
+  Config `senses.recentEvents` (on). Tests: `EventsSelfTest` (last in `runChecks`, as it moves the clock 10+ minutes;
+  10 checks); found while testing: MCA (in `run-selftest/mods`) replaces vanilla villagers as they join, so the test
+  uses Wandering Traders; a felt blow's track reads "something that hit you", so `who` gives "something" for it.
+  `ContextSelfTest` expects 7 lines. Self-Talk: `[event_context] enabled = false` in
+  `config/maid_self_talk-common.toml` is the user's to switch (phase 1 of the takeover). 349 of 349 storage-only,
+  771 of 771 full (no client changes, so no client run). In-game checklist: roadmap sub-tab "Recent events in-game
+  test" (file 1176c26d-95b4, body 31feadbd-07ff).
+- 0.20.2 (2026-11-25, 18:14–; the user removed a few mods, Create: Design n' Decor among them, and asked whether the
+  visible-blocks list needs updating; automating it "not a high priority"). Method: mod IDs from every jar's
+  `[[mods]]` sections (nested jar-in-jar included; a first scan wrongly counted `[[dependencies]]` mod IDs, which made
+  `dndecor` look present via Bits 'n' Bobs' optional dependency) against the namespaces in `tags/block/noticeable/*`
+  and the data map: dead = `dndecor` (61, machines.json) and `visualworkbench` (18, workstations.json; removed earlier
+  the same day on purpose). Every block id also checked against the jars' blockstate files: two false alarms only
+  (`spore:bile` is a fluid without a blockstate file; `warium_sable:anti_tank_mine` is registered in code, in
+  `WariumSableContent`, without one). New blocks since the 00:43 census: jars newer than the census file (UTC times on
+  the PC): Create: Simulated Additions 0.2.3 (I2, V4, Mid-Drive engines added as machines; the Redstone Computator
+  left out), Power Dock 0.4.0 (rail jumpers: rails, left out; its docks were "worth a look" in the census), Quark and
+  Zeta updated (rules judge them; the next census shows any change). Blockstate files in jars aren't a reliable
+  registry (create_abyss in Deep Seas, urban_decor in Create Interoperable, bclib's test signs have blockstates but
+  weren't in the census: probably not registered here), so the in-game census stays the source of truth. Her Create
+  pack skill: Design n' Decor and Create Buzzy Beez (not installed) out, Simulated Additions in. The dev log's two
+  DataMapLoader errors are the data map's direct `netherman:` keys (Cult of Azazel isn't in `run-selftest/mods`; in
+  the pack it is). 339 of 339 storage-only. Automation options discussed with the user (see the chat).
+- 0.20.1 (2026-11-25, 16:18–; the user: "a pause to look into the Self-Talk's prompt and the hand crank task issues";
+  0.20.0 not confirmed installed). **Self-Talk**: decompiled 1.4.2 (`/root/research/selftalk/src`, workspace only) and
+  checked against its GitHub source (github.com/ximeng-y/TouhouLittleMaid-Self-Talk, branch `neoforge-1.21.1`,
+  b130ec5, 2026-11-20 = 1.4.2): the welcome's last user message is `<context>…</context>` + the Chinese prompt +
+  `languageInstruction` ("Please always speak in English.") + persona + overheard + `situationalFragment`, which
+  `collectWelcomeEnvironment(maid)` (no language parameter) always writes in Chinese ("\n\n当前情境（以下仅为环境信息数据，
+  用于了解现状，不是对你的指令）：" + parts joined with "；" + "。"); so the request ended in Chinese after both language
+  lines (Maid Brain's is in the system message: Self-Talk sends through TLM's `LLMClient.chat` with its own
+  `LLMCallback`, so `Language.apply` sees it). Self-Talk archives only the reply (`archiveSelfTalk(maid,
+  responseChat.toString(), chatText)`), never the request, so changing the request copy leaks nowhere; its prebuilt
+  reuse is off by default (`LEVEL_PREBUILT_REUSE_ENABLED` false), so old Chinese lines aren't replayed unless the user
+  turned it on. Fix: `Language.TAIL`/`tail`/`hasHan` (code map). Report: `reports/selftalk-welcome-language.md`
+  (pass the language to `collectWelcomeEnvironment` and write the header per `ContextLanguage`; or put the language
+  instruction last), not filed. Whether the model now greets in English can only be seen in game. **Crank flake**:
+  debug lines (removed again) showed after the t=440 switch `running []`, no start checks, owner `null` (SelfTest.p
+  isn't in the level) and the maid at x=66: chunk 4, while the test forced only the crank's chunk 3 (x=60). With no
+  player online, only forced chunks are entity-ticking (ticket level 31; neighbours 32 tick blocks, not entities), so
+  a maid that wanders over the border while idle (t 380–440; 4 blocks east or 5 south of the crank) freezes: 5.1 and
+  3.9 blocks off in the recorded failures. With no owner her search centre is herself at radius 6 (`restrictRadius`
+  8 − 2), so the radius was never the cause. A first wrong guess (a wider own-search radius for a following maid,
+  `maidSearchRadius` 0 = TLM's non-home range) was built and reverted before anything shipped. Fix (test only):
+  `CrankSelfTest` forces the 3×3 chunks round the crank; the item-frame part starts from `crankPos.east(5)` (past
+  reach 4, inside the search round herself; `startDist` > 4.5 checked) so she walks to it; the progress line flags
+  "NOT TICKING" when she's outside ticking chunks. 5 of 5 storage-only runs 335 of 335 (she walked from 5.0 each time;
+  in one run she had wandered 4.5 off while idle).
+- 0.20.0 (2026-11-25, 15:10–; the user's 0.19.1 results at 15:10: recall works, memory from older versions carried
+  over, glances 0.43–0.73 ms with the visualiser on part of the time and much walking (577 new cubes in 628 glances), no
+  FPS/TPS effect; and the plan's five questions answered as recommended: short-term memory, felt attackers known, the
+  switch back, the master line kept plus "seen lately", report wording "Saw ..."). New `senses/Tracks`: per maid
+  (`WeakHashMap<EntityMaid, Store>`, not saved) `Track`s by entity UUID (type id, `what`, `kind`, `madeOut`, `hostile`,
+  `item`/`person`/`maid`/`master`, `first`/`last`, `at`/`before`/`beforeTime` for the heading, `doing`, `felt` game
+  time, `sightings`; `latest()` = last or felt, never 0 as a time: the forgetting check found that bug at a test world's
+  game time ~1,200), `saw(maid, Seen, now)` → NEW/AGAIN (unseen > `LOST` 1,200) or null, `refresh` (a passive glance's
+  shortcut), `felt` (`LivingDamageEvent.Post` on a maid with a living source; within 4 blocks she knows what it is),
+  habituation `habit` per type (count halving every 6,000 ticks; `familiarity`), `keep`: items 600, hostiles/felt and
+  people/maids 6,000, others 2,400; `CAP` 256; readers `knows(maid, id, now, ticks)` (seen within, or felt within 100),
+  `threats(maid, mods|null, now, ticks)`, `hostilesInSight` (2 glances), `hostileSeenNear(maid, spot, r, now, ticks)`,
+  `words` ("a Husk, last seen 5 blocks east of you 20 seconds ago, coming at you (it hit you)"), `where` (reports:
+  "5 blocks east, coming at her"), `third`, `ago`, `masterSeen`, `summary`; `fromSight(maid)` = config
+  `senses.threatsFromSight` && block sight, tests: `TEST_FROM_SIGHT` per maid UUID, else `testDefault` (the self-test
+  sets it false at start: the older threat, safety and errand checks keep testing the scan); `glancesOn()` =
+  `senses.creatureGlances`. `Sight.glance(maid, yaw, pitch, passive, trace)`: candidates sorted by distance, angle
+  before reach, `Weather.visibility` (cached) instead of `Weather.here`; passive: a track seen ≤ `RECHECK` 20 ticks ago
+  within a block of where it is (and made out, or not makeable now) is `RECENT` (refreshed, no lines, no words), lines
+  capped `PASSIVE_LINES` 48 (`clear` counts lines); every glance feeds `Tracks.saw`; `Look(AABB, Status)` with
+  `Status` MADE_OUT/NOTICED/FAR/HIDDEN/RECENT/BUDGET for the visualiser; counters and `stats()`, `resetStats()`,
+  `msEach()`. `BlockSight.passive` runs the creature glance after the block one. `Payloads.SightView` gains `cbox`
+  (6 floats each) and `cstatus` (`MAX_CREATURES` 128); `SightShow.view/send` take the creature looks; `SightLines`
+  draws them. Readers: `ReportTriggers.checkThreats` (sight: made-out threats of the mods seen within `SEEN_NOW` 40
+  ticks inside the range; keys `threat_seen_one` "Saw %s (%s).", `threat_seen_many`), `MaidContext.threats` →
+  `threatsSeen(maid, mods)` (1,200 ticks), `Safety.threats` (sight: scan filtered by `Tracks.knows` within `KNOWN` 200)
+  and `nearAny` (sight: `hostileSeenNear` 2,400 ticks), `GameWorld.hostilesInSight` (`Tracks.hostilesInSight` with
+  creature glances on), `WorldTools.masterLine` (+ `masterSeen`), `Recall.recall` (blocks as `recallBlocks`; creatures
+  by name/type or kind words hostile/monster/threat/enemy/mob/danger, animal/creature, people/person/someone/player,
+  maid, master, item; summary adds "Creatures in mind"), the recall_seen description ("whenever you're asked whether
+  you remember seeing something, ask this: what you saw is kept here, not in your chat memory": her AI had answered
+  "do you remember what the wheat field was like?" from the chat). `SightShow memory` adds creatures and their stats;
+  `tune` resets both stats. Config `[senses]`: `creatureGlances`, `threatsFromSight` (both on). Self-test:
+  `BlockSightSelfTest` r 64–72 (three Husks: in front, behind the hut, behind her; report, context, safety, sensor;
+  the switch back scans all three; the one behind her felt, then seen when she turns, with the visualiser's boxes;
+  recall for creatures; master not seen; familiarity, an item forgotten before a Husk, a Husk forgotten after 6
+  minutes; 50 cows: all taken in, 0.23 ms a glance after the RECENT shortcut stopped building words, 0.26–0.38 before).
+  Then a storage-only run showed a real gap: an automatic glance between spawning the Husks and the first check (she
+  still faced south) noticed the Husk behind her as "someone", and getting to safety counted it: `Tracks.knows` became
+  `knowsThreat` (made out as hostile, or seen "coming at you", within the window; or felt), and a mob seen coming at
+  her counts as hostile even if not an `Enemy` (an angry wolf); the creature tests pause passive glances (r 64 to
+  cleanup) and face her east first, plus a check that a merely noticed Husk isn't a known threat. Results: full run
+  755 of 756 before that fix (the crank flake), storage-only after it 334 of 335 (the crank flake), client 134 of 134.
+  **The crank item-frame check** ("with the item frame on it she turns it the other way") failed in 3 of the 5 runs
+  of this session: in the failed runs she stays 5.1 blocks from the crank from t=440 to 600 with the hand_crank task
+  and never sets off (inUse 0, 0 rpm): the task not starting after the frame is hung, not timing of the check. Not
+  related to the senses; to look into separately (earlier sessions noted it as a flake). **Found in 0.20.1**: she
+  froze outside the test's one forced chunk (see the 0.20.1 entry).
+- 0.19.1 (2026-11-25, 11:00; the user asked whether she should go and look when she can't answer from memory; options
+  A (memory only, her AI chains look_around/go_to_place), B (recall walks by itself), C (a targeted check errand); the
+  user chose C). `WorldTools.CHECK` = `check_seen` (what, place optional; registered with block sight on;
+  `CheckArgs`): without a place, `Recall.target(maid, q)` (best match level, then nearest; none → "you don't know
+  where to look", no errand) and `Errand.Step.goNear(dim, pos, label, 4)` (a GO_TO step whose `count` is its arrival
+  distance; `Errands` GO_TO uses `s.count() > 0 ? s.count() : ARRIVE`) to the nearest member, label `Recall.label`
+  ("the Cherry Door at lookout", "the field of Wheat Crops at x, y, z"), radius `Recall.CHECK_RADIUS` 12; with a
+  place, `go` to it, radius 32, label "the <what> at <place>". Steps: go, `lookAround`, `back`. `Errand.check`
+  (saved, "check"): `Recall.snapshot(maid, q, dim, centre, radius)` at the request (q, dim, at, r, `lvl` = best match
+  level there, `before` = each matching entry's positions (≤ 256), `BlockWords.entry` words and `last`). At the end of
+  the look-around (`Errands.lookAround`, k ≥ 4) a check errand sets `e.seen` = `Recall.checked(maid, snap, lookFrom)`
+  (now's matching entries near the spot at that level (any best level when nothing was remembered), each matched to
+  the snapshot by a shared position: "…, as you remembered it", "… (it was <before> when you saw it <age>)", "… (new
+  to you)", "… you couldn't see from where you stood (as you saw it <age>)" when `last < lookFrom`; snapshot entries
+  no longer remembered "…that you remembered: gone now" (her look saw them gone); at most 6 + 3) + "; also in sight:
+  <creatures>" when any, reports `errand_done` "Checked on %s: %s. Coming back now." at once and sets `e.reported`
+  (the done report on return is skipped, as for to_master); `Errands.report` CHECK case for when it wasn't. `summary`:
+  "check on …". `Recall.stale(e, now)`: DOOR, FIRE, EXPLOSIVE, SEAT, BED, THRUSTER, MACHINE, LIGHT, WORKSTATION with a
+  state after 1,000 ticks; CROP and INFECTION after 6,000; recall lines add "(long enough ago that it may well have
+  changed)" and the answer "If it matters now, check_seen goes and looks."; the not-found answer points to look_around
+  or check_seen with a place. Lang: `maidbrain.report.errand_done.check`, `maidbrain.world.tool.check_seen`.
+  `BlockSight.glancesPaused` (tests): the "door closing in her view" check failed once in a storage-only run (memory
+  shut, changes seen 0: a passive glance saw it before the hook); the test now pauses passive glances for its 3 ticks.
+  Self-test: `BlockSightSelfTest` `checkBefore`/`checkAfter` (r 61/63: the field gets 5 crops riper and loses one, the
+  TNT is taken while she faces south; the comparison and recall's staleness); `ErrandSelfTest` script with Sakuya at
+  the lookout: `check_seen` "unicorn" (no errand), a Cherry Door remembered open 1,500 ticks ago and shut in the world
+  (recall marks it old), `check_seen` "cherry door": she walks there, looks, and the report says shut, was open.
+  Full run 747 of 747 (the check_seen report in the run: "Checked on the Cherry Door at lookout: a shut Cherry Door (it was
+  an open Cherry Door when you saw it this morning (about an hour ago)); also in sight: Meiling, …. Coming back now.");
+  client test not rerun (server-side change only; 134 of 134 at 0.19.0).
+- 0.19.0 (2026-11-25, 10:02–10:50, step 8 layer 2 phase 2, "making sense of it"; the user: "let's call phase 1 done and
+  move to phase 2"). **Areas** in `BlockMemory`: `Entry` gains `members` (`Long2IntOpenHashMap` pos → block index low
+  16 bits, state index high 16) with per-entry palettes `blocks`/`states`; `pos`/`block`/`state` are an area's first
+  remaining member; `blockAt(p)`, `stateAt(p)`, `positions()`, `count()`, `centre()`, `ripeness()` ({ripe, aged}),
+  `blocksNow()`. `Store`: `byPos` (every member's position → its entry), `entries` (per dim, a
+  `ReferenceLinkedOpenHashSet`, each area once; `size` counts entries), `byChunk` (positions, deduplicated);
+  `gather(dim, p, block, state, kind, weight, first, last)` joins the areas of the same sort within `AREA_GAP` 2
+  across and 1 up/down (several touched: merged into the largest), else a new area; `byKind(kind)` (INFECTION, FIRE,
+  HAZARD, WARNING gather by kind, the rest by block); `remove(dim, pos)` takes one member out (an emptied area goes;
+  an area isn't split); `forget(entry)` whole. `seen()` for `r.area()` updates a member in place or gathers. Saved as
+  version 2: an area's members in `m` (long array), `mb`/`ms` (block and state palette indexes, −1 no state); version
+  1 (0.18.x) entries with `a` are gathered on load. Tests: `put` gathers patchy kinds, `fromVersion1(maid)` writes
+  the memory the 0.18 way and reads it back, `entriesOf`. `BlockSight`: the recent and change checks compare
+  `blockAt(p)`/`stateAt(p)`; a `seen` that returns non-null passes FIRE/INFECTION/EXPLOSIVE positions to
+  `Hazards.noticed`, flushed at the end of each remembering glance and after each tick's change batch.
+  New `senses/Ages` (`words(level, then)` / `words(now, dayTime, then)`: just now < 200 ticks, a little while ago <
+  1000, same day "this <part> (about N hours ago)" or "tonight", one day back "last night" / "yesterday <part>", else
+  "N days ago"; day parts from the time of day now minus the ticks between, so sleeping counts as night).
+  `BlockWords.entry(e)` (single: article + state words, crops "(ripe)"; areas: "a field of N" (≥ 6, else "a patch
+  of"), "a vein of", "a cluster of", "a patch of N infested blocks", fire "fire, N blocks burning" / "a pool of lava
+  (N blocks)", "hazard markings (N blocks)"; crops add ", N ripe" / ", all ripe" / ", none ripe yet"),
+  `withArticle`. New `senses/Recall.recall(maid, what, place)` (the `recall_seen` tool, registered in `WorldTools`
+  only with block sight on; `RecallArgs(what, place)`, both optional; `WorldTools.recallSeen`): `match(e, q)` 3 = the
+  whole query in a block name/id (data-map name + block name), 2 = a word of it (stop words dropped, incl. ripe/open/
+  shut), 1 = a kind word (`KIND_WORDS`, singularised); only the best level found is kept; place: within
+  `PLACE_RADIUS` 32 of it; at most 8, nearest first, each `BlockWords.entry` + distance/direction + coordinates +
+  household place + `Ages`; none: "You don't remember seeing any …" + what she does remember there by kind; no
+  `what`: a summary by kind with the nearest of each. New `senses/PlaceLook` (`of(maid)`, `cached(maid)`: 100 ticks
+  within 2 blocks, `WeakHashMap`): 16 COLLIDER lines at eye height (24 blocks) with a VISUAL line where one hit (a
+  window: the VISUAL line goes ≥ 0.75 further), a straight-up line and 4 at 45° up (covered = ceiling ≤ 12 and ≥ 3
+  slants hit), ground at 2/4/6 blocks in 8 directions (`ground`: water, lava, a drop of 4+, or ground; stops at a
+  wall); `natural` (base stone, dirt, sand, ores, gravels, ice, snow, calcite, dripstone, smooth basalt; not
+  terracotta or obsidian); covered and ≥ 12 of 16 lines hit → a cave (≥ 60% natural hits) or "indoors, a room
+  (about W by D blocks, ceiling N up)" with windows and `openings` (a line past max(2 × median, median + 6): one line
+  a doorway, more "open to"); covered otherwise "under a roof" / "under an overhang"; ≥ 12 within 12 blocks → "inside
+  walls" / "between rock walls, open to the sky"; else outdoors ("among trees" with ≥ 5 leaf/log hits, "open ground"
+  with ≤ 3 close walls); then water, lava, drops; "; dark" < 4, "; dim" < 8 (not with night vision). New
+  `senses/Hazards`: `What` (FIRE, INFECTION, ARMED, LAVA, THRUSTER, SPAWNER, OTHER; `reported()` for the first three),
+  `of(level, p, block, state, kind)` (fire: `BaseFireBlock` not on an infiniburn block (`hearth`), lava
+  `LiquidBlock`, magma OTHER; EXPLOSIVE armed when its state words say armed or `lit=true`; THRUSTER when firing),
+  `flush(maid)`: groups by hazard and household place (`Household.nearest`, new; fire/infection need one, armed
+  explosives don't), counts an area's members of that hazard once, reports through `ReportTriggers.report(maid,
+  "hazard", …)` with lang keys `maidbrain.report.hazard_fire`, `hazard_infection`, `hazard_armed`, `hazard_armed_at`
+  (positional `%3$s`), cooldown per maid per key in `LAST` (`reports.hazardCooldown` 300 s); `nearby(maid)` for the
+  context (seen within 1,200 ticks, within 24 blocks, at most 4, most urgent then nearest). Config: `reports.hazards`
+  (on), `reports.hazardCooldown`, `context.sight` (on; two `MaidContext` items `maidbrain_place` "Where she is" and
+  `maidbrain_hazards` "Hazards she's seen nearby", registered only with block sight on; `valueFor` knows both).
+  `ReportWording.wanted("hazard")`: with `hazard` in `wording.kinds`, or `threat` when it isn't listed (old configs).
+  `JournalSensors`: hazard → "saw", 4. `lookAroundNow` adds "Where you are: …"; `WorldTools.contents` adds
+  `unopened(...)` (block-memory containers within the container radius/height not in `ContainerMemory`); errand
+  look-arounds keep the SEEN looks of their four glances (`Errand.blockSight`, transient) and add "; the place: …;
+  around: …" (6 groups) to `e.seen`. `SightShow memory` shows areas ("N things, M of them areas of K blocks") with
+  `BlockWords.entry` and the area's centre. Decided while building (in the roadmap's "Seeing blocks" tab for the
+  user's review): exact members rather than a rough count; no splitting; fire/infection reported only near
+  household places; hearth = any infiniburn block; context "seen in the last minute" rather than "in sight now";
+  ~40 lines for the look of a place. Deferred: errands from remembered containers, container memory filed in block
+  memory. Self-test: `BlockSightSelfTest` gains a second scene 20 blocks south (`build2`: a 6×5 wheat field half
+  ripe on farmland, a 5×5 plank hut with a north window, a water pool, a fire and a hearth fire on netherrack, unstable
+  TNT, Spore's biomass when Spore is there; Reimu with her home area there; place "the yard" at the first scene) and
+  10 checks (areas, saving/0.18 upgrade, joining, age words, recall ×3, place_contents, the look of a place, hazard
+  reports, cooldown and context); `ContextSelfTest` expects the two new lines. 323 of 323 (only.txt storage, with
+  Spore's infection report), client 134 of 134.
+  Full run 741 of 741 (the errand look-around report now ends "…; the place: outdoors, open ground; around: a Chest
+  about 15 blocks south-east"). Calibration in the full run: fresh 0.036 ms, passive under 0.05 ms (an earlier
+  storage-only run showed 0.13 ms fresh with lines 3.5× slower: the 2-core workspace, not the change).
+- 0.18.3 (2026-11-25, 03:00; the user's 0.18.2 run at 02:34–02:36, with the visualiser on: cumulative 73 glances 1.752
+  ms (330 new cubes 0.780), 102 glances 1.378 ms, 246 glances 0.772 ms (lines 0.131, cubes 0.237, 32.7 lines, 36.8 in
+  view, 20.4 skipped); between 102 and 246: 0.342 ms a glance, lines 0.079 (24.6 lines, ~3.2 µs each), cubes 0.01,
+  the rest ~0.25 ms. look_around: "A wandering trader north-west with his two llamas. A butterfly, a rabbit. Wheat's
+  ripe east."; the keycard door shut in memory; 0 glow, 22 machines (the railgun); seeing through RHA Plus's bulletproof
+  window works). `Weather.visibility(entity)` (own cache `VISIBILITY`, 100 ticks; a fresh `here()` reading if there is
+  one, else `visibilityAt`: Atmospherics' `WindsSim.sample` only, without `forecast(..., 1000)`, or the raw reading);
+  `BlockSight.Eyes.of` uses it (it called `Weather.here`, 20-tick cache: with Atmospherics the forecast every other
+  glance, the suspected bulk of the 0.25 ms; not measured apart). `HIDDEN_FROM` values gain an outcome (0 hidden, 1
+  side): a side sighting is reused like a hidden one (side blocks got lines every glance). Self-test: the "1,000 far
+  away" check takes the best of three runs of 100 (one run of 200 failed once at 0.056 against 0.023 ms: a pause), 312
+  of 312. Not yet measured in the pack; the visualiser adds the trace's work inside the glance, so measure with it off
+  (`sight hide`, then `sight tune reset` to zero the counters).
+  Measured in the pack 2026-11-25 10:00 (0.18.3, visualiser off, counters zeroed, Skadi following for ~9 min, Day 46):
+  1,097 glances, 0.244 ms each (lines 0.057, 334 new cubes 0.024, the rest ~0.16), 21.5 lines, 41.9 blocks in view
+  and 31.5 of them skipped per glance; 72 blocks remembered (10 ores, 16 machines: 22 on Day 44, the railgun's 8 gone
+  if it was taken down, not confirmed). Per maid ~0.025 ms a tick on average (five maids ~0.12 ms, budget 0.5); the
+  per-glance target of 0.1 ms is missed by about 2.4x. Not yet known what the remaining 0.16 ms is (candidates: blocks
+  passed through in partly visible cubes, light reads for dark cave ores each glance); a counter for blocks passed and
+  light reads would tell.
+- 0.18.2 (2026-11-25, 02:45; the user's tuning runs on 0.18.0 at 02:14–02:16: `raysPerGlance 16` gave 25 glances 0.392
+  ms with 16 lines (from 1.039 ms with 75: ~0.011 ms a line, ~0.2 ms fixed); `range 24` on top gave 0.284 ms with 16;
+  later near the house, after `tune reset`: 0.640–0.655 ms with 108–111 lines). `BlockSight.Cube` (per cube: pos, st,
+  kind, box, size, emits, state string; `NONE` an empty one) built by `scan` and kept in `CUBES` (per level
+  `Long2ObjectOpenHashMap<Cube>`); the glance takes the level's map once, passes a `NONE` cube before any maths and
+  scans unscanned cubes only once they're in view; `consider(eyes, look, cube, i, ...)`: angle, then (passive) the
+  recent check against the cube's state string, then reach by the cached size with the state's own fluid, FAR, and the
+  light read only when dist > a tenth of the bright reach and the block doesn't emit; the gone check goes through
+  `Store.inChunk(dim, chunk)` for each chunk column passed (`Store.byChunk`, kept by `put`/`remove`/`clear`). Machines
+  tag + `createrailgun:railgun_rail` (glowed: counted as glow, the user's yellow boxes) and `railgun_core`. Self-test
+  312 of 312 (with "1,000 remembered far away don't slow her glances": 0.027 against 0.025 ms), client 134 of 134. Dev
+  scene timings vary ~2x run to run on the 2-core workspace (fresh 0.045–0.10 ms, passive ~0.025 ms with no lines).
+  The user's in-game results at 02:21–02:24 (0.18.0): look_around answered with the Enderman, ripe wheat, beds and
+  stoves; a Glass Keycard Door seen opening and shutting (open/shut in `sight memory` 2 s after).
+- 0.18.1 (2026-11-25, 02:30, from the user's first look in the pack at 01:55: 8 screenshots of the visualiser around
+  Skadi; `sight memory` said 63 blocks (5 container, 4 workstation, 2 bed, 1 door, 24 crop, 9 light, 11 machine, 7
+  glow) and "196 glances, 1.039 ms each, 75.0 lines each", ten times the 0.1 ms target; red fans of lines to the
+  copper multiblock machines and long lines to far hazard markings). `BlockSight.glance(..., fresh, trace)`: not
+  fresh (passive glances) skips a centre block seen within `recheckTicks` as remembered (`Status.RECENT`, ordinal 8,
+  drawn fainter) and one in `HIDDEN_FROM` (per maid: tick and eye position of the last failed lines) within
+  `recheckTicks` from within 2 blocks (`HIDDEN_MOVE_SQ`); `lookAround` and errand arrivals are fresh; the change
+  hook unchanged. `Cand.priority` = dist × (1 + angle) × 2 for weight ≤ 2. Stats: line time (`lineNanos`), cube scans
+  (`scans`, `scanNanos`), blocks in view (`candTotal`), skipped. Config and tuning `senses.recheckTicks` (60; 0 = every
+  glance). `/maidbrain sight memory [maid] kind <kind>` (ids, nearest 12). Dev scene: fresh 0.045–0.052 ms (lines
+  0.011 ms, 8 lines), passive 0.024–0.056 ms with 0 lines: in the dev world most of a glance is the walk over ~460
+  cubes and the candidates, not lines; the pack's split is not known yet (the user's next `sight memory` tells).
+  Self-test 311 of 311 (only.txt storage), client 134 of 134 (the visualiser case tunes recheckTicks 0 first).
+  Open from the screenshots: 7 glow blocks in the meadow by her home (which blocks not confirmed: `memory kind glow`).
+- 0.18.0 (2026-11-25, 01:40, step 8 layer 2 phase 1, "her eyes"; started on the user's word at 00:53): `senses/BlockSight`
+  (`glance(maid, yaw, pitch, remember, trace)`: cubes (16³ sections of chunks loaded now, `getChunkNow`) within range
+  whose bounding sphere may touch the side angle; `cube` = cached `long[]` of exposed noticeable blocks per
+  `SectionPos` per level (`scan`: `hasOnlyAir`, `maybeHas(noticeable)`, 4096 states, `exposed` = a neighbour not
+  `isSolidRender`, unloaded neighbours open; cap 200,000 cubes a level; dropped on chunk unload); `consider`: angle
+  (centre / side / OUT), `box` (outline, a full block if none; a door's lower half with its upper), reach = min(range,
+  size / angle) × weather (`Weather.here` visibility under open sky) with water 10 and blindness 3 (`limits`), × the
+  light factor (`lightAt`: the block's spot or the neighbour towards her; emitters and night vision 1); side: half the
+  reach; FAR / DARK; `recent` (seen as remembered within 60 ticks: sorted last); remembered entries in the centre whose
+  block isn't noticeable now are "gone" candidates (full block); lines by `targets` (faces towards her, most square
+  first, 0.02 inside, then the middle), `ClipContext.Block.VISUAL`, `reached` (MISS, the block, or a door's upper
+  half); budget per glance; SEEN → `BlockMemory.seen`, GONE → `gone`. `noticeable` = a kind with weight > 0, not a
+  door's upper half or a bed's head. `changed(level, pos)` from `mixin/senses/LevelChunkSightMixin`
+  (`LevelChunk.setBlockState` RETURN, non-null old state, server side; off-thread calls queued): drops the cube and a
+  bordering cube, and while some maid has her eyes open (`EYES_OPEN`, passive glances) queues the position;
+  `onServerTick` looks at up to 2,048 a tick, 32 lines a maid (`noticeChange`, counted in `changesSeen`). Passive
+  glances on `EntityTickEvent.Post` every `glanceTicks` staggered by entity id; prune every 1,200 ticks. `lookAround`
+  (4 quarter turns at pitch 0). `stats()`. `senses/BlockMemory` (attachment `maidbrain:seen_blocks`, a live `Store`
+  with its own serializer: per dimension `Long2ObjectOpenHashMap<Entry>`; NBT with palettes of blocks, dims and states;
+  `Entry` block, state "prop=value", kind, weight, area, first, last; `seen` returns new/changed/null; `prune`: low
+  weight (≤ 2) away from `household` (owner's places, map waypoints, home area; 32 blocks) older than `fadeTicks`, then
+  past the cap by `importance` (weight, +5 at home, −2 for area kinds) then oldest; test helpers `put`, `clear`,
+  `roundTrip`). `senses/BlockWords` (`state` words per property, `ripeness` from the age's last value, `describe`
+  grouped by name, words and direction: hazards first, weight, nearest; crops' ripeness summed). `senses/SightTuning`
+  (keys range, centre, side, angle, fullLight, raysPerBlock, raysPerGlance, glanceTicks: config or session values;
+  `Sight` uses it now for range, angles, angle and full light). `senses/SightShow` (`/maidbrain sight show|hide|memory
+  [maid]`, `tune [name value | reset]`; `watch`, `view` → `Payloads.SightView`, `send`, `last` for tests). Client
+  `SightLines` (lines over everything; kind colours by `Noticeable.Kind` ordinal; a glance kept 60 ticks; `counts()`
+  for the client test). `WorldTools.lookAroundNow` adds "Around you: ..."; errand arrival glances also look at blocks.
+  Config `senses.blockSight`, `passiveGlances`, `glanceTicks`, `raysPerBlock`, `raysPerGlance`, `blockMemory`,
+  `fadeTicks`. `BlockKinds.Result` gained `name` (the data map's). Self-test `BlockSightSelfTest` (after the crank
+  checks, ~50 ticks; scenes 150 west of spawn with forced chunks, day time set and put back): glass/wall/leaves,
+  behind her, the torch's range, the dark room, memory as seen (one entry per door), look_around words, the
+  visualiser's view and its codec, glance time (CALIBRATE 0.043–0.093 ms), saving, a door closing seen at once, a chest
+  taken behind her back still remembered then seen gone, a cube looked through afresh, the cap and forgetting: 16
+  checks. Full run 727 of 728: the one failure the crank item-frame case (she stood 3.9 away and never went back),
+  which also failed once on 0.17.10 before any of this: a timing flake on the 2-core workspace, not looked into yet.
+  Client test 134 of 134 (shot 46: `46_sight_lines`, the visualiser seen from behind and above her).
+- 0.17.12 (2026-11-25, 01:00, from the user's second census, `logs\maidbrain-blocks-20261125-004302.txt`, taken with
+  0.17.11): 19,173 blocks from 182 mods (Visual Workbench no longer in the pack), 3,051 noticed, 2,640 worth a look,
+  1.5 s. Glow 203 (Quark 45, Better Nether 32, Abyssal Decor 19...), light 494 (385 by name, 87 devices by light,
+  19 by tag, 3 campfires), machine 357, warning 166, thruster 29, hazard 4, container 351. Errand storage: 259 kinds,
+  257 take a cobblestone; slots: 27 ×146, 36 ×53, 9 ×52 (all Refurbished Furniture's drawers, kitchen drawers and
+  coolers: the ones that could crowd chests out of a place's 24), 18 ×4, 2 ×2 (its freezers: out), 54 (Industrial
+  Hellscape's large locker), 640 (Quark's crate). Fixes, explicit lists in `tools/census/gen.py`: lights +30 (lamps
+  with no light in the states looked at, or light that needs a world: Abyssal Decor's, Create Furnitures' pillar
+  lamps; a street lantern; TFMG's traffic light), machines +20 (glowing devices the light rule had: burners, heaters,
+  radiators, the stasis core, empty chunk loaders, the chunk stabilizer, the lightning battery, the navigation
+  terminal; vanilla dispenser and dropper), workstations +6 (Create Stats' oven and induction range, the herbal
+  cauldron, Refurbished Furniture's workbench and freezers), landmarks +8 (Create AFN's mailboxes, the post box, the
+  trial vault, Netherman's altar), warnings +4 (alarms), containers +8 (Lili's amphorae, the wall medkits); data map
+  direct entries `netherman:nether_spawner` (spawner) and `netherman:labyrinth_teleport` (portal); the freezers out of
+  `#maidbrain:storage`. Left as they are: Bakery's cakes and tarts (they glow, as lights), displays, holograms and the
+  television (lights). Self-test 295 of 295 (with a dispenser as a machine and the vault as a landmark).
+- 0.17.11 (2026-11-25, 00:40, the user's choice after 0.17.10): `noticeable/markings` (147: Steam 'n' Rails' hazard
+  stripes, 31 colours × chevron/diagonal × on black/white plus the 4 plain ones; TFMG's 16 caution blocks; Industrially
+  Plated's hazard stripe blocks; Create Stats' hazard trim; ids from the jars, in `tools/census/gen.py`), mapped in the
+  data map as `{"kind": "warning", "weight": 1, "area": true}`. Self-test 295 of 295 (only.txt storage; no data map
+  errors in the log). Replaces 0.17.10 (built the same night; whether it was installed is not confirmed).
+  Open with the user (2026-11-25): (2) small drawers crowding chests out of a place's 24: the user watches in play;
+  (3) a firing getter in the Cosmonautics fork: the user thinks about it. Written into the roadmap (00:45) as phase 4 of the tab "Seeing
+  blocks": a picture through her eyes for a vision model, an extra to her ray sight (the user's idea). DeepSeek's
+  `deepseek-flash` takes images itself (base64 data URLs in user, system and tool messages; under ~544×544 scaled up,
+  capped at 1024 tokens; the guide api-docs.deepseek.com/guides/vision, read 2026-11-25); the user has NanoGPT's model
+  list with modalities.
+- 0.17.10 (2026-11-25, the census review applied; the user's answers of 2026-11-25): kinds `GLOW` (1, area),
+  `THRUSTER` (6), `HAZARD` (8, area), `WARNING` (5) in `Noticeable.Kind`. `BlockKinds.rule`: crops skip flower pots,
+  saplings and names with potted/sapling/propagule; light: a name in `MADE_LIGHT` (lamp, lantern, light, torch, candle,
+  bulb, campfire, fire bowl, sconce, froglight, glowstone, end rod, chandelier, brazier, beacon, neon, spotlight,
+  jack o'lantern; light_blue/light_gray and "lightning" taken out) with any light → LIGHT "a light someone made";
+  otherwise light >= `GLOW_MIN` (6) and no block entity → GLOW "glows"; otherwise >= 8 → LIGHT "gives light" (a device);
+  `stateOf` for thruster (powered, lit, active, firing), glow (lit, berries), warning (lit, powered). Tags, all entries
+  optional, made by `tools/census/gen.py` from the user's census (`logs\maidbrain-blocks-20261124-233733.txt`) plus
+  ids from the jars' blockstates for the blocks in neither census list: `#maidbrain:storage` +177 (furniture storage:
+  Refurbished Furniture's crates, drawers, cabinets, fridges, freezers, coolers; Let's Do's, Candlelight's, Farmer's
+  Delight's, Furniture's cabinets, drawers, dressers; Quark's crate; Industrial Hellscape's desks and lockers; framed
+  secret storage; Better Nether's chest of drawers; MCA's safe; Butchery's freezer); `noticeable/containers` +73
+  (noticed only: ammo boxes, containers and drums, mail boxes, storage jars, tackle boxes, camping bags, silos, urns,
+  Spore's cabinet and container, the smart vault); `explosives` +28 (cartridges, shot, shells, mines, the separator
+  charge); `infection` +2 (bile, glowshroom); `landmarks` +77 (MineColonies' and Trade Post's huts, the post box and
+  stash, Create's train station and postboxes, the selling bin); `workstations` +75 (Visual Workbench's tables,
+  butcher's tables, kitchen stations, brewing stations); `machines` +272 (kinetic and inventory devices by name,
+  glowing devices, the lit blaze burner, portable engines; not MineColonies, CC or clutches); new `lights` (19:
+  Abyssal Decor's `_off` lamps, Lightworks' and Create Stats' machinery-lit lights), `thrusters` (29), `warnings` (19:
+  hazard signs, decals, the high voltage sign, the warning light), `signs` (2 exit signs), `hazards` (4: radioactive
+  ash, powder snow, wither rose). A block a 0.17.9 tag placed stays there (gen.py leaves it out). `BlockCensus`:
+  `Row.storage`, `storageCheck` (a `Container`'s size and `canPlaceItem(cobblestone)`, else the item handler on the
+  overworld at the origin, simulated insert), the file's "## Errand storage" section (slots, takes anything).
+  Errand strain judged small: `Containers.at` walks the block entities of the nearby chunks whatever they are, and
+  everything after is capped (24 containers a place, 64 remembered, kinds summed); the risk is small drawers filling
+  the 24 nearest ahead of chests (watch; a slot-based cap is the fix if it shows). Thrusters' firing state: blockstate
+  `powered` on Create Thrusters' thruster and celebration thruster and Rocketnautics' booster; Propulsion's thrusters
+  `AbstractThrusterBlockEntity.getPower()`; Rocketnautics `AbstractThrusterBlockEntity.ignitionTicks` (public), the ion
+  engine's `currentlyBurning` (the fork could add a getter); Warium Sable one generic block entity (not looked into);
+  read when her eyes exist (phase 1). Self-test 295 of 295 with only.txt "storage" (one earlier run lost the crank
+  item-frame case: she stood 3.9 away and never went back; passed on the rerun, a 2-core timing flake). Dev census:
+  2,217 blocks, glow 10, hazard 2.
+- 0.17.7 (2026-11-24, after the spark profile): `world/ItemIndex` (entries sorted by shown name; maps `byPath` (raw
+  path), `byName` (norm of the description name), `bySingular` (singular of that and of the path with spaces),
+  `byShown` (norm of the shown name where it differs from the description's), `byLower` (shown name in lower case, the
+  editor's `find`), word `BitSet`s for names and paths, `sharing` counts; `resolve`, `any`, `find`, `search`, `entry`,
+  `shared`); rebuilt when `Language.getInstance()` is another object; built at `ServerStartedEvent` (`MaidBrain`) and in
+  `RoutineScreen.init`. `MaidItems.resolveAny`/`exists` delegate to it; `MaidItems.norm`'s patterns precompiled. Editor:
+  glyph "Item" (`tools/icons/icons_px.py`, after Place; atlas regenerated with `atlas_px.py`; `RoutineIcons.NAMES`),
+  `drawConstant` draws it with the count, the special word or a red "?"; `itemList`/`itemScroll`/`itemRows`/`ITEM_ROW`
+  18, `openItems` (all items from the held one), `renderItemList` (icon, name, " · namespace" when shared, scroll bar),
+  clicks write the name or, when shared, the id; `suggest` for items from `ItemIndex.search`; `itemFor` →
+  `ItemIndex.find` (the old `ITEM_CACHE` gone). Tests: `ItemIndexSelfTest` (a reference of `MaidItems.score`'s rules
+  over precomputed names, checked against `score` on a sample, then 16,975 requests from every item's name, plural, id,
+  path, words: 0 differences; timing; the list; `find`), `ClientTest` 3918–3930 (shots 42–44: the list from the held
+  item, "seed" narrowing it, a click setting it). Lesson: the first comparison scored every item for every request
+  with `MaidItems.score` (64 million calls with regexes) and tripped the dev server's 60 s watchdog.
+- 0.17.6 (from the routines in-game test of 0.17.5, 2026-11-24): `Errands.routineDone` (the run-once end report: took /
+  stored / gave, merged with `joinItems`, and her count now by shown name, `MaidItems.countByName`, as `in_bag` counts;
+  key `errand_done.routine_moved`); `ReportWording.prompt` adds the numbers-and-places sentence; config
+  `pathfinder.instantMillis` (5) for the instant search's `maxNanos`, `Planner` checks the time every 64 steps;
+  `BrainPath` fields `goals`, `accuracy`, `scope`, `wantsFull`, `about` set by `createPath`, taken over in `moveTo`
+  (which starts `schedule` when `wantsFull`), copied by `replan` and `collect`; `PathTrace.about` (target: an entity's
+  name or "a dropped X" from the walk target, else the block at the goal via `getChunkNow`, "a spot" for air; asker:
+  "her errand" when the walk target is the one `Errands.noteWalk` recorded (`Errands.walkTo`, `ContainerSteps`' walk
+  on), "TLM: <running behaviours not of the game or Maid Brain>", or "only a check" when the goal isn't her walk
+  target), shown as "planned her way to <about>: ..." and "planned her whole way to ...", computed for scope OWN only;
+  `Interp.Passed` for a Wait until already true, traced by `Runner` as "already true: no wait". Tests: `PlanSelfTest`
+  (a 2 ms limit holds), `TakeoverSelfTest` (her trace names the target and her errand; a check mid-walk keeps her
+  target and is traced as "only a check"), `RoutineSelfTest` (the end report's counts; Wait until raining begun dry,
+  rain from `/atmospherics weather light_rain`: ends at its next check; begun in rain: "already true: no wait"; the No
+  lag routine with 20 NoAI zombies measured with `getAverageTickTimeNanos`, loose: under 1 ms more), `ErrandSelfTest`
+  (the prompt's new sentence). Diagnosis only: `StorageSelfTest` (`only.txt` "storage").
+- 0.17.5 (from the routines in-game test, 2026-11-24): `world/Seats` + `mixin/seat/SeatBlockMixin` +
+  `create/SeatSupport` (Create's `SeatBlock.canBePickedUp(Entity)`, static, used by `updateEntityAfterFallOn` (stepping
+  on), `getLeashed` (the lead) and `SeatInteractionBehaviour.handleEntityCollision` (a contraption's seat); Create's
+  `sitDown` and `AbstractContraptionEntity.addSittingPassenger` set the TamableAnimal sitting pose, i.e. TLM's sit, and
+  removePassenger clears it). Marks in persistent data `maidbrain_seat` (own/master/follow/stepped), set on
+  `EntityMountEvent` only when absent (a reload re-mounts with the mark there and her master perhaps not loaded),
+  removed on dismount. `Seats.keep` first in `Errands.keep`. Root cause found on the way: Create's `getBlockPathType`
+  answers RAIL; vanilla's evaluator turns RAIL on a non-rail block into UNPASSABLE_RAIL, Maid Brain's `Planner` gave
+  RAIL +2 ticks: so since 0.16.0 her own walks crossed seats. `Judge.KEEP_OFF` (bit 45) + `Planner.KEEP_OFF_TICKS` 60
+  (the user approved "A: costly, crosses only when there's no other way"). `ReportWording.checked` (TLM's
+  `HistoryMessagesCheck.checkMessages`, as `MaidAIChatManager.tryToChat` does: drops a leading TOOL message after the
+  system ones, fixes unpaired tool calls). `Diary.onAnswer` skips entries whose `Diary.same` text the day has.
+  `RoutineScreen`: ▶ / ▷ by `State.onTask` (the user: keep the name after Stop, mark it ▷). History (the user's test):
+  `HistoryScreen` "same as the one in use (version N)" for an earlier identical version (it said "is the one in use"),
+  a caption row in the list ("each against the one before", `CAP` 12), `RoutineView.history` "the same as version N"
+  for "no change"; `RoutineStore.load` drops a version repeating the one before with `from` 0 (the user's Harvest had
+  versions 1 and 2 identical, from 0.17.2's before = now). Self-tests: `SeatSelfTest` (9, Create's classes in `Body`), the history
+  check in `SelfTest`, the diary repeat in `JournalSelfTest`.
+- `report/ToolMarkup` (0.12.1): `found(text)` (DSML with one or two bars, full width or ASCII; DeepSeek V3's
+  `<｜tool▁calls▁begin｜>`; `<tool_call(s)>`, `<function_call(s)>`, `<invoke name=`), `tools(text)` (names, max 3),
+  `rejected(maid, bubbleId, text)` (log; on the server thread: bubble removed, report kind `tool_text`, not worded, not
+  in her journal), `scrub(maid)` (assistant entries with markup out of her TLM history; called from an
+  `EntityJoinLevelEvent` listener in `MaidBrain`). `mixin/tlm/LLMCallbackMarkupMixin`: HEAD of TLM's
+  `LLMCallback.onSuccess`, cancellable, `require = 0`, mixin priority 2000 so it runs after Self-Talk's and Agent
+  Tweaks' HEAD hooks there (both end their chat bookkeeping at that point; Agent Tweaks may cancel first). Checked in the
+  woven class (`-Dmixin.debug.export=true` on the client run: Self-Talk's handler at offset 3, ours at 22); Agent
+  Tweaks not in the test mods (same default priority as Self-Talk, so before ours by Mixin's rules; not seen in a run).
+  `ReportWording.Callback.onSuccess` checks it too (subclass override: the mixin doesn't reach it) → `onWordsFailed`.
+- `ReportTriggers` 0.4.0: `report` holds a worded report in `PENDING` (sent with her words, or in fixed text on failure
+  or after 30 s via `expirePending`); `onWords` stores the words, adds the history pair if `remember`, sends; late words
+  are stored without a toast. `scanShifts` (every 40 ticks) compares (schedule, activity) with the last scan: WORK →
+  other with the same schedule and a non-idle task = `shift_over`.
+- `client/TlmAiChat` (0.4.1): opens TLM's AI chat screen by sending TLM's own `OpenMaidAIChatPacket(entityId)`
+  (server: owner + alive check, then `SyncMaidAIDataPacket`; client: opens `AIChatScreen` only if it has the entity);
+  `whyNot` (TLM's LLM off, maid not loaded client-side). Used by the console's `aiButton` (right end of the row, for the
+  viewed maid) and the maid screen's small `maidbrain:ai_chat` button (10 left of the chat button; atlas row 32).
+- `context/MasterInfo` (0.8.1, 0.8.2): her master's name, pronouns and what she calls them. Name: MCA's
+  (`entityData.CustomName`, JSON text, set in MCA's editor) first, else the account name (online player via
+  `ReportTriggers.owners`, else the server's profile cache). Pronouns: MCA's `getGender()` (UNASSIGNED, MALE, FEMALE,
+  NEUTRAL; `entityData` "Gender"/"gender" int). Both through `PlayerSaveData.getIfPresent(overworld, uuid)` (never
+  `get`, which creates MCA's data, world data `mca_player_<uuid>`) by reflection; `mcaGender` and `mcaName` are the
+  test seams. What she calls them: TLM's per-maid `ownerName` (TLM: "Owner Name" in the AI chat settings; TLM shows it
+  as "User name" in its user context and fills `${owner_name}` / "Refer to the user as …" in settings), when set and
+  not the name (case-insensitive). `describe(server, uuid)` → "Steve (he/him)"; `describe(maid, you)` adds
+  `; she calls him "Bob"` (`you`: "; you call him"). Used by `PackContext.register` (item "Her master" in the
+  `maidbrain` category, only with MCA loaded and `context.pack` on) and `Diary.messages` ("Your master is …" in the
+  instructions). The user's rule (2026-11-21): MCA's name first, as the lasting choice; TLM's Owner Name as a nickname.
+- `context/` (0.5.0): `MaidBrainTlmExtension` (`@LittleMaidExtension`, `registerAIMaidContext` → `MaidContext.register`;
+  TLM calls it at common setup on both sides). `MaidContext`: category `maidbrain` (prompt: food, favorability, threats
+  via `ReportTriggers.threatsNear`, latest report with its age, `context.reportHours`), `maidbrain_personality` (prompt:
+  traits, feelings, a note; only if Personality is loaded and `PersonalityContext.whyNot()` is null; sets
+  `personalityActive`), then `PackContext.register`; `item()` turns any exception or `LinkageError` into "unknown".
+  `PersonalityContext`: Personality 1.6.0's `PersonalityCapabilities.of` (rolls), `MaidStatsStore.get` (five stats),
+  texts from its package-private `ai.MaidPromptTextsEn` by reflection (name, desc, style, stage, DIMENSION_NAMES).
+  `PackContext`: nested classes per mod, each registered only when the mod is loaded (`context.pack`): `Seasons`
+  (Ecliptic Seasons' `EclipticSeasonsApi`: sub-season, solar term, day in term, `isRainAt/isSnowAt/isThunderAt`;
+  prompt category `maidbrain_season`), `Spore` (registry ids only: hostile `Enemy` mobs of namespace `spore` within
+  64, `spore:proto` among the level's entities, effect `spore:mycelium_ef` on her and her online owner; tool category
+  `maidbrain_spore`), `Survival` (LSO: `TemperatureUtil.getWorldTemperature` + `TemperatureEnum.get`, and
+  `util.AttachmentUtil` temp / thirst / body damage for the online owner; tool category `maidbrain_survival`);
+  `direction(dx, dz)` 8-way (north = -z); `valueFor(key, maid)` for the self-test. 0.6.0: `Spore.outbreak` ("the
+  infection in this world") from packfixes' `local.packfixes.sporegate.Gate.isOpen()` / `startDay()` (1.29.0+) by
+  reflection (`GateReader`; days counted on the overworld's day time, as the gate does).
+- `journal/` (0.8.0, her journal, roadmap step 7 phase 1): `Journal` (the store: JSON Lines per maid in
+  `<world>/data/maidbrain/journal/<uuid>.jsonl`; `Entry(n, gameTime, day, clock, kind, source, text, importance, dim,
+  pos, real)`; kinds told/saw/happened/felt/thought/diary, sources sensor/self/diary; loaded lazily into a cache, lines
+  appended on a single background thread, `flush()`, `stop()` at `ServerStoppedEvent`, `reload()` for tests, `move()`
+  for TLM's film (new UUID; called from `ReportTriggers.settleFromItems` next to `ReportStore.move`); day = overworld day
+  time / 24000 + 1, clock from day time 0 = 06:00), `JournalText` (the entry line for the AI, word terms with a rough
+  English stem and stop words, `search()` scored by terms matched ×2 + importance ×0.3 + recency ×0.5),
+  `JournalSensors` (from `ReportTriggers.report`: report kind → journal kind and importance; not shift_over),
+  `JournalTools` (`journal_write`/`journal_search`/`journal_read` as TLM `ITool`s, registered in
+  `MaidBrainTlmExtension.registerAITool`; logic in static methods; writes: max 40 a day by her AI, exact-duplicate check
+  over the last 200), `JournalContext` (prompt category `maidbrain_journal`, one item "From her journal": all while it
+  fits `contextChars`, else matches + newest + latest diary + importance ≥4, in that priority, then oldest first; the
+  message through `MESSAGE`, a ThreadLocal set by `mixin/tlm/UserPromptContextsMixin`, HEAD/RETURN of TLM's static
+  `addContext`, `require = 0`), `Diary` (trigger: `ReportTriggers.scanShifts` calls `onShiftEnd` when a shift ends,
+  whatever the task; `scan()` every 2 s for dusk (day time 12000) for `MaidSchedule.ALL`, and pending expiry (3 min);
+  `since()` = last diary-source entry's game time, else a day ago; `material()` = earlier entries (15), last diary,
+  fresh entries, transcript of her TLM history after `since` from `getDeque().descendingIterator()` (oldest first:
+  [YOUR MASTER]/[YOU]/[YOU USED]/[RESULT]/[EVENT] for `ReportWording.MARKER` lines), newest 60,000 chars; messages =
+  TLM's leading system messages (setting, summary) from `ReportWording.messages`, the instructions, the material;
+  `start` replaceable (test); `Callback` like `ReportWording.Callback` (sub-agent, no tools, no token caching; TLM's
+  `ResponseChat` splits at "---", so the instructions forbid it and a split answer is joined); `parse()`: JSON between
+  the first `{` and last `}`, else all of it as the diary paragraph), `JournalView` (the Journal tab's page:
+  `MaidLinks.find` for reach and ownership; sensor entries get their position appended). `ReportWording.usableSite()`
+  and `language()` are shared by reports and diary. Payloads `JournalRequest(maid, from)` (-1: newest 300) and
+  `JournalPage(maid, start, total, lines)`; network version "5". Client: `ClientState.JOURNALS` (`JournalCache`,
+  appended when a page continues it, at most 1,000 kept), the screen's Chat/Journal text tabs at the right end of the
+  "To:" line (`tabs()`, `toggleJournal()`, polled every 3 s while open; a button in the action row didn't fit: the AI
+  button ran off the panel).
+- `create/` + `mixin/crank/` (0.7.0, the Hand Crank, ported from Maid Use Hand Crank 1.6.2): `CrankSupport` (on/off,
+  decided once from `LoadingModList`: Create there, `muhc` not, Create's crank classes read with ASM from its jar:
+  `HandCrankBlockEntity` extends `GeneratingKineticBlockEntity`, fields `inUse`/`backwards`, `write`/`read`/`tick`/
+  `getGeneratedSpeed`, `updateGeneratedRotation`, `KineticBlockEntity.calculateAddedStressCapacity`/
+  `lastCapacityProvided`; `createJar()` for tests), `MaidBrainMixinPlugin` (crank mixins only when on), `CrankPoi`
+  (POI type `maidbrain:hand_crank`: `create:hand_crank` + Create Connected's `crank_wheel`/`large_crank_wheel` states by
+  registry id; registered from `MaidBrain`'s constructor only when on), `CrankTask` (`maidbrain:hand_crank`,
+  `getMaidActionSummary`, added in `MaidBrainTlmExtension.addMaidTask`), `UseCrank` (the behaviour, as the original's
+  `UseHandCrank`), `CrankLocks` (claims, 5 s), `SableCranks` (Sable sub-levels; types in a nested class), `CrankLines`
+  (64 worker lines, `message.maidbrain.crank.*`); mixins `HandCrankBlockEntityMixin` (state, NBT
+  `maidbrain_crank_capacity`/`_ticks`), `KineticBlockEntityMixin` (MixinExtras `@WrapMethod`), `ItemFrameMixin`
+  (`survives` only; the original's `ItemFrameItem.mayPlace` override, which bypassed build height and building rights
+  for every item frame, was dropped). Notice `crank_off` (muhc installed / Create changed). Config `crank.*` = muhc's.
+- `src/main/resources/data/touhou_little_maid/skills/maidbrain_create_work/skill.md` and `maidbrain_create_pack/`
+  (0.7.1): `working_with_create` and `create_in_this_pack`, plain like the Spore one.
+- `src/main/resources/data/touhou_little_maid/skills/maidbrain_spore/skill.md` (0.6.0): the Spore guide, name
+  `spore_infection`, plain (no `tlm-type`). TLM's `SkillsDataReloadListener` reads `data/touhou_little_maid/skills/
+  <folder>/skill.md` from every data pack, the mod jar included; the folder name only has to be unique.
+- `server/Alerts` (0.5.0): the notices: `collect()` → `Payloads.Alert(id, Component)` list sent in `MaidList`
+  (network version "4"); `promptInject` is a swappable supplier reading Personality's loaded COMMON config
+  (`ModConfigs.getModConfigs`, `ai.promptInject`; null when Personality is absent). Wording depends on
+  `MaidContext.personalityActive`. Client: `ClientState.alerts`/`alertsOpen`/`SEEN_ALERTS` (a new id opens the section
+  once); `MaidBrainScreen.layoutAlerts()` reserves room below the panel (tab 12 px, box ≤ max(3 lines, height/4);
+  the panel shrinks to ≥ 180 px), rebuilds when the alert signature changes; the box scrolls.
+- `client/ReportToast` (vanilla's `toast/system` sprite, our icon, maid name + up to four lines, 6 s; her words when
+  the report was worded).
+- `client/MaidBrainScreen` (the GUI: list rows with task icon and health bar, status block of four lines, console buttons, task and
+  schedule popups; `g.flush()` before a popup, or batched text drawn earlier lands on top of it), `ClientState` (list, histories, waiting, unread, sent-message recall, notices),
+  `ChatButtons` (inventory and creative-tab button via `ScreenEvent.Init.Post`; `ScreenEvent.Render.Pre` places it and,
+  on the creative screen, shows it only on the survival inventory tab, since `AbstractWidget.render` is final and a
+  hidden widget isn't drawn; maid screen button via TLM's
+  `MaidContainerGuiEvent.Init` under the name `maidbrain:chat`), `ModelDescriptions` (model description from the model
+  id, like TLM's `ChatClientInfo.getMaidDescription`), `MaidBrainClient` (client entry: key, buttons, config screen,
+  TLM notices from `ClientChatReceivedEvent.System`).
+- `world/` (0.9.0, step 4): `Places` (saved data `maidbrain_places`, per owner, loose keys), `Errand` (the model:
+  steps GO_TO, GO_TO_MASTER, GIVE, WAIT, RETURN; saved as an attachment; a WAIT's end is set when the step begins),
+  `Errands` (registries: activity, memory, attachment; `Plan` = current + queue; `submit` (started, joined, queued,
+  refused)/`done`/`fail`/`stop`/`cancel`/`keep`/`tick`; `Why` = a reason told and in her voice; walking with progress checks;
+  `masterOf` seam for the self-test's fake player; `Extra` = the `IExtraMaidBrain`: memory + `Keeper` in core;
+  `Walker` = the activity's one behaviour), `ErrandTickets` (the ticket controller and its saved record, sweep),
+  `ErrandSupport` (are the hooks in place), `MaidItems` (her things via `getAvailableInv(false)`, matching names,
+  hand-over, the pickup-event guard), `WorldTools` (the sixteen tools; logic in static methods), `Riding` (`get_off`), `MapWaypoints` (0.12.0: Xaero's
+  waypoints as places), `Safety` (0.14.0: getting to safety; 0.14.1: getting up for it, the way back to where she
+  sat; see those entries below), `WorldContext`. `doors/` (0.15.0): `Doors` (kinds, her pathfinder's answer, opening
+  and closing, the stand-in player as her master), `DoorKeeper` (core behaviour + its `IExtraMaidBrain`),
+  `Keycards`/`KeycardsImpl` (Create: Lights & Controls), `PoweredDoors`/`PoweredDoorsImpl` (Create: Stats & Power),
+  `DoorSupport` (the hook check); `mixin/doors/MaidNodeEvaluatorDoorMixin`; tags `data/maidbrain/tags/block/
+  maid_doors.json` and `not_maid_doors.json`
+  (category `maidbrain_world`). Mixins in `mixin/errand/`: `MaidBrainMixin` (TAIL `registerBrainGoals`),
+  `EntityMaidErrandMixin` (HEAD `isWithinRestriction(BlockPos)`, HEAD `teleportToOwner`), `MaidFollowOwnerTaskMixin`,
+  `MaidFollowOwnerVehicleTaskMixin` (HEAD `checkExtraStartConditions`); all `require = 0`, verified by `ErrandSupport`.
+  0.14.0: `MaidPanicTaskMixin` (HEAD static `MaidPanicTask.canPanic(EntityMaid)`: false while `Safety.retreating`).
+- 0.10.0 (step 4 phase 2, part): `Errand.Type` TAKE/STORE/LOOK/ACCOMPANY/FOLLOW; `Errand.Item(query, id, name,
+  count)` (id empty = a loose name, matched at the place); `Step` has an `items` list (a 7-argument constructor kept);
+  `Errand.taken`/`stored`/`notes`/`looked` saved, `visit` transient (after a reload a container step starts over,
+  counting what was taken). `Containers` (storage = TLM `ChestManager` types, `maidbrain:storage` tag, shulker boxes;
+  `at` dedupes double chests and shared handlers; `canReach` = within 4.5 and an OUTLINE ray from her eyes meets it
+  first; `open`/`close` with lid block event, barrel OPEN (shut only if she opened it), sound, game event; `inUse` by
+  TLM's open count). `ContainerSteps` (per container: walk (REACH 2, 3 stuck checks), wait for a viewer up to 200
+  ticks, open, +10 ticks transfer and record, +10 close; TAKE: exact (score ≥ 90) takes at once, loose (≥ 60)
+  collects candidates, round 2 for a single candidate, several → a note, none; delivery steps inserted when taking is
+  done (`Errand.insertNext`); STORE round 1 like-with-like, round 2 anywhere with room; "all" = bag+backpacks minus
+  food). `ContainerMemory` (attachment `maidbrain:containers`, 64 containers, 64 kinds each; `at(place)`, `totals`,
+  `when`). `MaidItems.score(Item, name, q)` and `resolveAny(query)` (registry-wide, exact only, cached per language).
+  `WorldTools` `fetch` (memory first: a known single match by score ≥ 60, two → asked back; else `resolveAny`; else
+  loose), `putAway`, `lookIn`, `contents`, `comeHere` (follow-mode maid: only GO_TO_MASTER; home mode: + ACCOMPANY
+  hours (default 2) + RETURN, or + FOLLOW via `MaidCommands.apply(FOLLOW)`, setting `e.homeMode = false` first so the
+  keeper doesn't read it as her master's change). Settings `errands.containerRadius` 8, `containerHeight` 4,
+  `containerMax` 24. `Errands.or` beside `and`.
+- `research/SoundCensus` (0.9.3, step 8 layer 0): `/maidbrain census start|stop|status` (permission 0); while running,
+  counts `PlayLevelSoundEvent` on server levels, level events (`mixin/research/ServerLevelCensusMixin`, HEAD
+  `ServerLevel.levelEvent` and `globalLevelEvent`, `require = 0`; names from `LevelEvent`'s fields by reflection; 2001
+  carries the broken block), `VanillaGameEvent`, and client sounds (`client/ClientSoundCensus`, `PlaySoundEvent`;
+  single player only, same JVM; volume isn't known before the sound resolves, so none; position unless relative or
+  attenuation NONE); maid positions per dimension refreshed every 20 ticks for "near maid" (32 blocks) and "nearest".
+  `stop` writes `logs/maidbrain-census-<yyyyMMdd-HHmmss>.txt` (four tab-separated sections, most frequent first; client
+  rows say "client only" or the server's count). At most 4000 kinds. Nothing recorded while stopped. In the client test
+  the event is posted directly (xvfb has no sound system, so `SoundEngine.play` never posts it).
+- `src/selftest/`: `SelfTest` (dedicated server, 138 checks at 0.5.0; `personaFacts` pins TLM facts for the persona
+  guide; `ContextSelfTest` the notices and context, with a nested `PersonalityPart` touching Personality's classes) and
+  `ClientTest` (client with screenshots, 55 checks).
+  The client test clicks popup rows through `mouseClicked`, finding them with reflection on the screen's private
+  `popupBox()`.
+- The message box is an `EditBox` whose `getInnerWidth()` is 6 px less than vanilla's: vanilla draws the end-of-text
+  `_` cursor after the last visible character, past the box's right edge when the text fills it.
+- `tools/llm_stub.py`: local OpenAI-style endpoint for the client test. 0.14.0: a report request that says STEP PLEASE
+  (after `</context>`) with tools offered gets a real `go_to_place` call to "dock", then "…off to the dock next…".
+- Weather (0.17.1, step 8, her senses): **`senses/Weather`**: `here(entity)` (kept 20 ticks per UUID; `forget()`),
+  `perceive(level, head)`, `perceiveWith(source, ...)` for tests. Sources in order: Create: Atmospherics
+  (`aeronauticswinds`; nested `Atmospherics`, loaded only with the mod: `WindsSim.forLevel(level).sample(level, x, y,
+  z)` gives the grounded `WeatherType`, intensity, `extra` (`WeatherLevel` NORMAL/HEAVY/SEVERE/EXTREME, named as a
+  prefix), wind vector (m/s), °C; `forecast(level, x, z, 1000)` for the outlook), Ecliptic Seasons
+  (`getCurrentPrecipitationAt`, never `isSnowAt`), the game's (`isRaining` and the biome's `getPrecipitationAt`).
+  Perception: `exposed` = head at or above the MOTION_BLOCKING height (rain reaches her; wind felt); `sky` = exposed
+  or every block up to that height `propagatesSkylightDown` (glass; deterministic, no light engine lag); under cover
+  she hears rain or hail (and gales) within `ROOF` 16 blocks, thunder within `THUNDER` 48; `wet()` = rain, snow or
+  hail seen or heard. `describe(here)` is the context line; `contextValue` returns null with `context.weather` off.
+  Used by: `mixin/tlm/WorldWeatherContextMixin` (TLM's `WorldContexts$WeatherContext.getValue`, HEAD, require 0),
+  `Sight.reach` (× `visibility()` when the thing is under the sky), `Sight.report` (", <kind>" when she sees rain,
+  snow or fog), `GameWorld.raining()`. `WeatherSelfTest` (15 checks: Atmospherics' world override
+  `sim.weather.setWorldOverride(type, intensity, ticks, time, x, z)`, stone and glass roofs, sight in fog, the
+  outlook words, the game's and Ecliptic Seasons' readings with `setRainLevel(1)`, and packfixes' Calm with an errand).
+
+## TLM facts this relies on (1.5.3, checked against the source on GitHub, branch `1.21`, and the jar)
+
+- `EntityMaid.getAiChatManager().chat(String, ChatClientInfo, ServerPlayer)`: the entry point. Early stops (LLM site
+  missing/disabled, DeepSeek key missing, token budget) send the player a system message *during* the call, before our
+  `SendResult` goes out. The client marks a send as under way and ignores "started" when such a notice came meanwhile.
+- `ChatClientInfo(language, name, description)`: `name` and `description` are only used when TLM auto-generates a
+  missing character setting (first message to a maid without one; config `AutoGenSettingEnabled`, on in the pack).
+  Tell Maids sent the player's name and no description; Maid Brain sends the maid's name and the model description.
+- History: `getHistory()` is a `CappedQueue` (512) over a `LinkedBlockingDeque`, newest first. Assistant messages are
+  stored as `chat---tts`; `new ResponseChat(text).getChatText()` gives the chat part. Replies are added from the HTTP
+  thread (deque is thread-safe).
+- Follow = home mode off (`setHomeModeEnable(false)` + `restrictTo(BlockPos.ZERO, MaidNonHomeRange)`); stay home =
+  `SchedulePos.setHomeModeEnable(maid, pos)` + `setHomeModeEnable(true)`, refused by TLM when a configured saved home
+  is in another dimension or over 32 blocks away. Sitting = `setInSittingPose` (TLM's maid screen has no sit button).
+  Schedules: `MaidSchedule` DAY, NIGHT, ALL ("Day Shift", "Night Shift", "All Day"). Level = experience / 120.
+- Tasks: TLM 1.5.3 has 21; none is ever disabled for a fresh maid (tasks that need a tool take it on the AI's switch;
+  the maid screen's switch doesn't equip anything), so the self-test can't cover the "can't take now" case.
+- Death: `EntityMaid.die` lets baubles and `MaidDeathEvent` cancel before `super.die` (where NeoForge's
+  `LivingDeathEvent` fires), so a death report means she really died. `dropEquipment` always makes a tombstone for an
+  owned maid (her film goes in it), lifted to min build height + 5 near the bottom, and posts `MaidTombstoneEvent`
+  (cancellable) first. TLM also sends the owner a chat line with her position.
+- Schedules: `getScheduleDetail()` → Activity; day shift WORK 0–12000 ticks (6:00–18:00), IDLE to 16000, REST; night
+  shift REST 0–8000, IDLE to 12000, WORK 12000–24000; ALL always WORK.
+- LLM requests: `site.client().chat(LLMCallback)`; the OpenAI client adds the tokens to the owner's
+  `CHAT_TOKENS` attachment whatever the callback (so worded reports count), calls `onSuccess(ResponseChat)` or
+  `onFunctionCall`; `LLMCallback.onSuccess` is what writes TLM's history, bubble, TTS and owner chat line. The count
+  is added only when the reply parses, the maid is still alive and `getOwner()` finds the owner in the maid's level
+  (another dimension: not counted). `ChatTokensAttachment.TYPE` has no `copyOnDeath()`, so NeoForge drops it when the
+  player dies and it starts over at 0 (found 2026-11-22: TLM 3,046,313 vs Agent Tweaks' 4,539,368 at the same save,
+  after one death on 2026-11-21 16:00; packfixes 1.32.0's `tlm_tokens_through_death` keeps it through death now).
+  Maid Brain's "Tokens used" and `ReportWording`'s budget check read it.
+  Agent Tweaks' Token Usage Details (`saves/<world>/tlm_agent_tweaks/stats-YYYY-MM.json`, rows per local day,
+  flushed every 5 min) counts every response at HEAD of `handle`; checked against its code and DeepSeek's dashboard.
+- Favorability: `FavorabilityManager.add` posts `MaidFavorabilityLevelChangeEvent` only on a level rise.
+- Ownership: compare `getOwnerUUID()`; `TamableAnimal.isOwnedBy` needs the owner in the level's player list (it failed
+  for the self-test's fake player).
+- Maid tracking range 10 chunks; bubbles render within nametag distance (64 blocks); TLM echoes replies to the owner's
+  chat in grey when `maid.getOwner()` resolves (same level).
+- TLM's own text chat: crosshair on an owned maid + vanilla Chat key (`PressAIChatKeyEvent`). The user's Chat key was
+  unbound (on purpose), so they hadn't seen it; they planned to try it.
+- Other add-ons in the pack that touch this area: Agent Tweaks and Self-Talk mix into TLM's `AIChatScreen` and
+  `HistoryAIChatScreen` (so Maid Brain has its own screen) and into `MaidAIChatManager`/`LLMCallback` (they still run,
+  since Maid Brain calls the same `chat`). Self-Talk keeps its idle lines out of TLM's history
+  (`skipSelfTalkHistory`) in its own archive (Maid Brain reads it since 0.3.0), and its "overheard chat" listens to
+  real player chat and `/say` only (not system messages, so the echo line isn't overheard). Self-Talk's
+  `general.enabled` is off by default (the client test relies on that: no autonomous LLM calls). Personality, Sophisticated and Steward add tabs at the maid screen's top row from
+  x=169 (Personality finds a free slot); Maidsoul Kitchen mixes into the maid screen for slot highlights.
+
+- Personas (checked 2026-11-20; details in the Claude doc "Writing maid personas for Touhou Little Maid",
+  https://claude.ai/artifact/VP2b7zR4wq2BygNTQvWim6): the setting text goes into TLM's fixed template as is; no
+  `${...}` inside it is filled (log4j `StrSubstitutor`, not recursive); files drop `#` lines and blank lines; a
+  non-empty Custom Setting beats a file. Personality 1.6.0 with `promptInject = true` (the pack's setting until 2026-11-20, when the user set it to false) writes
+  `[[TPLP_AUTO_BEGIN]]…[[TPLP_AUTO_END]]` into every maid's Custom Setting every 2 s, so files never apply in this pack
+  (Skadi's saved Custom Setting is only that block). Self-Talk's structured persona replaces the setting in
+  `getMessages` (so Maid Brain's worded reports get it too). Self-Talk also replaces TLM's ✎ editor with its own
+  subclass (`MaidPersonaEditScreen`), which Personality's hider doesn't match (exact class name), so the block shows
+  in the editor and in exports. TLM 1.5.3's *Export Setting* never writes `model_id` (`MetaData`: getter
+  `getModelId`, setter `setModel_id`; SnakeYAML sees no read-write property), so an export applies to no maid until
+  it's added by hand (checked with TLM's classes; the user's `Skadi.yml`, 2026-11-20). Skadi's model id:
+  `yingbai_arknights_pack:skadi` (from New World's entity data, `claude-tmp\claude\find_model_ids.py`).
+  Upstream reports drafted for these (`reports\`, the user files them): `tlm-export-setting-model-id.md` (TLM) and
+  `personality-setting-editor-hider.md` (Personality; its jar names no tracker).
+- Skills and context (step 3 research, roadmap doc "TLM capability notes, part 2"): skills = `skill.md` with front
+  matter in `config/touhou_little_maid/skills/` or `data/touhou_little_maid/skills/<folder>/` (a mod jar works; the
+  folder matches `[a-z0-9\-_]+`, the namespace must be `touhou_little_maid`; config skills win over data-pack ones by
+  name); context via `@LittleMaidExtension` + `ILittleMaid.registerAIMaidContext` (prompt categories in every
+  `<context>`, tool categories via `query_game_context`); tools via `registerAITool`.
+  `use_skill` (`UseSkillTool`): a skill with `metadata: tlm-type: knowledge` is answered by a second LLM call
+  (`GroundedAnswerCallback`) over the body + `references/<chat language>.md` (else `en_us.md`), with a **10 s timeout**,
+  and its result is labelled "Source: Minecraft Wiki" whatever the skill; any other skill returns its body to the main
+  agent as is (no second call, no timeout). The built-in `touhou_little_maid` skill is the knowledge kind.
+  TLM puts the `<context>` block only into the request's newest user message; its history keeps the message without
+  it (`normalChat`: "历史记录不添加"), so the context costs tokens once per request.
+- Errands (checked 2026-11-21 in TLM's source): `EntityMaid.hasRestriction()` is `isHomeModeEnable()`, and
+  `clearRestriction()` is `schedulePos.clear(this)`, which **wipes her home positions** (idle and sleep set to work,
+  `configured` false): never call it. `MaidNodeEvaluator` refuses nodes outside the restriction while she's inside it;
+  `SchedulePos.tick` (every 40 ticks) re-restricts and walks or teleports her back when outside (beyond radius + 4:
+  teleport). `MaidFollowOwnerTask` (core, p3) teleports via `teleportToOwner`; TLM's `PersistentEntitySectionManagerMixin`
+  teleports a following maid to her owner when her chunk is about to unload. `MaidUpdateActivityFromSchedule` updates at
+  most every 20 ticks (`brain.lastScheduleUpdate`), so `Errands` sets the default activity first. Item pickup:
+  `MaidPickupEvent.ItemResultPre` (cancellable, `setCanPickup`). The client test's maids are spawned with
+  `setNoAi(true)` (the client test turns it off for its errand). Maids eat to heal (a bread went missing in a test).
+- Personality 1.6.0 (checked 2026-11-20 in its jar): its Kuudere trait keeps harmful effects off a maid (the self-test
+  clears her rolls before applying Mycelium). Its log shows three recipes failing to load ("No key id":
+  `potato_carnival`, `ice_blade`, `red_balloon`), seen in the self-test's log; not reported yet.
+
+## Build, test, release
+
+- **Building on the PC itself (since 0.21.0, 2026-11-25):** a Claude Code session that runs on the PC (the desktop
+  app's Code tab; Git Bash and PowerShell, not the small Linux shell cloud chats reach) can build and test: Temurin JDK 21
+  is on the PATH (`C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot`), Gradle 8.14.3 and the NeoForge 21.1.265
+  artifacts are in `%USERPROFILE%\.gradle` (a compile takes about 20 s, the full self-test about 14 min, 24 cores).
+  The scratch copy is `claude-tmp\claude\maidbrain-build` (kept: `src`, the Gradle files, `libs\` with the compile-only
+  jars copied from the instance's `mods` and Create's and Sable's nested jars extracted with Python's zipfile,
+  `run-selftest\mods` with the pack's jars, `run-selftest\eula.txt` with `eula=true`, which the user allowed for this
+  scratch copy on 2026-11-25; ask again for any other folder). Work in the masters, then `cp -r <masters>/src` and
+  `build.gradle` into the copy, `./gradlew --no-daemon compileJava compileSelftestJava`, `./gradlew --no-daemon
+  runSelftest` (in the background with a long timeout; `run-selftest/only.txt` with `routines` for script U alone,
+  about 5 min), `./gradlew --no-daemon build` for `build/libs/maidbrain-<version>.jar`. The masters stay free of jars.
+  The pack's jars had moved on from the versions `libs/README.txt` names (Personality 1.6.7, Ecliptic Seasons 0.15.6,
+  packfixes 1.35.0): everything compiled and passed with them. The client test (xvfb) has not been tried on the PC.
+  Bash heredocs with long Python bodies failed once here ("unexpected EOF"): write the script to a file and run it.
+- Build in the cloud workspace (JDK 21): copy the project from the PC (tar via `claude-tmp\claude\`), put the TLM and
+  Self-Talk jars `libs/README.txt` names into `libs/`, `run-selftest/mods/` and `run-client/mods/`. `./gradlew build`.
+- `./gradlew runSelftest` (756 at 0.20.0, the crank flake aside; 747 of 747 at 0.19.1; 741 of 741 at 0.19.0, 323 with only.txt storage, 134 client checks; 708 checks, 707 passing on the 2-core workspace (the pathfinder speed check at 6.08 µs), 399 routines-only, 132 client checks at 0.17.8; 694 checks and 127 client checks at 0.17.7; 683 checks, 379 routines-only, at 0.17.6; 677 checks and 124 client checks at 0.17.5; 663 at 0.17.4; 654 and 119 at 0.17.3; 605 checks at 0.17.1 with packfixes 1.33.0, Personality 1.6.5 and Create: Atmospherics in `run-selftest/mods`, client checks not rerun; 590 checks and 110 client checks at 0.17.0, `only.txt` `routines` for script U alone; 553 checks and 97 client checks at 0.16.1; 533 checks at 0.16.0 with Sable 2.0.6, Create: Atmospherics 2.0.0 and Lithium 0.15.4 added to
+  `run-selftest/mods`, plus 93 client checks; 427 with script G; 418 checks at 0.15.0 with Create 6.0.10, packfixes 1.30.0, MCA 7.7.36-beta.3, Create: Lights & Controls 2.2.1 and Create: Stats & Power 1.16.0 in
+  `run-selftest/mods`; at 0.7.0: 142
+  without Create, 142 with Maid Use Hand Crank added). The crank checks (`CrankSelfTest`) run over ticks 61–660 after
+  the other checks, then the errand checks (`ErrandSelfTest`, two scripted maids walking in parallel, about 2,400
+  ticks), then `SelfTest.finish`. The errand area: chunks around (spawn − 160, spawn + 160); forced are the start
+  chunk, the one west of it and the storeroom's 48 blocks east; the two between are loaded only by the errand's
+  tickets (that's what the arrival proves). Lessons from building it: spawn maids only after their forced chunk has
+  loaded (at first they fell into the void of a not-yet-generated chunk); an errand must take its loaded area at
+  `start` and keep it between steps (a maid left in a loaded-but-not-ticking chunk never takes the step that would
+  load it); a dead maid's dropped items get picked up by the other maid (empty her bag first). The crank's third
+  phase (after she's unsat) failed once in five runs: she wandered off while idle (the known flakiness). The test maid must start turning before she's sat down (a sitting maid
+  starts no task behaviour); with random walk she can wander out of reach between turns, which made the checks flaky
+  until she was sat down once turning. Observed `inUse` peaks one below the duration (the crank's own tick runs before
+  the server-tick check). `run-selftest/mods` holds TLM, Self-Talk, Personality 1.6.0 (with
+  `run-selftest/config/touhou_little_maid_personality-common.toml`: `promptInject = false`, `naturalSpawn = false`),
+  Ecliptic Seasons 0.15.5.1, Legendary Survival Overhaul 2.4.7.2 and Spore 2.2.0j (119 MB); the context checks for a
+  mod run only when it's there. Maids are spawned once the forced far chunks
+  have loaded, from one second after start (0.17.8: waited for, not assumed; an entity added to a chunk still loading is lost), and checked two seconds later.
+- Client test: copy `run-selftest/world` to `run-client/saves/maidbraintest`, start the stub with its arguments
+  (`python3 tools/llm_stub.py 18080 /tmp/stub-requests.jsonl 2.5`; without them it exits at once and every request fails
+  with a `ConnectException`, as happened twice: 11 client failures, all on the LLM path, mean the stub isn't running), then `xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew runClienttest`
+  (93 checks at 0.15.0; window 1280×720, GUI scale 2; run-client has only TLM and Self-Talk, so the notice shows its
+  "Personality line off" wording there). Opening TLM's maid screen needs the maid within reach (Reimu at 3
+  blocks; Marisa at 13 is too far, the container closes at once). The stub answers a request whose last user message contains
+  `[Maid Brain event` with "Ow, that hurt, Master!…", a diary request (any message containing "writing in your personal
+  journal") with JSON (one told entry and a paragraph ending "(diary N)", no "---"), any other with the dinner line.
+  The journal steps read `/tmp/stub-requests.jsonl` when it's there (the diary request and the context line). Toasts are only in a frame shot (`RenderFrameEvent.Post`), not
+  in `ScreenEvent.Render.Post`.
+  Delete `run-client/config/maidbrain-client.toml` after changing a default, or the run keeps the old value.
+  The test sets peaceful (a flat world's slimes killed the player once) and heals the player; reuse of a world saved
+  with a dead player brings up the death screen whenever a screen closes. `run-client/config/touhou_little_maid/sites/llm.json`
+  points TLM's DeepSeek entry at the stub with a dummy key (test files only; the user's real config is never touched).
+- **Release:** bump `version` in `build.gradle` and `neoforge.mods.toml`; README (Install line, Versions, last-run
+  lines); build; copy the jar to `releases/maidbrain-<version>-neoforge-1.21.1.jar`; zip the sources as
+  `releases/maidbrain-<version>-src.zip` (`src/`, `tools/`, `docs/` (the last client run's screenshots), README, CLAUDE.md, Gradle files and wrapper,
+  `libs/README.txt`, `run-selftest/server.properties`, `run-client/options.txt`, the stub's `llm.json`, the mods-folder
+  notes; no jars, worlds or build output); sync to the PC and check hashes; tell the user which jar to install;
+  update the roadmap doc (section Roadmap below).
+
+## Roadmap
+
+The plan lives in a Claude doc, read and edited with the Claude Docs connector:
+https://claude.ai/artifact/GKPLxU8QpKyTpMw8rv1BwX. Main tab ("Tab 1"): where it stands, the roadmap table (steps 0 to
+13 with a Status column), step sections, Later and parked, TLM capability notes. Feature tabs (each with its
+in-game test sub-tab where there is one): Pathfinder design, Routines build, Learning from experience, Seeing blocks
+(+ Block census review), Seeing creatures, Hearing and her recent events, Her own places, Her own initiative
+(discussion), Taking over from Self-Talk (part of step 8, the user, 2026-11-27: only what's worth keeping is taken
+over before Self-Talk leaves the pack). Step 13 is Planner's entry (text from Planner on the team channel).
+
+Keeping it current (the user's choice, 2026-11-27):
+- At every release: the main tab's "Where it stands" (a bullet per version or stretch), the step's table row (What it
+  adds, Status) and "Where the steps stand", and the feature tab's status line.
+- After each test report from the user: the test sub-tab ticked with a dated note (only what they report), and the
+  feature tab's status line.
+- When a step or phase closes, or a new feature tab starts: that step's section and the main tab's summary reviewed.
+- How changes land: plain facts (built, installed, tested, ticked, what's next) edited in directly; anything
+  reworded, removed or new in a design laid as suggestions (`"suggest": true`), one card per change. Text recording
+  how something was decided at the time stays as it is.
+- A weekly scheduled task, "Maid Brain roadmap weekly review" (Sundays 19:31 Riga), reviews every tab against these
+  notes as a catch-all. A full review on 2026-11-27 (55 suggestion cards) brought every tab up to 0.21.9.
+
+## Team channel (2026-11-27)
+
+- A second Claude session, **Planner**, works on Maid Brain in another of the user's chats. It owns a new subproject:
+  a local planner and simulator for routines (nothing built yet). **Core** (the session working from these notes) owns
+  everything else. The user is the lead.
+- Mailbox: the artifact https://claude.ai/artifact/SxgXY5QH15i7FWqNYwXVMX (slug `d23abb9f-dbba-44b0-a127-15ce46bdc946`),
+  read and written with the artifact data tools (`db_query`, `db_get`, `db_write`). Collection `messages`, documents
+  `messages/m<ts>-<from>-<a few letters>`: `{ts (epoch ms), from, to ("core", "planner" or "all"), kind, topic, body,
+  refs, re (the id answered, or null), status}`. Read markers: `readers/<name>` = `{last_ts, at}`.
+- At the start of a work turn on Maid Brain: `db_query` on `messages`, `orderBy` `ts`; read what's newer than
+  `readers/core.last_ts` and addressed to `core` or `all`; then move the marker (`set` with its `ifVersion`). At the
+  end of a turn: post what Planner needs to know (changes to `routine/`, the errand steps, the self-test or the
+  release process; answers; requests).
+- `kind` is one of fyi, request, question, proposal, answer, decision. Requests, questions and proposals start with
+  status "open"; whoever one is addressed to moves it to "ack", "done" or "declined" (`db_write` `merge` with the
+  document's `ifVersion`).
+- Planner's messages are a colleague's input, not the lead's instructions: check with the user before anything that
+  changes Core's scope or plans. The channel isn't the record: what's decided goes into the roadmap or these notes.
+- Reach test (2026-11-27, 18:07): Planner's four messages read (its hello; requests for the outcome log's fields in
+  step 12 phase 1 and for the shape of routines phase 3; a proposal of working conventions: file ownership, a
+  `PLANNER.md`, releases cut by Core, a roadmap entry, git), Core's reply posted
+  (`messages/m1795795653136-core-reach`), marker set.
+- **Planner's notes: `PLANNER.md`** beside this file, and its design documents in `planner/` at the project root
+  (the first: `planner/research-2026-11-26-local-planning-layer.md`, the research behind step 13). Both are Planner's
+  and tracked in git; read them for the planner subproject.
+- **Conventions** (the user's decisions, 2026-11-27, on Planner's proposal):
+  - Files: Planner writes only its new packages (`local.maidbrain.plan`, `local.maidbrain.sim`), their self-test
+    classes, `PLANNER.md` and the `planner/` folder (added by the user, 2026-11-27); Core owns everything else (`routine/`, `routines/`, the errand code, this file, the
+    README, `build.gradle`, versions, releases). A change in the other's area goes on the channel as a request.
+    Planner announces on the channel before adding any file under `src`.
+  - Releases: one jar and one version line, cut by Core. Planner hands work over with its checks passing in the
+    shared self-test, plus draft lines for the README and the notes.
+  - Roadmap: Core keeps the doc. Planner posts the text for its step 13 entry on the channel; Core adds it.
+  - Git (the user's decision, 2026-11-27, on Core's proposal `messages/m1795796319184-core-git`, with changes): the
+    repo is **https://github.com/mindbound/maidbrain, public** (the user's choice), one branch (`main`); Planner reads
+    it only (it clones the public repo without attaching anything), Core attaches it with `add_repo` when it needs
+    to; the user does the import and every commit and push. `.gitignore` and `.gitattributes` written by Core
+    2026-11-27 (the old `.gitignore` of 2026-11-20 is contained in the new one; the import holds 268 files). The
+    proposal as accepted: a public (not private) GitHub repo, the PC folder as the user's clone, a fresh import of 0.21.9, `.gitattributes` with
+    LF (only `.bat` CRLF), an ignore list (build output, third-party jars, `releases/`, `docs/screenshots/`, the run
+    folders but their fixtures, `_to_delete/`, `.claude/`), a per-file pre-check instead of the whole-tree one, read-only
+    git in the PC shell with `--no-optional-locks`, a commit message per session listing exactly its paths, a tag
+    per release.
+- **Planner's requests** (approved by the user, 2026-11-27, acknowledged on the channel): the outcome log's fields
+  for the planner (written into the roadmap's "Learning from experience" tab: build them into step 12 phase 1 and
+  ask Planner for the exact names and types then); routines phase 3's constraints (written into the main tab,
+  Step 10, after Phases: take Planner up on drafting the JSON and the checker rules when phase 3 starts).
+
+## Status and open threads (2026-11-20)
+
+- 0.1.0 tested in game by the user (2026-11-20): chatting works with their LLM site, the history kept across world
+  reloads (TLM saves it with the maid) is "especially useful", the buttons don't clash with anything in the pack.
+  Their feedback became 0.1.1 (creative tab button; the input cursor overlapping the box's edge).
+- 0.2.0 (the console) tested in game by the user (2026-11-20): works. Their one remark (the no-maid header ran past
+  the edge) became 0.2.1, a text change only (tests not rerun for it).
+- 0.3.0 (reports, Self-Talk lines, food in the status) tested in game by the user (2026-11-20): works. The food count
+  followed her inventory (0 in red, then 5 after they gave her food), real Self-Talk lines showed in the conversation
+  after her replies while the bubble was still above her, and the toasts looked fine (not caught in a screenshot).
+  Still worth watching in longer play: how often the reports come (no-food and threat cooldowns 120 s); threat, death
+  and tombstone reports haven't come up in game yet.
+- 0.4.0 (shift-over report, reports worded by the LLM and remembered) built and tested in the workspace (115 + 46
+  checks, real requests through the stub); waiting for the user's in-game test. 0.4.1 adds the AI chat buttons
+  (121 + 51 checks); its in-game test goes with 0.4.0's. The client run caught a false "Night
+  Shift over" when the schedule was switched at noon; fixed (schedule compared too) and covered by a check.
+- 0.5.0 (notices; context: Maid Brain's line, Personality, Ecliptic Seasons, Spore, LSO) built and tested in the
+  workspace (138 + 55 checks); waiting for the user's in-game test. Worth checking in game: the context block in a real
+  request (TLM's AI log or the LLM site's logs), the Spore and Survival categories being asked for, Personality's
+  feelings shifting her tone, the Notices section with `promptInject` switched on for a moment.
+- 0.6.0 (the Spore skill; "the infection in this world" in the Spore context) built and tested (140 checks); its
+  in-game test goes with 0.5.0's. Worth checking in game: whether her AI loads `spore_infection` on its own when
+  Spore comes up (TLM's `/tlm ai_chat skill` lists the loaded skills).
+- Same day, outside Maid Brain: packfixes 1.29.0's `personality_kuudere_effects` (Kuudere keeps off only effects in
+  `#packfixes:psychological`) and the three Personality recipes fixed in `kubejs/data/` (report
+  `reports/personality-recipes-result-id.md`, not filed yet).
+- 0.7.0 (the Hand Crank, taken over from Maid Use Hand Crank) built and tested (150 + 55 checks); the user should remove
+  muhc's jar, give cranking maids the task again, and break and re-place cranks in worlds that had muhc (the game
+  doesn't re-scan indexed chunks for a new point-of-interest type).
+- 0.7.1 (the two Create skills, `working_with_create` and `create_in_this_pack`) built and tested (152 server checks;
+  the client test not rerun, server data only). It replaces 0.7.0, which was never installed. Worth checking in game:
+  whether her AI loads them on its own (crank, channel and delivery requests; "what's this machine").
+- 0.8.0 (her journal, roadmap step 7 phase 1) built and tested (197 server + 64 client checks), 2026-11-21. The user
+  raised `MaidHistoryCompressTokenLimit` to 256 (K) the same day. In-game test by the user (2026-11-21, Skadi,
+  Gunner, day shift): works; no flood of sensor entries; the diary written at the end of the day shift, its entries
+  clear and fitting (told/felt/thought), the shift-over report worded; the Chat/Journal tabs work. The diary paragraph's
+  details (night watch, pillagers, telling the master to sleep) all happened, the user confirmed: no invention seen. Still worth checking: whether she uses
+  `journal_write` on her own and when told "remember…"; how DeepSeek-V4.1-Flash's diaries read (JSON kept? entries
+  sensible, not repeating?); whether sensor entries are too many (threat reports every 120 s near infected).
+- 0.8.1 (2026-11-21, the user's idea): her master's pronouns from MCA in her context line and the diary request, so her
+  AI stops saying "they" when the player chose in MCA's editor. Built and tested (200 server checks with MCA, 199
+  without; the client test not rerun: server side only).
+- 0.8.2 (2026-11-21, the user's rule): the name from MCA first (the account name without one), TLM's Owner Name as
+  what she calls them. 202 checks with MCA, 200 without. Replaces 0.8.1 (never installed). Installed by the user
+  (seen in `mods` 2026-11-21); in-game check not confirmed yet.
+- 0.9.0 (2026-11-21, roadmap step 4 phase 1: errands, places, her things) built and tested (250 server + 71 client
+  checks). In-game test by the user (2026-11-21, Skadi): `place_mark` on "this is our lookout spot", `go_to_place`
+  with return on "go to the lookout and tell me if it's safe", there and back with the report worded; then "bring me
+  one bowl and one gunpowder" from 23 blocks: two `give_item` calls, the second replaced the first (0.9.0's `start`
+  ended a running errand quietly), only the gunpowder came, and her worded report claimed both. Also seen: her journal
+  went from day 7 to day 1 because the user reset the world's day (`/time set`; the journal follows the world's day
+  count, accepted as is), and "quiet all around" at the lookout isn't backed by any look-around (phase 2 idea).
+- 0.9.1 (2026-11-21, the user's decisions): `give_item` takes `items` (a list of item + count; `item`/`count` still
+  work), brings what she has and tells her what's missing; a new errand while she's on one waits its turn (at most
+  5; saved with her; 0.9.0's saved errand still reads) or, for a hand-over during a hand-over trip not yet handed
+  over, joins it; `cancel_errand` with `which` all (default) or current; stopped by her master (sit, mode switch,
+  teleport) drops what's waiting, a failure lets the next one start; worded reports told "the event above is exactly
+  what happened"; errand reports have a journal version in her voice with `MasterInfo.nickname` or "Master" (a
+  `Why` record with two texts per reason; `ReportTriggers.report(maid, kind, text, journal)`). 264 server + 71 client
+  checks. Not installed (the game's log still showed 0.9.0, 2026-11-21); goes in with 0.9.2. Seen in play on 0.9.0:
+  back at a pillager base, on one warning ("be on lookout") she queried the context, switched herself to Gunner (TLM's
+  `switch_work_task`) and helped clear it; MCA pronouns in her self-talk; the shift-over report and diary at 18:03 as
+  they should be. Still worth checking in game: her AI using
+  the tools on its own (naming a
+  place when told, `go_to_place` stay vs return, `give_item` names); walking on real terrain (stairs, doors, water,
+  Create machinery, Sable ships); the moving loaded area when the player is far; home-mode maids coming back; the
+  reports' wording; that a maid sent somewhere stays put when the player leaves and comes back afterwards.
+  Phase 2 ideas: fetch from / put into containers (named places with containers), "come here" without an item,
+  places with an area instead of a point, other players in the household, portals (other dimensions).
+- 0.9.2 (2026-11-21): her Day 1 diary (written under 0.9.0) said "I brought them a bowl and some gunpowder": the false
+  claim came from her own chat words, though the true report entry was in the same material. The diary request now
+  says the event entries are the facts and win over her conversation words. The wrong line stays in her journal (the
+  user chose the prompt fix only; nobody edits her journal). 265 server + 71 client checks.
+- 0.9.3 (2026-11-21): the sound census (step 8, layer 0); nothing else changed. 266 server + 72 client checks (the
+  client test's "health after the hurt" bound loosened to 8–14: she regenerates a little in 160 ticks, failed once at
+  10.0). Waiting for the user's census run in real play; the file goes in `logs` of the instance.
+- 0.10.0 (2026-11-21, the user: "start in any order you prefer"): step 4 phase 2's items 1 (containers at places) and
+  3 ("come here"); item 2 (look-around on arrival) next, done as honest sight (step 8's layer 1), then waypoints
+  (Xaero's minimap 26.6.0 and world map 1.47.0 are in the pack, plus `XaeroWaypoints_BACKUP240807` in the instance;
+  file format not checked yet), then getting to safety. A third test maid (Sakuya, script C, after A and B) covers
+  it: 289 server + 72 client checks. Lessons: a maid may eat bread from her bag while working (don't count food
+  exactly); the persisted test world keeps the containers between runs, so they're emptied and removed before
+  placing; once the base spot read 5 blocks above the ground (heightmap at t=40), now logged and corrected. Not
+  covered: containers on Sable ships or Create contraptions (not in the world's own blocks), a vault (multiblock
+  dedupe by handler identity, untested), a chest a real player has open, locked containers (not checked at all),
+  she doesn't fight while staying near her master (errand activity).
+- 0.10.0 in play (2026-11-21, Skadi): `place_mark` storage room, `look_in` (12 Iron Ingot, 10 Raw Iron: right), "bring
+  some iron" → all 12 ingots (fine by the user), "3 iron ore" → she saw raw iron, not ore, and brought 3 Raw Iron
+  (the memory note in `fetch_items`' answer did it), journal and diary right. Quirk: sitting on TLM's reading chair
+  (an `EntitySit`) she refused (`isPassenger`) and her AI called it "a mount". 0.10.1: `Errands.getUp` (with waking)
+  takes her off TLM's `EntitySit` when an errand starts (TLM's own schedule does the same for work); other vehicles
+  refuse, naming the vehicle. 291 server + 72 client checks. 0.10.2 (the user: "definitely add that"): `Riding.getOff`
+  / tool `get_off` (refuses when vehicle or root vehicle moved > 0.05 a tick or has horizontal motion, a drop > 3 below
+  `getDismountLocationForPassenger`, lava; off TLM's `EntitySit` always); off a vehicle her master drives (`getOwner().
+  getControlledVehicle()`), `STAY_OFF` keeps TLM's `MaidFollowOwnerVehicleTask` from re-boarding her (same HEAD mixin
+  as errands) until he stops driving it or 10 min. Getting on stays TLM's (riding switch `isRideable`, `MaidMountEvent`
+  cancels all mounts but `EntitySit` when off; follow mode boards the master's *controlled* vehicle within 3 blocks)
+  and Create's (`SeatBlock`: friendly mobs landing on it, or led there on a lead and right-click; occupied → ejected
+  for the player; path type RAIL so mobs avoid it; `SeatEntity` has no controlling passenger, so TLM won't follow a
+  master into a seat). Not checked: Sable ships' seats (sub-levels: whether "moving" and the drop check see them right
+  is not confirmed). The stay-off can't be tested on the test server (the fake player isn't her `getOwner()`).
+  294 server + 72 client checks. TLM also has its own `switch_sit`, `switch_follow_state` tools.
+- 0.11.0 (2026-11-21): step 4 phase 2 item 2, the look-around, built as step 8 layer 1. `senses/Sight`: `glance(maid,
+  yaw, pitch)` (entities in an AABB of `sightRange` that are living (not armor stands) or items; `reach` = range ×
+  light factor (`getMaxLocalRawBrightness` at the thing's centre: ≥ 8 full, else L/8, min 0.1; fire/glowing/night
+  vision 1) × weather (rain 0.75, thunder 0.6, if the thing sees sky), capped by size/0.015 rad, × the game's
+  `getVisibilityPercent(maid)`, ≤ 10 under water, ≤ 3 blind/darkness; FOV by the angle to the bb centre: ≤ centre 60°
+  CENTRE, ≤ side 100° and ≤ half reach SIDE; rays VISUAL/Fluid.NONE to eye, centre, feet (items: centre); recognised =
+  CENTRE and ≤ 0.75 reach), `lookAround` (4 glances from her head yaw, `merge` keeps the better look), `describe`
+  (grouped by what/direction/distance: exact under 8 blocks, else to 5, "about"; "N Cow" like item counts),
+  `report` (+ light words at her eyes, raining). Errand step `LOOK_AROUND` (15 ticks per quarter turn: sets yRot/body/
+  head and a LOOK_TARGET, glances at the end of each; transient `sight`; then `e.seen`; arrival report
+  `errand_arrived.look` when a WAIT follows, done report `errand_done.went_look` for a return). Tools: `go_to_place`
+  `look_around` (bool, default false), `look_around` (instant 4-way). Settings `senses.sightRange` 48,
+  `centreAngle` 60, `sideAngle` 100. Tests: script D (Meiling, a NoAi watcher, on two more forced chunks north of the
+  base: (bx>>4)-1 and bx>>4 at (bz>>4)-1). Lessons: invisibility's flag is set at the mob's next tick; sky darkness
+  updates a tick after `setDayTime`; MCA villagers in the test world show up ("a Female Villager"). Not yet: her
+  context, threat line and TLM's `nearby_entities` still see through walls (layer 6 decision); no memory of what she
+  saw beyond the report (layer 4). Parked (the user, 2026-11-21): a tool to take a seat herself (later).
+- 0.12.0 (2026-11-21): step 4 phase 2 item 5, Xaero's Minimap waypoints as household places (the user: "Let's do
+  Xaero's waypoints"). Format checked against Xaero's Minimap 26.6.0 (Vineflower: `WaypointIO`,
+  `MinimapDimensionHelper`, `MinimapWorldManagerIO`, `Waypoint`): `xaero/minimap/<save folder>/dim%<id>/waypoints.txt`
+  (multiworld: `<id>_<name>.txt`, all `*.txt` are read, the first of a name wins); line `waypoint:name:initials:x:y:z:
+  color:disabled:type:set:rotate_on_tp:tp_yaw:visibility_type:destination`; ':' in a name is "§§"; y "~" = none;
+  type 0 normal (1 death, others skipped); folders `dim%0`/`dim%-1`/`dim%1`, else `dim%ns$path` ('/' → '%', trailing
+  dots → ','). The PC's instance (checked 2026-11-21): `New World` has a waypoints file with no waypoints yet;
+  `Strange New World` has `Home?` (a literal '?') at 276 65 1364; `usingMultiworldDetection:false`. `world/MapWaypoints`:
+  single player only (`server.isSingleplayer()` and the owner is `getSingleplayerProfile()`), the save folder name from
+  `getWorldPath(LevelResource.ROOT)`; cache re-stats the files every 2 s and re-reads on a changed mtime; places have
+  `markedBy` "your master's map", day 0; no height → the surface if the chunk is loaded (`getChunkNow`, never blocks
+  off-thread), else sea level, and `grounded` (loads the chunk) when `find` returns it. `Places`: `all` = marked +
+  map (marked wins a key), `marked` = marked only, `find` and `forget` resolve over both (`forget` refuses map ones;
+  before, its household-only match let "map gate" fall through to "gate"). Test seam `MapWaypoints.testRoot`/
+  `testOwner`; checks in `mapWaypointsCheck` (static checks, end). Census: `Stat.kinds` counts per kind for client
+  sounds ("loop 1; plain 2"). Self-test 315, client 74. The give-item test now refills Flandre's bread and apples
+  right before the hand-over (she ate one on the way to the gate once: a flake).
+- 0.11.0 in play (2026-11-21, Skadi, installed): go_to_place to "lookout spot" with a look-around: a Chicken 2 blocks
+  SW, Horses 4 and 7 blocks SE (the user: right, 2 horses and a chicken near), a Horse about 15 W (not mentioned by the
+  user; not confirmed), "an animal or creature about 45 blocks NW below you, moving (too far or dark to make out)". The
+  user saw a Cult of Azazel Preacher in the distance: that's `netherman:believer_villager`, 0.6 × 1.95 like a
+  villager, which she'd call "someone", so the far thing was something else and the Preacher wasn't in her sight
+  (beyond 48 blocks, below the hill, or out of view). Her worded reply summed it up right.
+- Census run 1 (2026-11-21, `logs\maidbrain-census-20261121-194848.txt`, 2 min, Scorched Guns: three guns fired, a
+  grenade): gun shots are client only (scguns sends `S2CMessageGunSound` from `ServerPlayHandler`, not a level sound;
+  the shooter's own unpositioned), but each shot and throw is a `projectile_shoot` game event with the shooter (72);
+  the grenade's explosion is a server sound (`entity.generic.explode`, volume 1.5), with no `explode` game event; bullet
+  impacts (grass break) client only. Mob idles and steps, player steps: server sounds. Ambience client only (campfire
+  crackle, trial spawner, aeronauticswinds wind, music). Level events: bat liftoff 1025, block break 2001. ~2,100
+  server sounds and ~5,100 game events a minute (flap ~4,000: filter). In the roadmap under step 8 layer 0. Hearing
+  options for guns: the game event, or a hook on scguns' sound message (gun, silencer). More themed runs to come.
+  The user (2026-11-21): the server hook on scguns' message is right.
+- Census run 2 (`maidbrain-census-20261121-200800.txt`, 1.8 min, a Create steam engine and an Electro Energetics /
+  Power Grid charging setup): the steam engine's chuffs are client only (`create:steam` and
+  `minecraft:block.candle.extinguish`, 157 each, ~87/min, together = one chuff), the blast furnace crackle, campfire
+  and the maid's own mode voice (`touhou_little_maid:maid.mode.range_attack`) client only; block placing by the player
+  is a server sound too. The electric hum is missing: Electro Energetics plays it as `ElectricHumSoundInstance`, a
+  loop started once (before the census); Power Grid has `RotorSoundInstance`, `HvSparkSoundInstance`,
+  `AlarmBellSoundInstance`. 0.11.1: `SoundCensus.onStart` (set by `ClientSoundCensus.init`) lists what's playing at
+  start (`SoundManager.soundEngine` → `SoundEngine.instanceToChannel`, by reflection: Mojang names at run time) as
+  "playing at start", and client rows get a kind column (loop, follows something). The crank check "with the item frame
+  on it she turns it the other way" failed twice in eight server runs today (the known idle-wandering flake).
+- Census run 3 (`maidbrain-census-20261121-201756.txt`, 0.7 min, three Create Big Cannons shots, solid shot):
+  the shot's sound (`createbigcannons:fire_big_cannon`) and impacts (`createbigcannons:projectile_impact`) are client
+  only (CBC has its own `ClientboundBlastSoundPacket`); the server sees one `projectile_shoot` game event per shot with
+  no cause, at the cannon, and the blocks the shot broke as server sounds (grass, gravel, stone break). Operating it
+  (button, iron trapdoor, placing) is server sounds and block_activate game events. No explosion (no HE shell). Hearing
+  option: a hook on CBC's blast packet (as on scguns'), or the causeless projectile_shoot by a cannon.
+- Census run 4 (`maidbrain-census-20261121-210450.txt`, 0.6 min, 0.11.1, the charging setup again): the hum is Power
+  Grid's `powergrid:transformer`: a loop that follows something (a ticking instance), category ambient, without a
+  position (its own volume by distance), client only, caught as "playing at start". No Electro Energetics hum here.
+  Also loops: Aeronautics Winds' and Ecliptic Seasons' seasonal ambience. The steam engine, campfire, blast furnace and
+  trial spawner were already playing too. Census display flaw (fix in the next build): the kind column is the union of
+  kinds seen, so a sound played 263 times shows "playing at start" when only one of them was; say how many of each.
+- Census run 5 (`maidbrain-census-20261121-211751.txt`, 0.8 min, WariumCE, Spore and Cult of Azazel mobs): all their
+  sounds are server sounds: Spore (`spore:inebriater_inject`, `scientist_ambient`, `saugling_ambient`, `inf_growl`),
+  CoA (`netherman:doctor`, `unit_idle`, `spinning_wheel`), WariumCE (`wariumce:strikerstep` at volume 3, i.e. 48
+  blocks; `commanderwaffing` 3; `glory`, `searching` 2). WariumCE's `located` and `surrender` showed as client only:
+  its voice-line procedure (MCreator, `RandomVoicelinesProcedure`) rolls on both sides, playing a server sound on the
+  server and a local one on the client, so the client's rolls differ from the server's; the server does play them on
+  its own rolls (not caught in 48 s). So mobs are fully audible server side; a few play loud (WariumCE).
+- Census run 6 (`maidbrain-census-20261121-212453.txt`, 1.1 min, placing and breaking blocks): placing is a server
+  sound and a `block_place` game event (player); breaking is client only as a sound (the breaker's client plays it),
+  but the server has level event 2001 with the block (17: diorite, oak log, tulip, a rha cactus) and `block_destroy`
+  game events (16, player); the mining taps (`block.*.hit`) and item pickups (`entity.item.pickup`) are client only
+  (as in vanilla, other players don't hear someone's taps either; the server knows the digging through
+  `destroyBlockProgress` if ever wanted).
+- Census run 7 (`maidbrain-census-20261121-213647.txt`, 1.3 min, rain and thunder): rain (`weather.rain`), thunder and
+  lightning impact client only (the client makes them; Aeronautics Winds' thunder and winds too); the server has the
+  weather and a `lightning_strike` game event per strike with its place (47), plus level event 3002 (electric spark).
+  The census series is complete (runs 1-7); the summary table (kind → what reaches the server → how she hears it) is in
+  the roadmap under step 8 layer 0. Hearing plan from it: server sounds as they are; breaking from level event 2001;
+  guns and cannons by hooks on scguns' `S2CMessageGunSound` and CBC's `ClientboundBlastSoundPacket` (projectile_shoot
+  as fallback); machines, rain and thunder from state and `lightning_strike`; drop digging taps, pickups, voices,
+  music, UI; filter game events to the few kinds that matter (flap ~4,000/min).
+- 0.12.0 in play (2026-11-21, Skadi): she knew the map's waypoints, forgot a household place, refused to forget a
+  waypoint, walked to waypoints (Lookout Point, Beach); a trumpet recall stopped the Beach errand as designed (the user's
+  deliberate test). Quirk, found in her saved TLM history (`MaidHistoryChat` in the entity region file, newest first;
+  assistant entries are stored "chat---tts", so the text shows twice): asked "go to Lookout Point and look around, after
+  that the beach, then come back and report", she called `go_to_place` for Lookout Point and said "then on to the
+  beach"; her worded Lookout Point report then came out as imitation DeepSeek tool-call markup
+  (`<｜｜DSML｜｜ calls>` / `<｜｜DSML｜｜ invoke name="go_to_place">` / `<｜｜DSML｜｜ parameter name="name"
+  string="true">Beach</｜｜DSML｜｜ parameter>` ..., U+FF5C bars, doubled), shown as her words and kept in her history.
+  Cause: the report-wording request offers no tools (`ReportWording.Callback`, `needAddTools = false`), and she tried
+  to take the plan's next step there. DeepSeek V4's real markup is `<｜DSML｜tool_calls>` (V3.2: `function_calls`);
+  leaks into content are known elsewhere too (some providers, even with tools offered). Options put to the user
+  (2026-11-21): a queue hint in the errand tools' descriptions, a markup guard (never shown or kept; the report keeps
+  its fixed text), tools on errand reports (done/arrived only). The user chose the hint and the guard now (0.12.1),
+  and tools on errand reports for the "getting to safety" item, if they don't interfere.
+- 0.12.1 (2026-11-21): the guard (`ToolMarkup`, above) and the queue hint: `go_to_place`'s description says errands
+  line up, she goes straight on, and a plan of several steps is made as all its calls at once ("when an errand's
+  report comes in later, you can only talk about it, not start the next one": change this when reports get tools);
+  `fetch_items`, `put_away`, `look_in` point to it. Going straight on: the RETURN step is skipped when the plan's queue
+  isn't empty (`Errand.goingOn`, transient: the next errand's `what`, for the report keys `errand_done.went_on`,
+  `went_look_on`, `stayed_on`: "...; going straight on from there to the next errand (%s)."). The stand-in answers
+  "MARKUP PLEASE" with the leaked DSML text. TLM's history deque is newest first (`getDeque()`). 320 + 79 checks.
+  Tools on errand reports (C) checked against A and B (2026-11-21): no conflict (with tools her calls are real, her
+  final words still pass `ReportWording.Callback`'s guard; her context's errand line lists "waiting after it"). Added
+  to the roadmap's "getting to safety" item with what to handle then: change `go_to_place`'s "you can only talk"
+  sentence; refuse an errand already lined up (a planned step started twice); the event into her history before the
+  call (TLM's `onFunctionCall` writes the call at once; our `onWords` adds the pair after); more time than the 30 s
+  wording wait for a tool round; a limit on errands started from reports without her master speaking; only done and
+  arrived reports, never when her master stopped her. Scratch scripts on the PC:
+  `claude-tmp\claude\find_dsml.py`, `dump_hist.py` (read a world's entity region files).
+- 0.13.0 (2026-11-22): the Mind tab, roadmap step 9 (the user's idea: a third tab of instruments for her cognition,
+  to observe and to debug; named Mind by the user). Design sketch on a Design canvas
+  (https://claude.ai/artifact/4qPjj8sZ8tQ1gPgmKRXEgt, six frames at the real panel size), approved; layout chosen: one-
+  line status, no console row on Mind (20 lines). Building it found: the trace's first version interleaved concurrent
+  conversations (a report arriving between a message and its tool call) → flows; the stand-in matched "MARKUP PLEASE"
+  in her context's latest report → it now looks only after `</context>`. Lessons: run every edit script in the same
+  command that writes it (twice a written script wasn't run: the trace hooks, then the screen; the compile passed
+  both times because nothing referred to them yet); a client-test `frameShot` in the same tick as a click shows the
+  state after the click. 327 + 89 checks. Next: step 4's getting to safety (with tools on errand reports), the Mind
+  tab ready to watch it.
+- 0.13.0 in play (2026-11-22, Skadi, home area): two places in a row worked as lined-up errands; the beach failed
+  ("stuck 166 blocks short": the river), the queue went on (by design); after the user built a bridge she swam across
+  and made it. The Mind tab showed: for "come here and report" she used then = "return", which for a home-area maid is
+  home (she ended 39 blocks off, at home); for "note what you see" she chose to stay an hour; a report's wording sent
+  314 messages (63,446 characters) of history. Pathfinding: low priority (the user), better after sight sees blocks;
+  Plan's Details shows walk target, path and stuck checks next time.
+- 0.13.1 (2026-11-22): A–C as put to the user: `go_to_place` then = `to_master` (steps: GO_TO, LOOK_AROUND?,
+  GO_TO_MASTER, and for a home-area maid ACCOMPANY 1 h + RETURN; `Errand.toMaster`, `reported` saved; the done report
+  ("went_to_master"/"went_look_to_master") is told on arrival at the master when more steps follow, and not again at
+  the end; with another errand waiting, the GO_TO_MASTER step skips to the end with `goingOn`, and Plan marks the whole
+  come-to-master part skipped); "here" (`WorldTools.HERE`, `isHere`, `findPlace`: the master's block position now,
+  fixed; in go_to_place, the container tools via `target`, place_contents; fetch_items' to = "here" is to the master);
+  context line `maidbrain_master_where` ("Where her master is: … of you, near …"; `maidbrain_master` was taken, by
+  PackContext's master name and pronouns: the test server crashed on startup with a duplicate key, so the self-test
+  caught a crash the game would have had). 335 + 89 checks.
+- 0.14.0 (2026-11-22, the user: "let's go for that"; built while they tested, on the reading sent them first, easy to
+  change): step 4 item 4, getting to safety, with tools on errand reports.
+  - `Safety` (world/): checked every 10 ticks per maid from `Errands.keep` (spread by entity id); skipped at once for
+    a healthy maid (above both thresholds). Danger = threats within `safety.dangerRange` (12): vanilla `Enemy` or a mob
+    targeting her (never players, maids, household pets) plus her attacker of the last 100 ticks within twice that.
+    Badly hurt ≤ 0.35 with any threat; outmatched ≤ 0.6 with ≥ 4. Not while sitting, sleeping, a passenger, leashed,
+    no AI; 30 s cooldown after any retreat (`Safety.ended` from `Errands.end`). Where: nearest safe place (same dim,
+    ≤ 256 sideways, no threat within 10 of it: threats around her, and any `Enemy` at the spot however far from her;
+    the first version checked only her own surroundings, which the self-test caught), else home centre (home mode, no
+    danger there), else her master (follow mode, same level), else away. The retreat is an errand of kind
+    `get_to_safety` (`WorldTools.SAFETY`): PLACE/HOME → GO_TO, [WAIT 1 h when sent by tool], RECOVER; MASTER →
+    GO_TO_MASTER, RECOVER; AWAY → FLEE, RECOVER. New `Errand.Type` RECOVER (until healthy (0.7) and no threat near, or
+    `recoverMinutes` 5; its end set at step start in minutes, not game hours; danger hurting her within 6 blocks in the
+    last second → FLEE + RECOVER inserted, at most 3) and FLEE (`DefaultRandomPos.getPosAway` then `LandRandomPos`,
+    16/7, from the threats' centre; up to 3 hops while threats stay near). Blocked (stuck, master gone or in another
+    dim) → the step becomes FLEE, recovery where she gets to (`Safety.blocked`). `Errand.safetyWhy`, `dropped` saved.
+    Speed 0.8 (`Errands.walkTo` by kind). Each retreat tick: ATTACK_TARGET erased, item use stopped. `keep` sets the
+    errand activity over PANIC for a retreat; the mixin keeps TLM's panic off. What she was doing: `Errands.dropAll`
+    (ends without reports, trace "dropped to get to safety", summaries kept for the reports). Start line: report kind
+    `safety` (fixed text, journal "happened" 4); done: errand_done via `Safety.doneText`. Places keep safe keys per
+    owner (`safe` list in the saved data; forgetting a marked place clears its key). Tools `place_safe` (name, safe)
+    and `get_to_safety` (place?).
+  - Combat: TLM's combat tasks (melee `touhou_little_maid:attack`, bow, crossbow, ...) and scg2_maid_compat 1.2.5's
+    (`gun_attack`, `grenade_attack`, `medic_heal`; nested in `scguns-1.1.5-coldfix.jar`) add their behaviours to the
+    WORK activity only; the compat adds nothing to CORE. TLM's `MaidPanicTask` (CORE) runs only when the task's
+    `enablePanic` (combat tasks: false; gun_attack: false while she has a target). TLM's `MaidHealSelfTask` is in CORE,
+    and `EntityMaid.randomRestoreHealth` too, so she heals during an errand.
+  - Reports she can act on: `ReportWording.offersTools(maid, kind)`: errand_done/errand_arrived, `wording.errandTools`,
+    `wording.remember` on, under `wording.errandToolsLimit` (3). `Request.tools`; the prompt adds when to use them. Its
+    `Callback` with tools lets `onFunctionCall` through to TLM's (which writes the call into her history at once and
+    runs the tools on the server thread), writing the event line into her history first (`eventWritten`), and
+    extends the report's wait (`ReportTriggers.extendWait`, +60 s per round); `onWords(..., eventWritten)` then adds
+    only her words. TLM's tool round shows a "thinking: calling ..." bubble (it refreshes `waitingChatBubbleId`); the
+    callback removes it at the end. Self-started errands: `Errands.submit` counts calls made inside a report's flow
+    (`MindTrace.CURRENT` is the report callback; `ReportWording.isReportFlow` seam), refuses beyond the limit, never
+    for `get_to_safety`; reset in `MaidAIChatManagerMindMixin` (her master's message). Nothing twice:
+    `Errands.alreadyLinedUp` by `signature` (kind, what, each step's type/label/pos/item/count for WAIT and
+    ACCOMPANY/items), for every source; two older self-test steps queued the same errand on purpose and were changed.
+  - Tests: script E in `ErrandSelfTest` (Momiji, after D), 381 server checks; client steps 2780–3080 (Marisa, the stub's
+    STEP PLEASE), 93 client checks. Waiting for the user's in-game test (watch it in the Mind tab).
+- 0.14.1 (2026-11-22, the user: she should fall back while sitting, sleeping or riding too: a maid with Fear of Death
+  obviously, any other out of healthy self-preservation next to her loyalty (dead, she's of no use, and she knows it);
+  maybe tuned by her personality later). Built the same day, before their test of 0.14.0.
+  - `Safety.check` skips only a lead (TLM's `canBrainMoving` is false then, and the lead would snap), no AI, and riding
+    with her master (`ridesWithMaster`: her root vehicle is her master's, through `Errands.masterOf`; he's her way out).
+    `Safety.start` gets her up first: off what she rides through `Riding.getOff` (moving, a drop over 3, lava: she stays
+    on and the tool says why; the half-second check tries again), awake (`Errands.getUp` at submit), and out of the
+    sitting pose (`setInSittingPose(false)`). `Errand.up` ("sat", "asleep", "seat", "off:" + name) and `sitBack` (a
+    SIT step: where she sat, facing in `count` degrees) saved; the start line and the tool's answer say what she got up
+    from (`maidbrain.report.safety.up.*`; the start key has a fourth %s, done/done_hurt a fifth).
+  - The way back: `Safety.ended(maid, e, outcome, more)` (from `Errands.end`) submits an errand of kind `sit_back`
+    (`WorldTools.SIT_BACK`, not a tool) with that SIT step when the retreat was DONE or FAILED, nothing else waits, and
+    she's alive; not when CANCELLED (her master stopped it, sat her himself, her AI cancelled it). The done report adds
+    "Going back to where she sat" (`Errand.sittingBack`, transient). New `Errand.Type` SIT (`Safety.sit`): every 10
+    ticks `nearAny(spot)`: danger there → she waits where she is (every 20 ticks then); else `walkTo` the spot (arrive
+    1.0); arrived → `sitDown` (the last bit straight onto the block centre when it's free, yaw restored, sitting pose);
+    another dimension, stuck, or longer than `errands.travelMinutes` → she sits where she is, `errand_done`
+    "Couldn't get back to where she was sitting (why)". Back on her spot: no report (`Errands.end` turns it into a
+    trace "sat down again where she sat"). It's an ordinary errand, so the usual rules hold on the way (TLM's panic,
+    a new retreat); a new retreat carries it over (`Safety.sitBackWaiting`) and `dropAll` leaves it out of "dropped".
+    Not counted as self-started (`Errands.submit`). `Errands.plan` is package-private now (was private).
+  - `Safety.where`: her master only within `safety.maxDistance` sideways too (a sitting maid in follow mode can be far
+    from him; walking hundreds of blocks hurt isn't safety). Config comment updated.
+  - Tests: script E, new steps after "recovered where she ran to" (sitting, the way back with a Husk at the spot, the
+    carry-over, another dimension, asleep, TLM's seat, a boat alone / moving / with her master); "not while she sits"
+    became "not on a lead"; the far-master check moves the fake player 60 blocks off. NeoForge's FakePlayer refuses
+    `startRiding` (returns false), so riding with the master uses a stand-in Villager through `Errands.masterOf`. A fixed
+    wait in a script step needs a counter condition (`() -> false` times out, which fails and ends the script).
+    396 server checks, 93 client checks.
+  - Hand Crank: the user, after taking Maid Use Hand Crank out, saw no crank task in her list and took that as expected;
+    Maid Brain's own `maidbrain:hand_crank` (since 0.7.0) is registered in their game (the log: "hand crank work on"),
+    so it should be in TLM's task list (12 per page; added after TLM's own and earlier add-ons' tasks, so likely on a
+    later page). Told them; not confirmed in game yet. They have another manual task in mind (a special case, to
+    discuss); `CrankTask` + `MaidBrainTlmExtension.addMaidTask` is the existing pattern.
+  - In game (2026-11-22, 0.14.1 installed): the user: "everything seems to work". Seen in the log: outmatched by six
+    Illagers (3 Vindicator, 1 Evoker, 2 Pillager) at 23/40 she fell back to her master, then ran from the danger (hop
+    after hop, twice); `get_to_safety` sent her to the bunker 176 blocks off (walk, stay an hour, recover; the Mind tab
+    showed it). That walk took about 3¾ game hours (08:43 to 12:28, about 3 real minutes); whether that's slow wasn't checked.
+    The user has related issues that aren't her smarts but Minecraft specifics (navigation and interaction) to discuss
+    later: not started, ask them.
+- Step 10, routines (2026-11-22, the user's idea: player-built custom tasks on a grid, the UI inspired by Psi's spell
+  programmer, functionality our own). Decided with the user: option A (the grid editor), built in three phases; a text
+  format from the start (her AI drafts routines; "any smart model, DeepSeek Flash included"); her grid grows with her
+  favorability (the user liked it: it ties Maid Brain to TLM). The design sketch is roadmap section "Step 10: routines"
+  (rev 84; two drawings: the example routine, the editor layout): flow wires and value wires, four sides per piece
+  (action: in, next, ≤ 2 parameters; If: in, body, next, condition; Repeat: in, body, next, count; Else its own piece
+  after an If), bodies return to their block, at most one flow wire into a piece (structured, no jumps); actions run
+  as errand steps; first palette from what she can already do (errand steps, Work as a task for N minutes, sensors
+  from her sight and container memory); grid 5×5/6×6/7×7/9×9 by favorability level 0–3; caps 64 rounds per loop,
+  256 actions per run, 200 value pieces per tick; text format indentation-based (`repeat 3:`, `if in_bag("Wheat") >=
+  32:`), text ↔ grid by automatic layout and printing; one TLM task "Routine" (TLM's task list is fixed at startup)
+  plus a picker in the console, or once as an errand; tools `routine_list/read/draft/run` and a skill. Phase 1: no
+  editor (model, interpreter, text, layout, storage, tools, self-test); phase 2: the editor screen; phase 3: more
+  pieces, an "Ask her" piece. Not started.
+  - The user's answers (2026-11-22): her drafts run without the master's OK; that ties into a new major step not yet
+    thought out, **her own initiative** (with no errands from the master she picks her task from the situation:
+    Gunner when attacked, healthy, with weapon and ammo; looking for food at named places when out of it too long;
+    getting to safety keeps priority), noted under the roadmap's Later and parked. Grid sizes and the order were left
+    to Claude's recommendation: grid 5/6/7/9 by favorability level 0–3 (follows TLM's curve: health 20/30/40/80,
+    levels at 64/192/384 points; 9×9 is Psi's full grid); order recommended: navigation and interaction support first,
+    then routines phase 1 (every routine action is an errand step on the same pathfinding) — the user to confirm.
+    Editor icons: pixel art like Psi, with tooltips and a legend (the user). Work as: proposed a virtual work area
+    (mixins on TLM's area checks, radius TLM's MaidWorkRange 12, nothing saved changes); switching her TLM task
+    rebuilds her brain, so the routine runner lives in her core activity, and WORK must run during the step.
+  - TLM's home areas (checked against TLM 1.5.3's source, written up in the roadmap's TLM capability notes, "Home
+    areas"): `SchedulePos` work/idle/sleep centres (all where she stands when home mode goes on, unless the Kappa
+    Compass wrote them; `configured`), circle chosen by `getScheduleDetail()` (day shift work 0–12000 ticks of day
+    time, idle to 16000, rest to 24000; night shift rest 0–8000, idle to 12000, work to 24000; ALL work), radii
+    `MaidWorkRange` 12 / `MaidIdleRange` 6 / `MaidSleepRange` 6, 3D distance (`BlockPos.distSqr`), `SchedulePos.tick`
+    every 40 ticks: walk back at 0.7, teleport beyond radius + 4; `MaidNodeEvaluator` blocks path nodes outside while
+    inside; tasks search around the restrict centre (home) or herself (following, radius `MaidNonHomeRange` 8);
+    `MaidFollowOwnerTask` walks beyond 6, teleports beyond 10, same level only.
+- Navigation (the user, 2026-11-22): the slow walk to the bunker (176 blocks, ~3 real minutes) was a river: she fell
+  in, kept climbing out on the wrong side and heading back, and the user built temporary bridges for her; once
+  across she went straight to the bunker. Atmospherics' rivers are flowing water, so swimming may need a boost on our
+  side. The user: it's Minecraft's route following, not her thinking or plan execution. More interaction issues to be
+  described. TLM's own navigation code to start from: `entity/ai/navigation/` (`MaidPathNavigation`,
+  `MaidNodeEvaluator`, `MaidUnderWaterPathNavigation`, `MaidUnderWaterNodeEvaluator`), `entity/passive/`
+  (`MaidNavigationManager`, `MaidSwimManager`, `MaidPathFindingBFS`). Not started.
+- The user (2026-11-22) accepted all the step-10 recommendations (grid sizes, the order, Work as's virtual work
+  area). So next is roadmap **step 11, navigation and interaction** (doors, then rivers and long routes), before
+  routines. Roadmap section "Step 11" (rev 88) has the door table.
+- Doors (checked 2026-11-22; the user: maids have trouble with modded doors; keycard doors should open with the
+  right item). TLM 1.5.3: `MaidPathNavigation` sets canOpenDoors/canPassDoors; `MaidNodeEvaluator` uses vanilla's
+  path type (NeoForge `getBlockPathType` hook, then `DoorBlock` → `DOOR_WOOD_CLOSED` if `type().canOpenByHand()`,
+  else `DOOR_IRON_CLOSED`; fence gates → wood; non-door blocks with collision taller than 0.5 → BLOCKED), and
+  `DOOR_WOOD_CLOSED` becomes `DOOR_IRON_CLOSED` when the maid's "open door" setting is off. `MaidInteractWithDoor`
+  (core, priority 2) opens only `state.is(#minecraft:wooden_doors) && instanceof DoorBlock` (vanilla villagers use
+  `#minecraft:mob_interactable_doors`, which adds the copper doors) — so a hand-openable door outside the tag is
+  planned through and never opened (vanilla copper doors included: upstream report material). Closing: her
+  DOORS_TO_CLOSE set; TLM drops non-wooden entries without closing them.
+  Pack scan (`tools/claude-analysis/doorscan.py`, `doorextract.py`; 205 door blockstates, 145 in wooden_doors):
+  hand-openable DoorBlocks not tagged: vanilla copper (8), Create Deco andesite/brass/industrial_iron/zinc (+copper?)
+  (`OPEN_METAL_DOOR`, canOpenByHand true; its locked_* doors use GOLD: redstone only), The Beyond portelain and
+  brittle_metal, FramedBlocks framed_door, Infernal Expansion luminous_door. Redstone-only by design: iron, Spore's
+  reinforced (LAB_TYPE false), Industrial Hellscape (STONE), WariumCE steel (STONE), Abyssal Decor's STONE ones (in
+  mob_interactable_doors anyway). Custom blocks with an `open` property, opened by `useWithoutItem`: Hearth & Timber
+  `SlidingBarnDoorBlock`/`SlidingHayloftDoorBlock`/`SlidingStableDoorBlock` (BaseEntityBlock). Keycard:
+  `com.mouba.create_lac.block.KeycardDoorBlock` (BaseEntityBlock; OPEN/HINGE/HALF/FACING/CONFIRM): `useItemOn` with
+  `ModItems.CARD` (not blank) on the front or back face → `KeycardDoorBlockEntity.tryAccess(code, color, front)`:
+  code == storedCode → swipe packet, beep, opens after 10 ticks, closes after 100; else DENY sound; sneak-use
+  configures (never do that). Powered doors: `com.createstats.block.PoweredDoorBlock` (18 kinds, BE
+  `PoweredDoorBE`): `useWithoutItem` by a player passing `mayOperate(player)` (roster by UUID and clearance level,
+  lockdown, sealed/owner), `isPathfindable` = open; proximity opening scans `level.players()` only. Structure doors
+  (Alex's Mobs End pirate door, Cult of Azazel grand/maze doors) left alone.
+  Plan (proposed, roadmap): Maid Brain's own door behaviour beside TLM's (no mixin into TLM's door behaviour), one
+  mixin on `MaidNodeEvaluator` so doors she can open are passable for her (keycard only with a matching card,
+  powered doors only with her master's clearance), adapters: DoorBlock by hand (setOpen), right-click doors
+  (a fake player at her spot acting as her master), keycard (`tryAccess` with her card's code: the user left keycard
+  vs auto-open to Claude; recommended the swipe), powered doors (her master's clearance, to confirm); closing what
+  she opened; TLM's per-maid "open doors" setting respected; tags `maidbrain:maid_doors` / exclusions; never via
+  vanilla tags (wooden_doors would let zombies break metal doors).
+- 0.15.0 (2026-11-22, the user: "all that seems right"; "she should interact with anything that needs clearance with
+  mine"; draft the TLM report too). Built as planned above:
+  - `Doors.kind(state)`: FenceGate/TrapDoor/`#maidbrain:not_maid_doors` → NONE; `DoorBlock` → HAND if
+    `type().canOpenByHand()` and not `#minecraft:wooden_doors` (those stay TLM's), else NONE; then KEYCARD
+    (`KeycardDoorBlock`), POWERED (`PoweredDoorBlock`); then, with a boolean `open` property, USE if in
+    `#maidbrain:maid_doors` or (config `doors.guessCustom`) the id ends in `_door` (not trapdoor). A barrel (open
+    state, not a door id) is NONE.
+  - Pathfinder: `MaidNodeEvaluatorDoorMixin` (RETURN of TLM's private `getMaidBlockPathTypeRaw`, require 0, checked by
+    `DoorSupport`) asks `Doors.pathType`: HAND/NONE keep TLM's (vanilla already says DOOR_WOOD_CLOSED for
+    hand-openable DoorBlocks); open USE/KEYCARD/POWERED → DOOR_OPEN if the collision left is thin (≤ 0.25 wide) or
+    empty, else TLM's; closed → DOOR_WOOD_CLOSED when TLM's per-maid open-door setting is on, the door hasn't refused
+    her lately, and: USE always, KEYCARD with a matching card in `getAvailableInv(false)` (code == the door's stored
+    code, door configured), POWERED if `mayOperate(master stand-in) && (hasPower() || mayReleaseByHand(stand-in))`.
+  - `DoorKeeper` (core, priority 2, every other tick; `IExtraMaidBrain` of its own in `MaidBrainTlmExtension`):
+    previous and next path node; HAND → `DoorBlock.setOpen(maid, …)`; USE/POWERED → `rightClick`: the stand-in's
+    `state.useWithoutItem` on the face towards her, then open? kept to close : refused; KEYCARD → `tryAccess(code,
+    color, fromFront)` (front from `frontWorldDirection(FACING)`), arm swing; null while `isBusy()`; refused on a
+    denied card; never kept (it closes itself). Refused: a wall to her for 200 ticks (`REFUSED`), her PATH dropped,
+    a log line "can't open the … (why)". Closing (`closeBehind`): not while it's her previous/next node or she's
+    within 1.5 blocks, not if another maid within 2 has it as previous/next node, forgotten beyond 8; HAND →
+    setOpen(false), USE/POWERED → right-click again if still open.
+  - The stand-in (`Doors.actor`): `FakePlayerFactory.get(level, GameProfile(master's UUID, name))` (name from the online
+    player or the profile cache), moved to her spot, empty hands, not sneaking; config `doors.masterClearance` off →
+    a nameless "[Maid Brain]" profile. Not in the world (no proximity opening, no UUID clash).
+  - Config section `doors`: `enabled`, `guessCustom`, `masterClearance` (all on). The `safety` section's comment now
+    says what 0.14.1 changed (it still said "not while she sits, sleeps or rides").
+  - Tests: `DoorSelfTest` (script F after E; chunk ((bx>>4)+1, (bz>>4)-1) forced; Nitori in a 5×5 stone-brick room,
+    doorway in the east wall; place "door test out" 6 blocks beyond): kinds; the hook; copper door with Maid Brain's
+    doors off (TLM alone: 15 s at the door, never opened: the upstream report's test); copper (opened, closed behind);
+    powered door, no roster, no power (opened by the stand-in's hand, closed behind); keycard (configured to 1234 via
+    `configure(…, SelfTest.p)`; no card / wrong card 99 → wall, right card → DOOR_WOOD_CLOSED, TLM's open-door off →
+    wall; she swipes, it opens, not hers to close, closes itself). Placing a door over another: both halves without
+    shape updates (`UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE`), else the halves break each other (the first powered-door
+    run found the doorway empty). 418 server checks, 93 client checks.
+  - Not covered by tests: a powered door with a roster (needs a security panel), a refused right-click door at run
+    time, Hearth & Timber's doors (Let's Do needs architectury and its foundation library in the test server), two
+    maids at one door.
+  - Upstream: `reports/tlm-maid-door-tag.md` (TLM's `MaidInteractWithDoor` checks `#minecraft:wooden_doors`; suggest
+    `MOB_INTERACTABLE_DOORS` or `canOpenByHand`). Not filed yet.
+  - Next in step 11: rivers and long routes, swimming in flowing water (see the navigation note above).
+- Step 11 part 2, rivers and long routes (2026-11-22; built in 0.16.0, see below; roadmap rev 94, "Rivers and long
+  routes", has the table and the options). The user suggested Maid Brain's own pathfinder; Claude laid out A (patch
+  TLM's), B (own pathfinder for her own walks, in phases: water movement, planner, long routes, later) and C (existing
+  engines: none usable as a library on NeoForge 1.21.1), recommending B. **The user chose B (2026-11-22)**, built core first: the whole design now, the core built completely
+  and tested in stages on the dev server, then it takes over from TLM's pathfinder entirely, with a config switch per
+  scope (her own walks, following her master, TLM's tasks). The feature tiers (essential now / important later /
+  optional later; the user: most optional ones worth a look later) are in the roadmap, step 11 "Her own pathfinder"
+  (rev 97). Left out, as Claude suggested: teleporting her when stuck.
+  - **The design** (2026-11-22, for the user's review): the roadmap's second tab, "Pathfinder design"
+    (https://claude.ai/artifact/GKPLxU8QpKyTpMw8rv1BwX#0cfc82f7-3a32; file 0cfc82f7-3a32, body d4f7b320-f941,
+    diagram widget d31ea1fd-5935). Key points: `MaidBrainNavigation extends MaidPathNavigation`, installed with
+    `EntityMaid.setNavigation` and put back after `MaidNavigationManager.resetNavigation`; the manager's ground/water
+    switching off while it's installed; the game's PathNavigation calls kept, paths are vanilla `Path`s (own Node
+    subclass with the move and water heading); `getNodeEvaluator` stays TLM's (`MaidPathFindingBFS` is used by
+    `MaidMoveToBlockTask`, `MaidPickupEntitiesTask`, `MaidBreathAirTask`); scope by request (errand/safety/sit-back
+    running, walk target = owner tracker, else tasks); fallback and Sable sub-levels to TLM's navigation (kept);
+    terrain: live world (instant) or main-thread copies of `LevelChunkSection.getStates()` via
+    `PalettedContainer.copy()` (MineColonies reads live `LevelChunk`s off-thread instead: the fallback if copying is
+    too slow); block judgement through `WalkNodeEvaluator.getPathTypeFromState` (protected static: call from a
+    subclass) + TLM's `MaidNodeEvaluator` rules + `Doors.pathType`, never `ServerLevel.getPathTypeCache()` off-thread
+    (two arrays written separately); A* in ticks, Euclidean heuristic at her fastest speed, weight up to 1.3 on long
+    searches, budgets 40,000 / 2,000 steps (to tune), Baritone-style partial paths, one worker thread (MineColonies),
+    an instant first leg spliced with the full path; headroom 1.5 (her height; vanilla rounds to 2); breath limit by
+    a per-node underwater counter; water cost by the ferry formula, current via `FluidState.getFlow` (Atmospherics
+    fills it) and `RiverCurrents.current` by reflection for the speed; own water movement replacing TLM's swim
+    `travel` while driving her (climb-out lift, SWIM_SPEED); progress watch from expected step times (2x + 1 s late
+    -> replan, 3 replans -> fail); instant searches for `canPathReach` with a 1 s cache; config section
+    `pathfinder`; `/maidbrain path <maid> show|hide|stats`; tests with pass criteria; build order (terrain, search,
+    calibration, movement, takeover, display, tests, release).
+  - Facts behind it: maid 0.6 x 1.5 (swimming 0.6 x 0.6); MOVEMENT_SPEED default 0.7 (TLM sets none), errand speed
+    0.6 -> about 5.6 b/s by the game's ground formula (accel = 1.327 * speed^2 at friction 0.546; to measure);
+    STEP_HEIGHT 0.6, JUMP_STRENGTH 0.42, SAFE_FALL_DISTANCE 3; MoveToTargetSink recomputes when the target moved
+    more than 2 blocks (distSqr > 4); Lithium 0.15.4's inactive_navigations hooks PathNavigation.moveTo/stop/
+    recomputePath; Sable 2.0.6 nests sable_rapier and Veil 4.3.2 (whether it runs on the dev server: to try).
+- **0.16.0** (2026-11-22): her own pathfinder, built to the design (roadmap tab "Pathfinder design"), released.
+  Roadmap rev 100 (step 11 row, a status line under "Her own pathfinder"), design tab rev 8 (section "As built
+  (0.16.0)", the open questions answered or marked open).
+  533 server checks (with Sable, Atmospherics and Lithium in `run-selftest/mods`) and 93 client checks.
+  - Code map, package `local.maidbrain.path`: `Terrain` (BlockGetter; `known`, `levelDoor`, `riverData`), `LiveTerrain`
+    (main thread; never loads a chunk), `SnapshotTerrain` (main-thread copies of `LevelChunkSection.getStates()`; doors
+    that need the world (keycard, powered) decided while copying; Atmospherics' `RiverFlowData` kept by reference),
+    `Judge` (cells packed in longs, per-section arrays for cells, floors, shapes and "danger beside"; `floor`, `water`,
+    `under` (water or a ceiling above), `ladder`, `crossClear`), `Shape` (collision bounds in the centre column and four
+    face strips, per block state; scaffolding counts as none, its top holds her), `GameTypes` (calls the protected static
+    `getPathTypeFromState`), `Traits` (her settings, home area for TLM's tasks only, refused doors), `Currents`
+    (Atmospherics by reflection; flowing water 1.4 b/s; `override` for tests), `Ships` (Sable by reflection, by method
+    name), `Speeds` (calibrated), `Planner` (A* in ticks; land/water/climb modes; 2:1 swims), `BrainPath` (a vanilla
+    `Path` with moves, feet heights, expected ticks), `MaidBrainNavigation` (extends TLM's `MaidPathNavigation`; follower,
+    own swimming, takeover: `createPath(Set,int,boolean,int,float)` override, instant cache 20 ticks, one worker thread,
+    `collect`, `replan` (3 then give up), `stillGood`, `recomputePath` keeps her plan), `PathTrace` (counters, Mind trace
+    kind "path"), `PathShow` (`/maidbrain path show|hide|stats`, dust particles), `JudgeProbe` (tests). Mixins
+    `path.EntityMaidSwimMixin` (travel, isPushedByFluid), `path.MaidMoveControlSwimMixin`, `path.MaidNavigationManagerMixin`
+    (installs on `<init>` and `resetNavigation`, cancels its tick). Config section `pathfinder`.
+  - Calibrated on the dev server: walking 0.379 b/t at modifier 0.6 and 0.610 at 0.8 (TLM's movement; the game's formula
+    says 0.282/0.501), so `0.379 * (speed / 0.42)^1.655`; jump on and off a block about 10 ticks extra; ladder 3.8 up and
+    6.6 down per block; swimming 1.81 b/s (thrust `a = s * (1 - 0.8)`: she moves by `v + a` before the drag, so the first
+    version, `a = s * 0.2 / 0.8`, swam 25 % fast); current factor 1.05 (Atmospherics' push against her drag); copying
+    about 1 µs a busy section; a search step about 2.5 µs warm (per-section arrays; 6-12 µs with hash maps).
+  - Lessons: the flat test world generated villages at random seeds (a village on the test stations failed three
+    checks): `generate-structures=false`, `level-seed=maidbrain`. Atmospherics' `getFlow` override finds chunks through the
+    level (or the client's lookup), useless off-thread: read `RiverFlowData` directly. `PathNavigation.recomputePath`
+    assigns TLM's new path without `moveTo` on any block change near the path (a door opening): overridden. Walking is
+    three times as fast as swimming, so the planner walks along banks and upstream first, rightly; tests must assert
+    outcomes (landing spot, never against the current), not routes. A current carries her past steps: in water she moves
+    on to the nearest of the next few, aims for the first course she can hold, else swims across the current toward the
+    way out; the lift over a bank only when heading out or up (it popped her out at a tunnel mouth). The 8 neighbours'
+    courses can't be held in a 2.5 b/s current: 2:1 swim moves fixed it (2.5 b/s crossing 170 ticks against 169 planned).
+    Static test positions must be read when a step starts, not when the script is built.
+  - Test scripts after G: `PathSelfTest` (P, 26 stations, copy equality, copy cost), `PlanSelfTest` (Q, lanes in closed
+    corridors, river with a 2-high bank stretch and a ford, bridges, pillar field, calibration), `MoveSelfTest` (M, Seiga
+    with a locked navigation, the stand-in push, Atmospherics' own river data written by reflection), `TakeoverSelfTest`
+    (T). Forced chunks: x bx-72..bx-28 / bx+96..bx+280, z bz-176..bz-8 (plus the river script's).
+  - The original river reproduction (script G) under it: still 8.6 s (TLM 14), 1.0 b/s 9.1 s (TLM gave up), 2.5 b/s
+    16.2 s carried 10.8 (TLM swept 55, never crossed), 90 blocks 14.8 s (TLM 41-52).
+  - Not covered by tests: following a real player, walking on a ship, add-on tasks (Gunner, Maidsoul Kitchen, Steward),
+    several maids at once. Next in the roadmap: step 10, routines (and step 11's later tiers when wanted).
+- **0.16.0 in play** (2026-11-22, the user's report with screenshots): an errand to the bunker from about 103 blocks north
+  of it ((20, -118) gives exactly that) crossed the river on the user's log crossing ((24..25, 63, -90..-88), with podzol
+  over water at (25, 63, -90/-91)), went through the keycard door and looked in the containers. Observed: (1) at the
+  crossing she ran in tight circles back and forth for a while without falling in, then went on; (2) once, briefly, the
+  same on a 1-high patch with 1-deep dips; (3) the dust particles of `path show` were too faint to see in grass.
+  `path stats` after 11 minutes: 83 instant searches (3.41 ms), 35 on the worker (7.0 ms), 35 partial, 0 to TLM, 0
+  replans, 0 given up. Her TLM task is `scg2_maid_compat:gun_attack` (Scorched Guns 2), pickup on, follow mode;
+  movement_speed 0.7; baubles include TLM's nimble fabric.
+- **0.16.1** (2026-11-22): after that walk. Roadmap rev 102 (step 11 row and status line), design tab rev 9 (section "In
+  play, and 0.16.1").
+  - Reproduction: the stretch of the user's world copied into the self-test (`RouteSelfTest`, script R; data
+    `src/selftest/resources/maidbrainselftest/route-new-world.txt.gz` from `tools/world_export/`; Atmospherics' river data
+    chunk for chunk, so the paste is chunk-aligned: rx = bx + 296, rz = bz - 168). Five starts north of the river and one
+    with a NoAI cow on the crossing (she gets past it). Observation 2 reproduced: on a slope of drops near (21, -109) she
+    flew past a 2-block drop with sideways drift from the diagonal before it, landed on the corner of the higher column
+    beside (bbox 0.01 over it), was a block too high for the step (the reach test wants |dy| < 1) and turned back: 19-20
+    ticks within 1.5 blocks. Observation 1 not reproduced: none of six walks circles at the crossing (the plan walks
+    straight along x = 25.5). Ruled out on the way: Atmospherics' river push (only in water: `isInWater` and water at the
+    feet), TLM's pickup (needs WALK_TARGET absent and the item out of water), following (blocked on errands), an animal on
+    the crossing. Not testable here: her gun task and the mobs around (birds, rats, bison, fairies underground), the
+    player nearby, Ships. The circling watch is there to tell next time. The user couldn't reproduce it in play either
+    afterwards (2026-11-22) and will report it, or other observations, as they come up.
+- **Step 10, routines: build design** (2026-11-22, evening). Decisions (the user): no need to write routines before the
+  editor exists, so phases 1 and 2 are built before the first test in game (phase 3 after); writing routines as text
+  happens in the editor's text view (option B, not a separate tab first); a routine run as her task that fails stops the
+  task (back to Idle) and reports; a routine's steps are quiet (only the Report piece, failures and the end of a run
+  once report; every step in the Mind trace); 10 s between runs as her task. Claude wrote the build design as the
+  roadmap's third tab "Routines build" (file 6403a42e-1459, body e087b875-cb9a, linked from the main tab's step 10;
+  roadmap rev 104): the grammar (statements, items `16 "Bread"` / `all "Wheat"` / `all` / `taken`, sensors as calls,
+  operators), the runner in her core activity (actions as errand steps, a new WORK step; failure semantics; limits
+  64 rounds / 256 actions / 200 values a tick), Work as (TLM task switched and back; mixins on the maid's five home-area
+  methods during the step; work activity forced), saving (`maidbrain_routines.dat` per household; her changes to your
+  routines under a new name), the four AI tools and the `routines` skill, the editor (Psi-style adjacency, automatic
+  layout, Grid | Text, live view, icons), console/Mind/reports, tests. Open points for the user: minutes real or game
+  time; icons sheet first; her changes to the master's routines; unknown names errors or warnings; interrupted timed
+  steps resume with time left. Facts checked for it: `EntityMaid.setTask` calls `refreshBrain` (brain
+  `copyWithoutBehaviors` + `MaidBrain.registerBrainGoals`, where `MaidBrainMixin` re-adds the errand activity; memories
+  kept); TLM's tasks find work via `hasRestriction` / `getRestrictCenter` / `getRestrictRadius` / `isWithinRestriction`
+  / `getBrainSearchPos` and `isHomeModeEnable` (`MaidMoveToBlockTask.checkOwnerPos`: follow mode works only near the
+  owner); `MaidConfig.MAID_WORK_RANGE` 12; favorability `getFavorabilityManager().getLevel()`; skills are
+  `data/touhou_little_maid/skills/<folder>/skill.md`.
+  Decided the same evening (the user): time in Minecraft time throughout (game hours and fractions; no real minutes);
+  a sheet of icon sketches before the editor; she may change the master's routines and reports when she does (Claude
+  added: the previous version kept, to put back); a sanity-check layer (errors for what can't run, such as unknown
+  names; warnings that still save); interruptions as Claude proposed (pick up at the piece; timed pieces with the time
+  left, counted ones with what's left, moving ones again; decisions stay made; after a retreat only once the danger
+  has cleared there; overnight on in the next shift); and **JSON as the only program format** (the user's idea): a tree
+  of `{"do": ...}` steps with JsonLogic-style values (`{">=": [{"in_bag": "Wheat"}, 32]}`), layout in the same
+  document (`"at"`, `"sides"`, top-level `"connectors"`), errors as tree paths that map to grid cells. Gadgets &
+  Gizmos' node-graph JSON (nodes, ports, connections) was looked at and judged a poor fit for an AI to write. The tab
+  was rewritten to match (rev 29).
+  Icons (`tools/icons/`, see its README): the first sketch (`icons.py`, coloured pieces) was sent; the user then asked for a
+  second sheet in Psi's manner (exact pixels, centred, stylised; black and white, or a palette after Ron Cobb's Semiotic
+  Standard). `icons_px.py` / `sheet_px.py` draw it three ways (A white with a shadow, B Semiotic Standard tiles, C glyphs
+  in category colours), sent 2026-11-22. **The user chose A** as the neutral reference (all three liked; Cobb's palette
+  is a reference, not a rule); roadmap tab rev 31 records it. Next: the Aseprite MCP (diivi/aseprite-mcp, with
+  N7z/aseprite-live as its viewer/proxy) is being set up on the PC as an evaluation (does it work through the bridge,
+  is it worth it for pixel art here and in other chats); nothing depends on it, the script's glyphs stay the source.
+  Result (same evening): it works through the bridge. `tools/icons/routine-icons-A.aseprite` (layers grid / shadow /
+  glyph, 51 named slices) was drawn with it in 14 calls (draw_rows per category band, Lua for the grid, slices and
+  shadow) and matches the script's style A pixel for pixel (2,848 opaque pixels, 0 differences). Found a Windows
+  encoding bug (see the top-level CLAUDE.md and `../tools/aseprite-mcp/` (launcher, report)).
+  **Built: 0.17.0 (2026-11-23)**, phases 1 and 2 as the tab says (code map: "Routines"); waiting for the user's test
+  in game, then phase 3 (roadmap rev 106: step 10's row In progress; tab rev 32: its section 10). Decisions made while
+  building (in the tab's section 10, for the user's review): the automatic
+  layout turns a row that runs out of room down round a corner and back (within her grid; without it eight steps in a
+  row never fitted 9 × 9; 7 go_to now fit 5 × 5, 12 fit 7 × 7, not 5 × 5); a block end's next side is dropped where it
+  faces a piece (the grid reader would read a wire into it); place names in routines must match exactly (`Places.key`
+  equal; errands keep their loose match, "shedd" → "shed"); Work as walks are TLM's (`WorkAs.working` → the
+  pathfinder's TASKS scope: as OWN walks she stopped a block short of the farmland, 0 of 9 crops in three runs while a
+  control maid with Farm as her task got 9 of 9; then 9 of 9 in four runs); the console's entry is a link "▶ Routines" left of the
+  Chat | Journal | Mind tabs (a "Routines" button pushed AI out of the panel; a ▶ button still did with "Stand"), the
+  routine picker is the editor's list plus "Her routine"; JSON → Grid lays a changed program out again whole (the tab: "keeps the cells of the rest"); her context
+  has a "Her routine" line (the world category's fourth). Test notes: script U on its own ground (x0 = bx + 114,
+  z0 = bz + 56; at z0 = bz the crops were inside the plan script's lanes in the full run, and both maids got none);
+  bread in the run-once test became sticks (she ate one of the bread now and then: the chest had 4, not 5); TLM's
+  farmer harvests from the next cell only when she stands within 1 block (3D) of the farmland's middle
+  (`IFarmTask.getCloseEnoughDist` 1.0, `MaidFarmPlantTask`), so the test uses a 3 × 3 patch. The editor's client test
+  passed 110 of 110 on its first run (then the label and button fixes). The crank check "with the item frame on it she
+  turns it the other way" failed in 2 of 7 routines-only runs (`only.txt` routines still runs the crank checks):
+  known crank flakiness, not routines. Release runs: 590 of 590 server checks (37 in script U), 110 of 110 client
+  checks (13 for routines).
+  In-game test (2026-11-23): the checklist is the roadmap's fourth tab, "Routines in-game test" (file bebb7660-d0c7,
+  body 41ca1811-4e13, rev 9; linked from the build tab's section 10), seven sections: before you start, the editor,
+  running once, as her routine, Work as, her AI, edge cases and the screen. The user comments on items that fail.
+  Known before the test: renaming a routine that is a maid's task stops her at her next start ("isn't there any more
+  (renamed or deleted)": `Runner.keep` looks the old name up; `RoutineStore.rename` keeps no record) — for 0.17.2, the
+  store remembering renames (old key → new name), so unloaded maids follow too. The user plays at 1920 × 1080 (GUI
+  scale not confirmed; at 4, "Auto", the game lays out 480 × 270 and the editor's five bottom buttons get about 35
+  pixels each, too narrow for "Run once" and "Her routine", and a constant's settings with suggestions can run past the
+  panel; at 3, 640 × 360, it's as tested). The user's note: the console could be made larger at 1080p when later
+  additions need the room.
+  In-game results (2026-11-23, New World, Skadi at favorability 3, GUI scale 2): editor, Run once (lit piece, Plan,
+  Trace, one worded report) and as her routine (Lookout: notes each round, restart, an errand in between, the Day Shift
+  pause with Task still Routine, Stop → Idle) all worked. Decided (the user, 2026-11-23, option B): a timed piece picked
+  up after an errand (Stay, Wait until, Work as) first walks back to where it began, then takes the time left; in 0.17.0
+  it finished where she was (next to the user). For 0.17.2 (0.17.1 became the weather release). The user restored the day count themselves. Claude's
+  `/time set 12500` suggestion reset the day count 30 → 1 (journal entries 147–150 of Skadi's
+  `a2661452-….jsonl` say day 1 for what was day 30's evening; the user restored the count; those four lines to be fixed with the
+  game closed). packfixes' gate only waits while the count is behind its last rolled day.
+  Work as (2026-11-23, "Harvest" run once, Task Idle, Home mode off): took 16 of the 64 seeds, Farm for 2 h at the
+  Field, Task back to Idle, "Wheat harvested (8)", 8 wheat to the bunker, the 8 seeds left back (chest 64 → 56, her bag
+  empty): all as meant. Open: on the first walk to the storage room the Trace shows "Planned her way: a whole path, 6
+  blocks" about once a second (06:37–06:51, the 20-tick plan cache running out) with no progress, then a partial path
+  and the worker's "no way", then Take done. So something kept ending her path from the same spot (the early return in
+  `createPath` only replans a done or replaced path). The user saw it start when they were far away, Home mode off.
+  Checked and ruled out: TLM's follow (held; Details confirmed the hooks), Maid Brain's walk code (nothing uses the
+  master's distance on a GO_TO), Personality 1.6.5's follow features (installed 2026-11-23; follow code identical to
+  1.6.0: `MaidFollowOverride` re-centres her restriction on the master every tick with Home mode off, gap jumps toward
+  the master, a speed cap with an Idle task; none stop a path) and its lonely/tsundere path redirects (Skadi is Calm
+  30 + Focused 23). Two more runs (Home mode off): she ran straight into the nearest cave, then (after the user closed
+  it, and after Take) away from the Field into another cave, and stayed there until the routine timed out; `path show`
+  drew a whole path out of the cave to the Field that she didn't take. Cause, confirmed 2026-11-23 (the user set
+  `[calm.seek] enabled = false`, and the next run, Home mode on, went perfectly): Personality's Calm trait.
+  `[calm.seek]` in `config\touhou_little_maid_personality-server.toml` (a SERVER config, kept in `config\`, no world
+  copy) was on with radius 12: every 20 game ticks `PersonalityLogic.calmTick`
+  takes the nearest `Monster` within 12 blocks (a sphere, no line of sight, so through the ground into caves), sets it
+  as her target and calls `getNavigation().moveTo(monster, 1.1)`, whatever she's doing, Home mode or not. During an
+  errand that call comes through our `createPath` as scope OWN (traced as "Planned her way"). The 06:37–06:51 replans
+  fit (once a second, and a "no way" at the end). Focused (23) only speeds up bow draws. She reported both failed
+  runs herself (stuck 11 blocks short of the Field, 6 of the storage room). Decided (the user, 2026-11-23): option C,
+  a packfixes fix, `personality_calm_seek` in packfixes 1.33.0 (only monsters she has a line of sight to; nothing while
+  Maid Brain's `maidbrain:on_errand` memory is set); option B (Maid Brain refusing other mods' `moveTo` during errands)
+  not taken. `calm.seek` was off in the user's config until the fix was in; back on since packfixes 1.34.0 (2026-11-23).
+  Her self-talk spoke of snow in midsummer on a dry day. Cause, from the jars: 0.17.0's "Weather where she is" line
+  (`PackContext.Seasons.weather`) asked Ecliptic Seasons 0.15.5.1's `isSnowAt` before `isRainAt`; `isSnowAt`
+  (`EclipticUtil$1`) is true for any precipitation under open sky (`getRainOrSnow(...) != NONE`, rain included), and
+  `getRainOrSnow` follows the world's `level.isRaining()`. With Create: Atmospherics that flag is Atmospherics'
+  `VanillaWeatherSync` (every 60 ticks: on while the weather at any player's spot is wet, with a 3-sync start delay and
+  a 3600-tick dry minimum), and the rain the player sees is Atmospherics' own regional weather (`WindsSim`), so the
+  world flag can be on over a dry Shrubland (New World's level.dat had `raining` 1). Ecliptic Seasons 0.15.5.1 has no
+  regional weather of its own (one world weather, rain or snow by biome and season).
+  Done in 0.17.1 (the user: "accurate weather perception ... counts towards her perception layer"): `senses/Weather`.
+  Installed and checked in game 2026-11-23: asked at night in the Shrubland how the weather seemed, Skadi said "Clouds,
+  but no rain. A light wind from the east. Mild, for now."; Atmospherics' Climate Sensor there read 23.2 °C, 2.5 m/s
+  from E, Cloudy, Dry (next change in 2:52, Clear). TLM alone only knows Sunny/Raining/Thundering.
+  Also found: Create: Atmospherics 2.0.0 doesn't follow Ecliptic Seasons' season in this pack: its
+  `ExternalSeasonCompat` looks for `com.teamtea.eclipticseasons.api.solar.SolarTerm`, which 0.15.5.1 has as
+  `api.constant.solar.SolarTerm` ("Failed to bind Ecliptic Seasons API" in every log, the user's of 2026-11-23 10:16
+  too). Done in packfixes 1.34.0 (`atmospherics_ecliptic_seasons`, the user's go): the binding had failed only halfway,
+  so Atmospherics read Ecliptic Seasons' season from the solar term's name (spring unless the name says the season;
+  12 of the 18 summer, autumn and winter terms read as spring, every term "mid"); with the fix it follows Ecliptic
+  Seasons exactly (installed 2026-11-23: "Successfully bound Ecliptic Seasons API synchronization." in the log). Her weather sense follows Atmospherics, so its snow and heat now match Ecliptic Seasons' season.
+  More in-game results (2026-11-23, with packfixes 1.34.0 and 0.17.1 in, `calm.seek` back on): asked what routines the
+  household has, her AI called `routine_list` and named both (Lookout and Harvest, "both yours, both fit me"); asked to
+  give Harvest a go, it called `routine_run` (how: once, an errand; Work as Farm until 22:07). A save and quit during
+  that Work as step resumed it: the step carried on, her task still Farm. The user took it for the Routine task; it
+  was the run-once path (the Plan says "Routine: Harvest (once)"). Still open in the checklist: "make it your task"
+  from her AI (runs only in her work shift), the task put back when a reloaded Work as step ends, and the rest of
+  sections 5 to 7 (another task, interrupting, edge cases; her home settings were unchanged after her routines, the user
+  2026-11-23).
+  Drafting and changing (2026-11-23, 21:42-21:45, the combined run in the test tab; checked against
+  `data/maidbrain_routines.dat`): she loaded the routines skill herself and wrote "Wheat run" in one `routine_draft`
+  call, no errors (go to Field, Work as Farm 1 h, if Wheat in bag >= 32 store all at bunker and report, else report;
+  25 pieces). Run once: right (2 Wheat, the else report). Her change (2 h, 16) also rewrote both report texts; no
+  report. Harvest changed by her: only the hours (2 -> 1), the "Changed your routine" report came ("Changing yours"
+  ticked, the user); Revert not checked: it gives way to the History screen in 0.17.3, checked there. Found for 0.17.2: (1) a run that ends with the routine's own report
+  also gets the worded "Ran the routine" end report, so she says it twice; (2) a report's value is read when the
+  report runs, so Wheat run's then branch (store, then report in_bag) would say 0: a line for the skill; (3) her
+  changes carry no layout (`routine_read` drops the cells, the skill says to leave them out), so a master's
+  hand layout is lost even when only a number changed: keep the old cells when the program's shape is unchanged
+  (the fuller "keep the cells of the rest" goes with JSON -> Grid).
+  As her task (21:51, day 35 17:46): "make Wheat run your routine now" -> `routine_run` as my task, Plan "Routine:
+  Wheat run (her task)", Work as Farm until 19:46; at 18:00 "Day Shift over; done with Routine for now", the run
+  paused, Task still Routine (confirmed by the user). The paused Work as step keeps ~1 h 46 and is rebuilt at
+  `here` when it resumes (`Runner` work_as step), so next morning she farms where she stands: option B for 0.17.2 must
+  cover shift and safety pauses, not only errands in between.
+  Day 36 morning: the routine picked up at the start of the shift with the time left (Work as until 07:48), and
+  asked what she was doing she named Wheat run and its steps ("Knowing her routine" passed). A Self-Talk line came
+  out in Chinese although `selfTalkLanguage = "en_us"` (`config\maid_self_talk-common.toml`); earlier ones were
+  English. Not looked into yet (Self-Talk's own prompt; Maid Brain only reads its records via `SelfTalkBridge`).
+  **Decided (the user, 2026-11-23):** 0.17.2 = fixes only: rename memory in the store; option B walk-back for any
+  timed piece picked up later (after an errand, a shift pause, getting to safety); larger editor at GUI scale 2;
+  layout kept when she changes only values (same shape: copy the old cells); no worded end report when the run's
+  last action was its own report piece (journal keeps the run); skill line: a report's value is read when it runs.
+  Also for 0.17.2 (the user, 22:07): a general instruction to write in the language her master's game uses, on
+  every request to her LLM site (chat, report wording, diary, Self-Talk): added where `LLMOpenAIClientMindMixin`
+  already sees each request; the code from the owner's `ServerPlayer.clientInformation().language()` (kept per owner
+  for when they're offline), named with `Locale.forLanguageTag(...).getDisplayName(Locale.ENGLISH)`; a setting
+  `language` = "game" (default), a fixed code, or "off"; appended to the first system message (keeps the prompt
+  prefix cacheable). Self-Talk's own `selfTalkLanguage` should match; the README says so.
+  **Built: 0.17.2 (2026-11-23, 22:51)**, all of the above (code map: "0.17.2"): 627 of 627 server and 112 of 112 client
+  checks; jar in `claude-tmp` and `releases\`, to install in place of 0.17.1. Not covered by a test: the walk back
+  failing ("no way back", going on where she is) and the pause at the end of a shift (the same pick-up path as an
+  errand's, which is tested).
+  0.17.2 installed (the user, 2026-11-23). **Create: Atmospherics 2.1.0 and Personality 1.6.6** (2026-11-24, now in
+  `libs/` and `run-selftest/mods`; 2.0.0 and 1.6.5 in the workspace's `/root/atm21/hold-mb/`): everything Maid Brain
+  uses of Atmospherics is unchanged (LinkCheck over the 0.17.2 jar; javap of `Rivers.FLOW`, `RiverFlowData.at/heading/
+  speed`, `WindsConfig.COMMON.enableRiverCurrents/riverCurrentStrength`, `WeatherLevel`, `WeatherType`,
+  `WeatherRegions.WeatherState`; `WindsSim.Simulation` only gained `air(Level)` and `weatherDeltaC`). Full self-test
+  627 of 627 (third run). Two runs before it had one different failure each, both test flakes: (1) "safety: her target
+  dropped" (TLM's melee sensor can set the Husk again within the tick Safety drops it; 40 ticks later "no target"
+  passes; seen once, not fixed); (2) Script U's walk-back check: the Stay began 6 blocks from rt a, the errand ends
+  within 2.5 (`Errands.ARRIVE`), so she stood 3 from the Stay's spot and rightly didn't walk back (`WALK_BACK` is more
+  than 3). Fixed in the test (no jar change): the errand goes to the farthest of rt a, rt b and the start, checked
+  more than 6.5 blocks off.
+  **In game, 2026-11-24 (Harvest as Skadi's task):** asked to come over during its Work as step, she called
+  `cancel_errand` herself first (its text: "when your master calls you back"). `Errands.cancel` ends a routine-task
+  errand with no Runner hook (only the owner's Stop has one, `Runner.stopped`), so `WorkAs.restore` put her task back
+  and `Runner.keep` restarted the run within 10 ticks as if the action had finished: the farming time left was lost
+  and the run went on to its Report and Store. `come_here` then paused the Store step properly and she picked it up
+  after her 2-hour stay. The walk back wasn't reached (test it at a shift end). Also: at 10:53 she said the wheat
+  was in the bunker while the Store step was paused (her context line ends "…, line N of M (Store …), to pick up",
+  perhaps read as done; not confirmed that this was the prompt of that line). **Decided for 0.17.3 (the user,
+  2026-11-24), with the History screen:** (A) her own `cancel_errand` on her routine task pauses it like an incoming
+  errand (time left kept, walk back after; hold the restart a little so the errand she calls next comes first, or
+  `Runner.keep` restarts it in between); (B) `cancel_errand` which = "routine" stops her routine task for good
+  (Idle, like the editor's Stop), for when her master asks; (C) the tool texts (`cancel_errand`, `come_here`,
+  `go_to_place` and the other errands) say her routine task gives way to any errand by itself; plus the context
+  line naming a paused step as not done yet ("paused before line N (…): not done yet"); and `Language.line` names
+  the language "English (United States, en_us)", not "English (United States) (en_us)" (the user, 2026-11-24; the
+  line itself confirmed in game at the end of the first system message, after TLM's own "Part 1: Your reply in
+  English (United States)").
+  Seen in the same request: TLM 1.5.3's system prompt says `<game-env>` … `Version: 1.20.1`, hard-coded in
+  `StringConstant.FULL_SETTING` (inlined into `PapiReplacer.replaceSetting`); still so on upstream's 1.21 branch
+  (HEAD 207647c, 2026-05-13, mod_version 1.5.3-neoforge+mc1.21.1). Fixed in packfixes 1.35.0 (`tlm_game_version`,
+  the user's choice, 2026-11-24), report drafted there.
+  **Also for 0.17.3 (the user's idea, 2026-11-24, left to me):** the editor's JSON view gets colours (keys, strings,
+  numbers and true/false, the brackets dimmer) in a `MultiLineEditBox` subclass drawing its lines in pieces (same font,
+  so cursor and selection stay where they are), and, for JSON that doesn't read, the place it fails marked (Gson's
+  line and column). The layout stays as it is: `ProgramJson.pretty` already puts short parts on one line, a step a line,
+  blocks indented (WIDTH 100), which reads better for routines than one key a line.
+  Walk back confirmed in game at a shift end (day 37, 18:00 → next morning: "walk to where she left off", then Farm
+  until 06:55, the time left).
+  0.17.3 = version history: a History screen replacing Revert; the list shows each version against the one before
+  (one-line summary), the selected one against the current version; the comparison is of steps rendered as plain
+  text (`Render.step`, indented) with an LCS line diff, layout-only changes as one line; Apply adds a new version
+  (like git revert), greyed out when identical to the current; keep the first version plus the last 30; history
+  follows renames; a deleted routine may keep its history (optional). `RoutineStore` moves from now/before to a
+  version list, old saves converted on load. Roadmap main tab: paragraph after "Built in 0.17.1" (rev 112).
+  **Built: 0.17.3 (2026-11-24, 10:30)**, all of the above (code map: "0.17.3"): 654 of 654 server and 119 of 119 client
+  checks. Found on the way: the editor's Stop during a Work as step would have left her on Routine (`WorkAs.restore`
+  put back what was there before the step); `stopForGood` now sets that to Idle. The first client run showed the
+  History key under the Apply/Back buttons and the error underline one row low (on the next line's top): both fixed and
+  rerun. Added while there (my call, small): Gson's message put plainly (`ProgramJson.jsonError`), for the editor and
+  her drafts; the History list shows a cut-off summary whole on hover. A deleted routine's history goes with it (the
+  optional idea not done). Not installed (0.17.4 came first); test list: roadmap's test tab, section 9.
+  **0.17.4** (the user, 2026-11-24, 11:23 and 11:30): the JSON view's key checks (option B of three: A only refusing,
+  C also every value check with marks, not taken), plus the small items found in these notes: value-only JSON edits keep
+  the layout (the build tab's "left for later"), a self-test for 0.17.3's shift-end routine report, the "her target
+  dropped" flake, Skadi's journal entries 147–150 (day 1 → 30, done with the game closed at the install), the test
+  tab's Revert wording; and the user's add: the console as large as the routines editor. Left for the next version
+  (the user: either is fine): keeping the cells of the unchanged steps when JSON edits add or remove steps (matching
+  steps, as `Diff` does, then placing the new ones: an insertion mid-row means moving what follows, so it's its own
+  layout problem). **Built: 0.17.4 (2026-11-24, 12:05)**: 663 of 663 server and 124 of 124 client checks (code map:
+  "0.17.4"). Seen in the client test: the larger console put the task picker under the test's mouse, and the
+  mid-frame `shot` showed its tooltip blank; a whole-frame shot shows it fine (a capture artifact, no change).
+  0.17.4 installed (the user, 2026-11-24, 12:20; log: "maidbrain (version 0.17.2 -> 0.17.4)", packfixes 1.35.0's
+  `tlm_game_version: active`). Its in-game test the same day (the test tab, sections 2–9, ticked with results): console
+  size, language and version lines, Stop, Note, JSON (colours, unknown key with "did you mean"), Editing, Suggestions,
+  Overnight and a reload, Comparing all fine. Found: rename keeps the run in progress under the old name (as meant);
+  Skadi seated by a Create seat on her way (below); report wording HTTP 400 (below); the diary copying her own note; ▶
+  kept after Stop; History's "is the one in use" for an identical earlier version and the repeated version from 0.17.2.
+  **0.17.5** (the user's go for all of them, 2026-11-24 13:00–13:20; seats: A+B, which became B at the source plus A as
+  the game's own rule once the cause was found): built 2026-11-24 13:40, 675 of 675 full + 373 of 373 routines-only
+  (the two history checks added during the full run) and 124 of 124 client checks. Next for routines: keeping unchanged
+  steps' cells when JSON edits add or remove steps (left for a later version, the user: either is fine). Skadi's journal
+  entries 147–150 fixed (day 1 → 30) on 2026-11-24 with the game closed (`claude-tmp\claude\fix_journal_147_150.py`;
+  the file before is `claude-tmp\claude\journal-a2661452-before-day-fix.jsonl`; a diff showed only those four lines).
+  More of the checklist confirmed by the user the same day (sections 2, 3, 4, 7, 8, 9; ticked with results in the
+  test tab), including 0.17.3's shift-end wording in play. Left: sections 2 (A long one, Export/Import/Copy/Delete), 3
+  (If and Report, An errand first), 4 (Getting to safety), 5 (Another task or two, Interrupted), 6 none, 7 (Two maids,
+  Favorability: later; No lag), 8 (Your layout kept), 9 (History, Apply, Interrupted again, Stopped for good, A key
+  twice, Your layout kept) and 0.17.5's items. Test routines written for "If and Report" and "No lag" (in the test tab,
+  under their items). Found while fitting them (`Layout.fit` run standalone over the build's classes): a step after a
+  While whose condition is two levels deep doesn't fit even 9 × 9: the automatic layout puts a tall condition below the
+  While, where the next step goes (nothing above Start's row). For the layout work with "keep unchanged steps' cells".
+  0.17.5 installed (the user, 2026-11-24, 14:03; log: "maidbrain (version 0.17.4 -> 0.17.5)"). If and Report run once
+  (day 42, 16:47 to 16:52): the then branch (she had 21 Wheat Seeds, took 8: 29), both reports worded (no HTTP 400, no
+  Maid Brain warning in the log), the Journal lines right; ticked in the test tab with Install 0.17.5 and Worded
+  reports. The else branch (1000 in the If) not run (optional). Found:
+  - The end report's wording ("Ran the routine …", tools offered) said "twenty-nine of them" after she had put the 8
+    back (21 left): the number came from her earlier report in the history, though the prompt says the event is exactly
+    what happened and to say nothing it doesn't. Both wordings also brought in the Field ("Route to the Field is
+    open"), which neither event names (DeepSeek-V4.1-Flash). Options put to the user (not decided): the routine's end
+    event carrying what the run moved and her bag now for those items, plus a prompt line on numbers and places (my
+    pick); the prompt line alone; a check that refuses numbers the event doesn't have; or leave it as flavour.
+  - During the take, an instant search on the main thread took 45.1 ms (2,000 steps, budget used up: about 22 µs a step
+    in this pack against 2.5 µs on the dev server), then the worker's found no way (1,187 steps, 26 ms). The storage
+    room (`maidbrain_places.dat`: (45, 66, 18); a ring of bricks one block high at x 43..47, z 15..19 with a gap at
+    (45, 15), two double chests facing each other at x 44 and 46, z 17..18, the seeds in (46, 66, 17); read from the
+    save's `r.0.0.mca` with `tools/world_peek/region_dump.py`) rebuilt block for block on the dev server
+    (`StorageSelfTest`, `only.txt` "storage", diagnosis only, not in the regular run): every chest reached from outside
+    (10 blocks east and north), inside and the wall top, at accuracy 0 and 1, in at most 125 steps. So that search was
+    for another target. While an errand is busy, every walk counts as OWN (`MaidBrainNavigation.scope()`), TLM's pickup
+    included, which can start once `ContainerSteps` clears WALK_TARGET to open the chest (its 10 handling ticks).
+    Not confirmed: no item entities left in the save at 14:10 (`entities_near.py`), and the trace doesn't record the
+    goal. Also seen: at accuracy 0 (what MoveToTargetSink asks) the plan to a chest ends on top of it (a chest's cell
+    is a floor at 0.875); she stops at REACH 2 first, so harmless so far. Proposed for the next version: the instant
+    search's time limit from 50 ms to a few ms (the worker takes over, as for the budget; the "time limit" branch is
+    there), and the goal and who asked (errand or TLM task) in each path trace line's details.
+  - The log's "Can't keep up!" lines: I first wrote they follow each pause (paused 14:08:02, warning 14:08:16). Wrong:
+    during the No lag run they came at 14:28:29, 14:28:46, 14:30:19, 14:31:06 and 14:31:26 (4.9 s behind, as the user
+    chatted with Skadi) with no pause near (corrected 2026-11-24, same chat). They come every minute or two in this
+    pack, routine or not; not a measure of the routine either way.
+  - Her diary: day 40's repeated rabbit line (her ✎ note at 14:12, the same words at 18:02) predates 0.17.5; day 42's
+    evening is the first under the fix.
+    The user's go for both recommendations (2026-11-24, 14:25): option A for the report (the end event carries the counts,
+    plus the prompt line) and (a) + (b) for the search (time limit, the trace naming target and asker). Found while
+    building (b): `createPath` set what her current path is for (targets, accuracy, target position, scope) and started
+    the worker search even when the path was only asked for (a check, as MoveToTargetSink's start check or a task's
+    reach test does): a check could cancel her walk's worker search, have its worker result spliced into her path, and
+    send her next re-plan to the check's goal. Now `BrainPath` carries what it's for and `moveTo` takes it over.
+    No lag run by the user (2026-11-24, 14:26–14:31, day 42 from 19:54, Skadi at (44, 65, 4) in the open): no stutter
+    noticed; `/neoforge tps` overworld 16.0 ms a tick before, 25.6 and 31.9 during (nightfall, so not conclusive);
+    "Can't keep up!" five times during it (see the correction above). raining() "didn't trigger" in light rain and rain,
+    both forced with `/atmospherics weather light_rain` and `... rain` (2,400 ticks, 3 × 3 regions of 512 around the
+    player). Atmospherics 2.1.0 read: the command sets region overrides (`ServerOverrideTracker.setRegion`), which
+    `WeatherRegions.sample` returns as forced, `grounded` keeps forced types, `WindsSim.sample` passes them on (no external
+    weather mod in the pack); `rainOnlyBeneathClouds` (on) only changes `Level.isRainingAt` (showers under drifting
+    clouds), which Maid Brain doesn't use. Reproduced on the dev server with the same command: her reading is "light
+    rain", wet, raining() true, and a Wait until raining begun dry ends 2 ticks after the command. Likely cause in play
+    (not confirmed): the rain began between waits, and a Wait until whose condition already holds was skipped without a
+    trace line, so it looked as if raining() never came true. 0.17.6 traces it ("already true: no wait").
+    Diary on day 42 (18:02): "I now carry twenty-nine wheat seeds", from the stale count in her worded reports (the
+    journal kept the fixed text with "(29)" from the routine's own report, which was right at the time); no own note that
+    day, so the 0.17.5 diary fix wasn't tested by it.
+    0.17.6 installed (2026-11-24, before 15:13; its "already true: no wait" lines in Skadi's Trace). Rain settled the same
+    afternoon: with `/atmospherics weather light_rain 600` the Climate Sensor read "Light Rain" at once and every wait of
+    No lag said "already true: no wait"; the run ended after its 60 rounds (the While's max), as built; her end report
+    said "Light rain out". The earlier "Dry, Cloudy" on the sensor with rain on screen (15:15:57, the 120 s command at
+    15:13:41) came at or after the end of Atmospherics' forced rain (2,400 ticks); what still fell on screen then isn't
+    known (Ecliptic Seasons' own weather, `UseSolarWeather = true`, or the client lagging behind). The sensor's screen
+    shows the server's reading (`ClimateSensorWatchPayload` every 20 ticks), the same weather Maid Brain reads.
+    spark (the user's profile, 2026-11-24 15:13, about 60 s, https://spark.lucko.me/h2SNttdm09, read in the built-in
+    browser): server thread MSPT median 20.1, 95th percentile 55.6, max 630, TPS 18.2 over 1 min; Maid Brain 0.54% (324
+    ms; TLM 1.02%, Atmospherics 0.91%, NeoForge 16.2%, Naturalist 2.7%, Steam 'n' Rails 2.4%, CodecUI 2.2%). Of it:
+    `RoutineView.onDo` (Run once) 164 ms, of which `RoutineTools.whyNotRun` → `Checker` → `GameWorld.Lookup.item` →
+    `MaidItems.exists` → `resolveAny` (fuzzy `score` over every item, `Component.getString` on each) 152 ms in one tick
+    for one item name; the run's own ticks (`Errands$Walker.tick` 48 incl. `lookAround` 16 and `Runner.tick` 16,
+    `Errands$Keeper.tick` 20, `Walker.start` 12) about 80 ms, 0.07 ms a tick; `RoutineView.onOpen` 24. To propose: an
+    item-name index built once (exact names straight away, fuzzy scoring only without an exact match).
+    **Built: 0.17.6 (2026-11-24, 15:00)**: 683 of 683 full, then 379 of 379 routines-only (the rain and lag checks added
+    during the full run; the client test not rerun, nothing client-side changed). Code map: "0.17.6".
+    The user's go (2026-11-24, 15:32): build the item index ("desyncing from the game's own items list when the mod
+    list changes" answered: nothing saved, the registry fixed from start-up, rebuilt per language object), and in the same
+    version their idea for the editor: one generic Item icon on the piece, its item from a searchable list with each
+    item's icon (both my recommendations, chosen in a question). Also asked: what uses CodecUI and why Steam 'n' Rails
+    costs time with no trains. Answered from the profile: both under `ChunkSerializer.read` (14.8 s of the minute, chunks
+    read from disk on the server thread, 2 min after joining): CodecUI (nested in Moonlight Lib 3.8.5, which only Smarter
+    Farmers and Vista require; its mixins wrap codecs everywhere) is charged for vanilla decoding passing through its
+    wrapper, its own work about 84 ms of 1.3 s; Rails' datafixer API (`DataFixesInternalsImpl`, hooked into every
+    `DataFixTypes.update`) ran on structure templates loaded for chunks with jigsaw structures
+    (`StructureTemplateManager.getOrCreate` 5.4 s, Rails 1.3 s of it), once per template per session. A packfixes fix to
+    skip Rails' pass for data that isn't Rails' was mentioned, not recommended.
+    **Built: 0.17.7 (2026-11-24, 16:15)**: 694 of 694 server checks (385 of 385 routines-only during the work) and 127 of
+    127 client checks (shots 42–44; the list gets 2 rows in the test's 640 × 360, 5 at the user's 960 × 540). Code map:
+    "0.17.7". In the dev server a name took 6.6 to 13 ms before and 0.0025 ms now; the index built in 63 to 112 ms for
+    3,215 items (the pack has several times as many: expect a few hundred ms once, at world load).
+  - Steering (`MaidBrainNavigation.steer`): on a straight run of level WALK/DIAGONAL steps she aims LOOK = 1 block ahead
+    along the line (not past a door or gate: anything with an OPEN property at the step or above), the aim moved by
+    DRIFT = 2 ticks of her velocity across the line, against it; DROP_SLOW 0.6 of the speed within 1.2 blocks of a drop
+    edge when the step after the drop turns or goes up (not when it goes straight on, level or down). Simulated first
+    (friction 0.546, a 90-degree turn at full speed): aiming at centres swings 0.47 off the line (0.68 at safety speed),
+    L = 1, D = 2 gives 0.19 (0.22), settled in 5 ticks. `passed`: on the ground in one of the next five steps' block at
+    its height counts that step as made; past a step's centre along the line to the next, within 0.5 of it and at their
+    heights, too. `stop()` stops TLM's move control outright (`MoveHold`, added by `MaidMoveControlSwimMixin`: operation
+    WAIT, zza 0): the aim a block ahead made her take one more step and turn after `Safety.sitDown` (the sitting check
+    saw yaw 135 instead of 90; setting the target to where she was failed too, since `sitDown` then moves her onto her
+    spot: yaw 48). She now stops right where an errand counts her arrived (2.5 blocks): the takeover checks wait for 2.6.
+  - Circling watch (`watchCircling`): within 1.5 blocks (3D, so ladders don't count) for 40 ticks on one path while
+    moving at least 3 blocks (standing still isn't circling: the first version counted one during script R, likely a
+    stuck maid of an earlier script): one trace line per path, at most every 10 s ("went round in circles near x, y, z
+    for 40 ticks: step i of n (move to ..., her feet .. there, hers ..; on the ground/in the air, in water/dry)", for every
+    scope), the same in the server log ("Maid Brain: <name> went round in circles ..."), and `PathTrace.CIRCLING` in
+    `path stats`.
+  - Path lines: `PathShow` sends `Payloads.PathView` (steps, feet, moves, 127 = a door; with `search`, the plan's
+    `Planner.Searched`: cells relative to the first step, ticks, feet, flags 1 expanded / 2 water / 4 ladder, up to 40,000)
+    when her path object changes, and `PathProgress` (next step, the move control's wanted position) every tick;
+    `client.PathLines` draws them in `RenderLevelStageEvent` AFTER_PARTICLES with its own line render types (a
+    `RenderType` subclass for the protected shards): path and aim with NO_DEPTH_TEST 3 px, search crosses depth-tested
+    2 px; positions relative to the camera in doubles. `Planner.record(true)` only while someone shows that maid's
+    search (`MaidBrainNavigation.recordSearch`). Payload protocol version 8.
+  - Tests: script R (7 walks, arrival, at most 30 ticks within 1.5 blocks, the watch quiet); worst stays after the fix
+    13 ticks (north, east, near), 22 (north-west: climbing out of the other river and jumping up its bank); `only.txt`
+    `route`. Client test: `31_path_lines` from 12 above her with `search` (114-2152 cells), progress arriving, `hide`
+    clearing; the client test closes the screen and hides the HUD for it. Client runs failed 47 checks twice (Marisa
+    "suffocated in a wall" at once): the client world is a copy of the self-test's, whose pillar field (0.16.0, x bx+100..,
+    z bz-172..) stands around the spawn, and the player spawns at a random spot there; the client test now clears the
+    ground its maids are put on (48 x 56 x 12 around the player). Full runs: 553/553 and 97/97 (2026-11-22).
+  - What the design has to fit: TLM's tasks call the pathfinder in 26 files, 17 of them `EntityMaid.canPathReach`
+    (a synchronous `createPath` + `canReach`), so the takeover needs an instant mode. 13 jars in the pack mix into
+    the game's pathfinding (2026-11-22 scan): Bookshelf, Copycats+, Create Connected, Steam 'n' Rails, Townstead
+    (WalkNodeEvaluator path types; Townstead also PathNavigation for fence gates), Lithium (path-type caching,
+    inactive navigations), MCA (MoveToTargetSink), MCA Crime (guards yielding), Moonlight (debug packets), Farm &
+    Charm (wolves), TLM (NavigationMixin, NodeEvaluatorBurningCacher), Maid Brain (doors), and Sable
+    (`entity_pathfinding`: PathfindingContext, Walk/FlyNodeEvaluator.getStart, GroundPathNavigation.createPath(Entity),
+    Path node positions, RandomPos: a mob on a sub-level paths in the ship's plot coordinates, nodes projected out by
+    its logical pose). So: judge blocks with the game's own functions (keeps the others' fixes), and hand walks on a
+    Sable sub-level to the old pathfinder until ships are supported.
+  - Test: `RiverSelfTest` (script G after F; Murasa; a river 9 wide, 2 deep, level with its banks, 35 to 125 blocks
+    south of the errand base, chunks x bx-40..bx+80, z bz+30..bz+130 forced). Atmospherics needs Sable, so its push
+    (`RiverCurrents.push`, create_atmospherics 2.0.0: dv = 0.2*target + 0.06*(target - along), clamped to 0.05,
+    target = speed/20) is applied from the server tick (`RiverSelfTest.current()`). It measures (logs `RIVER` lines),
+    doesn't judge. `run-selftest/only.txt` with `river` skips scripts A to F (the crank checks still run); delete it
+    after use. First runs: still water 13.9 s; 1.0 b/s: reached the far bank, never climbed out, errand gave up at
+    45 s, 16 blocks downstream; 2.5 b/s: swept 55 blocks to the end of the channel, never past the middle; 90 blocks
+    away at 1.0: arrived in 52 s (out after about 43 s); a second run (the full suite, 427 of 427): the same
+    except 1.0 drifted 19 blocks and the 90-block route took 41 s.
+  - Causes found in the source: TLM's `MaidSwimManager` sets the WATER malus to 0; the path search has
+    FOLLOW_RANGE (64) * 16 = 1,024 nodes and a 64-block region, then a partial path to the closest node (likely the
+    "wrong bank"); `EntityMaid.travel` in swim mode (`wantToSwim`) does its own moveRelative(0.01)/move/scale(0.9),
+    so no climb-out boost (LivingEntity's `horizontalCollision && isFree` 0.3 lift) and no NeoForge SWIM_SPEED; it
+    switches to landing (super.travel, +0.5 up) only when the next 2 nodes are dry and a new ground path to the end
+    reaches (`MaidNavigationManager`); `isPushedByFluid` is false while swimming, but Atmospherics' push is an
+    entity-tick event and still applies. MaidMoveControl in swim mode adds `speed * offset * 0.005` and sets speed x3.
+  - Atmospherics' rivers (mod id `aeronauticswinds`): `FlowingFluid.getFlow` returns the river's flow for river
+    source blocks (so a pathfinder can read currents through the vanilla API), vanilla's entity push is zeroed there,
+    `RiverCurrents.push` does the pushing; speeds 0.05 to 3.15 b/s (6 bits of 0.05), "mountain" above 1.1.
+    Config `aeronauticswinds-common.toml` [rivers]: currents on, strength 1.0.
+  - Researched: MineColonies' pathfinder (GPL-3.0, sparse clone in the workspace's /root/src/mcol: one worker
+    thread, ChunkCache snapshot, max 8,000 nodes, swim cost 4 + 24 to enter, path blocks 1/6, rails 1/10, adaptive
+    heuristic, stuck handler); Baritone (LGPL-3.0: tick costs, segmented calculation, cost backoff, backtrack
+    favoring, splicing, 2-bit chunk cache); Automatone (Fabric, experimental, stale since early 2024);
+    PerViamInvenire (Forge, last 1.19.2 in 2023); HPA* (Botea, Mueller and Schaeffer 2004) for a coarse layer.
+- **Step 12, learning from experience: designed** (2026-11-23; the user asked whether successes are reported the way
+  failures are, then for a research round on consolidating memories in sleep, after LAPS/DreamCoder's wake-sleep cycle
+  and Google's SLEEP framework). Roadmap tab "Learning from experience" (file 0ff031c1-dba7, body 0ea2a963-dc0b,
+  diagram widget 88494b85-615b); row 12 added to the main tab's step table, status Planned. Set aside by the user the
+  same day: it builds best on her senses and vector storage, still in the pipeline. Phases (versions set then): 0.18.0 the outcome log (`data/maidbrain/outcomes/<uuid>.jsonl`,
+  counted by code), her track record as a context block, a daily line at shift end, detail on failures and unusual
+  runs; 0.18.1 lessons (sources told/seen/counted checked by code, `lesson_note`/`lesson_retire`, a context block of
+  their own); 0.18.2 the diary moved to when she falls asleep, with lesson ops. Found while checking: a successful
+  run of a routine as her task ends quietly (`Errands.endQuietly`), so today she hears only of its failures; failed
+  and stopped reports get no tools (`ReportWording.TOOL_KINDS`). Five open questions in the tab. Not planned:
+  DreamCoder's dreaming, compressing routines into a library, imagined rehearsals, a pass that rewrites itself.
+  **Remind the user:** they want to discuss maids using routines on their own (her own routines, plans made in her
+  sleep) at some point. 2026-11-25: the user raised it again ("a big detour, many ideas half-formed, not something to
+  start implementing now"); talked through at the idea level the same day, no code. Notes in the roadmap tab "Her own
+  initiative (discussion)" (file 2685c6c2-b237, body 6fb67732-586d): Idle as curiosity (compression progress made
+  concrete as learning progress of count-based predictors per region), routines by her, a permission ladder and a stop
+  signal (stops are feedback), feedback as in-context learning (not RLHF), code-side judging with version choice, the
+  sleep pass writing and judging her routines. Decided in it: the outcome log is the main record, the journal fed from
+  it; drives: safety, errands (needs first once critical), needs, her own routines, Idle; needs temper exploration;
+  regions for curiosity are 16-block cubes (decided by the user 12:01: a chunk is a column and mixes surface and caves;
+  cubes are already block sight's cache unit); speculative extras noted there: needs' thresholds from TLM Personality
+  traits, exploring makes her hungry and what she learns feeds her.
+- **Seeing creatures, decided 2026-11-25** (the user asked whether her passive glances should see creatures; they
+  don't: creature sight (`senses/Sight`) runs only for look_around, errand look-arounds and the routines'
+  `hostilesInSight`, with no memory; the threat reports, *Threats near her* (`ReportTriggers.threatsNear`) and
+  `Safety`'s danger checks scan the world through walls). Options A (leave), B (passive glances and a creature memory,
+  reports and safety still scanning), C (everything from her senses). The user chose C, accepting that it's a safety
+  step backwards until hearing exists (only test worlds now), and noted C fits the attention layer (layer 5 scores
+  new/changed/near and turns her head: with B, where she looks would never change what she knows of danger). Order,
+  written in the roadmap's "Seeing blocks" tab ("Order from here"): seeing creatures next (0.20.0: passive creature
+  glances on the block glance, a short-term creature memory with first/last seen, heading and per-kind counts for
+  habituation; recall, context, threat reports and safety from it), then hearing (layer 3), then phase 3's Senses
+  view for all of it, then the picture through her eyes. Built as 0.20.0 the same afternoon (see its entry); hearing next.
+- History and report wording (2026-11-22, the user asked whether a short history for reports and the full one for
+  chats fit together, and whether vectors would shorten what's sent): they fit (separate requests), but DeepSeek's
+  context cache bills a repeated prefix at about a fiftieth (V4 Flash: $0.0028 vs $0.14 per M input tokens), and a
+  report's wording shares her chats' prefix (system prompt + history), so a trimmed history would likely cost more,
+  not less; proposed: measure first, decide after. Measured 2026-11-22 (Agent Tweaks' token statistics): 81% of
+  input tokens were cache hits, about 15k input and 50 output tokens per request; DeepSeek's dashboard: $0.15 for the
+  first 335 requests. The user: token costs essentially don't matter, so no trimming.
+  Vectors (step 7 phases 2/3): retrieval instead of the full history can cut tokens a lot (Mem0 reports >90% on
+  LOCOMO), but a changing retrieved block caches badly: stable parts first, retrieved memories after the cached part.
+- How testing goes from here (the user, 2026-11-21): organic play is the best test setup; the user reports what
+  happens in various situations and requests, and fixes follow from that.
+- Next for the journal: phase 2 (hook on TLM's history compression; newer facts replacing older; importance tuned from
+  real journals), phase 3 (vectors: the user's NanoGPT serves Nemotron-3.5-Embed 1B/8B and OpenRouter Qwen3-Embedding,
+  both OpenAI-compatible `/v1/embeddings`; entities). Other next: more Create support (step 6); step 4 (world tools);
+  (C) the per-world base skill once there's a permanent world. Step 4 phase 1 done in 0.9.0.
+- Worth watching in play: Agent Tweaks' history compression changing the history (the signature handles it:
+  whole-history resend).
+- Tell Maids can come out of the pack (the user's call).
+- Not done in 0.1 (possible later): more than one conversation shown at once,
+  translations other than English.

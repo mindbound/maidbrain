@@ -1,0 +1,1 @@
+Put touhoulittlemaid-1.5.3-neoforge+mc1.21.1.jar and tlm-self-talk-1.4.2-neoforge-1.21.1.jar here (see libs/README.txt).

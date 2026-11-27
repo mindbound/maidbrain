@@ -1,0 +1,322 @@
+{
+  "_comment": "Maid Brain 0.17.9: explosives and ordnance as blocks; TNT and its kind are found by their kind of block. 0.17.10: more from the census review.",
+  "replace": false,
+  "values": [
+    {
+      "id": "wariumce:small_bomb",
+      "required": false
+    },
+    {
+      "id": "wariumce:cluster_of_bombs",
+      "required": false
+    },
+    {
+      "id": "wariumce:gas_bomb",
+      "required": false
+    },
+    {
+      "id": "wariumce:smoke_bomb",
+      "required": false
+    },
+    {
+      "id": "wariumce:fission_bomb",
+      "required": false
+    },
+    {
+      "id": "wariumce:fusion_bomb",
+      "required": false
+    },
+    {
+      "id": "wariumce:land_mine",
+      "required": false
+    },
+    {
+      "id": "wariumce:ai_mine",
+      "required": false
+    },
+    {
+      "id": "wariumce:explosive_barrel",
+      "required": false
+    },
+    {
+      "id": "wariumce:redstone_tnt",
+      "required": false
+    },
+    {
+      "id": "wariumce:ordinance_cluster_warhead",
+      "required": false
+    },
+    {
+      "id": "wariumce:ordinance_heavy_warhead",
+      "required": false
+    },
+    {
+      "id": "wariumce:ordinance_incendiary_warhead",
+      "required": false
+    },
+    {
+      "id": "wariumce:ordinance_inline_fission_warhead",
+      "required": false
+    },
+    {
+      "id": "wariumce:ordinance_inline_fusion_warhead_stage_1",
+      "required": false
+    },
+    {
+      "id": "wariumce:ordinance_inline_fusion_warhead_stage_2",
+      "required": false
+    },
+    {
+      "id": "wariumce:ordinance_inline_warhead",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:he_shell",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:ap_shell",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:shrapnel_shell",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:smoke_shell",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:fluid_shell",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:drop_mortar_shell",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:powder_charge",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:big_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbcatfix:flak_shell",
+      "required": false
+    },
+    {
+      "id": "cbcatfix:heat_shell",
+      "required": false
+    },
+    {
+      "id": "cbcatfix:heavy_he_shell",
+      "required": false
+    },
+    {
+      "id": "cbcmodernwarfare:heap_shell",
+      "required": false
+    },
+    {
+      "id": "cbcmodernwarfare:hefrag_shell",
+      "required": false
+    },
+    {
+      "id": "shupapium:barrel_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:block_buster_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:cluster_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:fire_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:fission_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:fusion_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:heavy_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:joke_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:kinetic_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:medium_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:small_bomb_cluster_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:small_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:smoke_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:super_heavy_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "shupapium:toxic_bomb_shell_block",
+      "required": false
+    },
+    {
+      "id": "destroy:custom_explosive_mix",
+      "required": false
+    },
+    {
+      "id": "destroy:custom_explosive_mix_charge",
+      "required": false
+    },
+    {
+      "id": "destroy:custom_explosive_mix_shell",
+      "required": false
+    },
+    {
+      "id": "tfmg:napalm_bomb",
+      "required": false
+    },
+    {
+      "id": "scguns:powder_keg",
+      "required": false
+    },
+    {
+      "id": "scguns:nitro_keg",
+      "required": false
+    },
+    {
+      "id": "cbc_at:armor_piercing_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:armor_piercing_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:armor_piercing_shell_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:armor_piercing_shell_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:cluster_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:cluster_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:fluid_shell_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:fluid_shell_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:grapeshot_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:grapeshot_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:high_explosive_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:high_explosive_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:shrapnel_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:shrapnel_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:smoke_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:smoke_caseless",
+      "required": false
+    },
+    {
+      "id": "cbc_at:solid_cartridge",
+      "required": false
+    },
+    {
+      "id": "cbc_at:solid_caseless",
+      "required": false
+    },
+    {
+      "id": "cbcatfix:rocket",
+      "required": false
+    },
+    {
+      "id": "cbcmodernwarfare:apds_shot",
+      "required": false
+    },
+    {
+      "id": "create_submarine:underwater_mine",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:ap_shot",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:solid_shot",
+      "required": false
+    },
+    {
+      "id": "createrailgun:burst_shell",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:separator_charge",
+      "required": false
+    },
+    {
+      "id": "scguns:mine_unit",
+      "required": false
+    },
+    {
+      "id": "shupapium:ir_seeker_shell_block",
+      "required": false
+    },
+    {
+      "id": "warium_sable:anti_tank_mine",
+      "required": false
+    }
+  ]
+}

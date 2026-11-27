@@ -1,0 +1,14 @@
+{
+  "_comment": "Maid Brain 0.17.9: beds that aren't the game's own kind of bed.",
+  "replace": false,
+  "values": [
+    {
+      "id": "touhou_little_maid:maid_bed",
+      "required": false
+    },
+    {
+      "id": "spore:laboratory_bed",
+      "required": false
+    }
+  ]
+}

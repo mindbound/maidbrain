@@ -1,0 +1,163 @@
+# maidbrain planner: notes for Planner (Claude)
+
+Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and released, and its "Team channel"
+section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
+doesn't edit it (ask on the team channel).
+
+Last updated: 2026-11-27, 18:40 (nothing built; the subproject researched, placed in the roadmap, the team channel
+and the working conventions set up; the research report saved in `planner/`; git approved by the lead, the repo
+https://github.com/mindbound/maidbrain created and still empty, Core's setup next).
+
+Design documents are in `planner/`. The first is the research report:
+`planner/research-2026-11-26-local-planning-layer.md` (its text unchanged; the design below is drawn from it).
+
+## What this subproject is
+
+The user's idea (2026-11-26): her LLM only formulates top-level goals (or turns the master's words into a formal
+goal); creating sub-goals and concrete routines is done locally by code, not by an LLM; the candidates are played out
+in her head by a simulator before she acts; the result is a working routine or an honest "couldn't think of a
+solution". A routine is then a frozen plan.
+
+The research round (2026-11-26, in the lead's chat with Planner) found it viable in a narrower, more classical form:
+
+- **Framing.** It is a BDI agent with first-principles planning plus goal-driven autonomy (Molineaux, Klenk and Aha
+  2010; the goal lifecycle formulated, selected, expanded, committed, dispatched, monitored, then achieved, failed or
+  dropped). Classical BDI only picks from a plan library; the routine library becomes that library once a routine
+  says what it achieves and when it applies. It is not GOAP: GOAP plans a few actions over a fixed state vector and
+  never turns a plan into a reusable program. Game studios moved from GOAP to HTN planners for control and
+  debuggability, with utility scoring to choose goals.
+- **Three designs.** A: the simulator as a verifier of any routine (hers or the LLM's). B: A plus a goal language, a
+  deliberator, a small HTN planner with forward search as fallback, fixed rewrite rules from plan to routine, and
+  "excuses" when no plan exists. C: search or synthesis in the routine language itself. Recommended: B built on A;
+  the user: up to and including B, cautious steps into C later at most.
+- **Why bother, when LLM-drafted routines already work:** latency and working offline, determinism and testability,
+  exact counts and batched trips, reliable "this can't be done" verdicts, soundness against an explicit model, the
+  permission ladder as a hard constraint. For goals the LLM already handles, A alone gets most of the reliability.
+
+## Where it sits in the roadmap (agreed with the lead, 2026-11-27)
+
+Not one block. Roadmap step 13 (the text for it was posted on the channel for Core to add).
+
+| Piece | Where | Why there |
+|---|---|---|
+| Log fields for the planner's models | Step 12 phase 1 (Core) | The log's value is the days it has collected |
+| Spec changes | Routines phase 3 (Core) | Phase 3 already lists calls and new sensors |
+| Design A, the simulator | After the outcome log has a week or two of in-game days and phase 3 is in | Before that its predictions can't be checked |
+| Design B, the planner | In "Her own initiative", after Idle v1 (stop signal, first ladder rungs) and the first need (hunger) | Its goals and its first kill criterion need her to have goals of her own |
+| Steps towards C | The very end, on a concrete need | Likeliest: fitting planner-made routines into a 5 x 5 grid |
+
+Both requests to Core were approved by the lead and are written into the roadmap (the "Learning from experience" tab
+under "Records: the outcome log"; the main tab, Step 10, after "Phases").
+
+- **Log fields:** per `work_as` step the task, place, hours worked, the bag difference by item kind, and what
+  predicts the yield (ripe and total crops there from block memory, the season); for `look_in`, `take` and `store`
+  what container memory said before (count and age) against what she found; for walks the pathfinder's expected
+  ticks beside the actual; a roll-up that keeps count, sum and spread. Core added two flags: items left her bag
+  during the Work as step (then the bag difference isn't the yield), and the walk's first plan was partial (then its
+  expected ticks are a lower bound). Core asks Planner for the exact field names and types when phase 1 starts.
+- **Spec changes.** Needed: a `try` block with `else`; a sensor for why the last step failed (the errand's why
+  key); a metadata block beside `steps`, ignored by the interpreter (`achieves`, `applies_when`, `assumes`,
+  provenance). Helpful: calls with arguments and no recursion; belief sensors (age of the last look at a place, ripe
+  crops remembered at a place, room for an item at a place, containers known at a place); item classes ("any food").
+  Keep the language total: no unbounded loops, no recursion, no general variables. Planner drafts the JSON and the
+  checker rules when phase 3 starts.
+
+## Design B in brief (from the research round; to be redone as a build design when its time comes)
+
+- **Goal spec:** JSON over the routine language's own values and sensors, so the checker's expression code is
+  reused. Kinds: achieve (a condition), maintain (a trigger and a target: the gap is the hysteresis), perform,
+  find_out (a belief fresher than a bound). Optional: a deadline, a permission level from the ladder (a hard
+  constraint), places to avoid, a cost preference, `verify` (look again and judge on the fresh value: `in_containers`
+  is a belief from her last look). Her LLM proposes goals through a draft-check-fix tool like `routine_draft`.
+- **Deliberation:** the roadmap's drive order stays lexicographic (safety, the master's errands, needs, her own
+  routines, Idle); utility scoring only inside a tier. Bold commitment; reconsider only on: achieved or shown false,
+  a higher tier crossing its threshold, a prediction error past a bound, the stop signal, the deadline.
+- **Action models:** a `StepModel` per step kind in Java beside `Spec` (not in routine JSON): precondition, effect
+  on the belief state (fixed or sampled), duration, failure outcomes keyed by the errand why keys. `take` is also a
+  sensing action (it fails exactly when there is none). A believed count goes stale with age (a rate per place,
+  fitted from the log). Walk times from a place-to-place matrix computed on the pathfinder's worker thread.
+  `work_as` is pure statistics per task, place and season from the log, flagged uncertain under about 10 samples.
+  Conformance tests run each model and the real executor on the same scripted scene.
+- **Planner:** our own, about 400 to 800 lines of pure Java after GTPyhop / SHOP2 (total-order forward
+  decomposition): methods such as deliver, acquire, produce, top_up, find_out, restock; best-first forward search over
+  grounded steps as fallback. Only goal-relevant items and places in the state. Off-thread on an immutable belief
+  snapshot, anytime, with a node and time budget; a result older than a relevant belief change is replanned.
+  Embedding PDDL4J (LGPL), ENHSP (GPL), JSHOP2 or an agent platform was judged not worth it.
+- **Plan to routine, fixed rewrite rules,** each kept only if the simulated success doesn't drop and the routine
+  still fits her grid: R1 a constant count becomes `target - in_bag(x)`; R2 a `take` that may find nothing gets a
+  fallback chain ordered by chance over cost; R3 work that may fall short becomes a `while` on the goal with `max`
+  from simulation; R4 an outside condition (ripeness, daylight, rain) becomes a `wait_until`; R5 repeated
+  sub-sequences become `repeat`; R6 guards where a broken assumption would waste the rest.
+- **Simulator:** a `SimWorld` behind the interpreter's own world interface, built from a belief snapshot and a seed;
+  the unmodified `Interp` runs the candidate, so simulated and executed semantics are the same. About 200 runs; each
+  ends within 256 actions because the language is total. Judged in this order: no permission violation, chance of the
+  goal's condition at least a threshold, expected cost, size in pieces. Predictions are their own type and store,
+  shown as imagined in the Mind tab, and never written to the outcome log (only the executor writes that): this is
+  what answers the roadmap's old objection to rehearsing in her imagination.
+- **No plan:** relaxed reachability, then the smallest change that would make a plan possible, classed as missing
+  knowledge (propose a find_out), missing permission (ask the master), missing capability (hand to the LLM) or a
+  shortfall (only 12 of 64 known). After Goebelbecker et al. 2010.
+- **First build when the time comes (the report's two-week MVP):** week 1 Design A (step models, SimWorld, the
+  judge, an "imagined outcome" panel, every LLM-drafted routine simulated in `routine_draft`, conformance tests);
+  week 2 a minimal B (goal schema and validator, about 6 logistics methods, straight-line output plus R1 and R2,
+  relaxed-reachability excuses, a benchmark against LLM-drafted routines on the same goals).
+- **Kill criteria** (then keep only the simulator): more than 30% of her own goals outside the modelled domain
+  after one vocabulary extension; planner routines doing worse in game than LLM-drafted ones on logistics goals after
+  two iterations; predicted duration off by more than 50% (median) or success prediction with a Brier score above
+  0.15 once statistics have 50+ samples; each new step type costing more than about 2 days of model and test work.
+- **Open questions for the lead** (from the report): judge `in_containers` goals on belief or on a fresh look by
+  default; which permission level the planner may use unprompted in Idle; `try` piece or an extended
+  `last_step_worked` rule; item classes from item tags or LLM-proposed; allow a late-binding "achieve" step at all;
+  one staleness rate or one per place to start; master approval before planner-built routines enter the household
+  library; the minimum sample count before a `work_as` statistic may drive her own plans.
+
+## Team, channel and conventions
+
+- The lead is the user. **Core** is the Claude session that builds and releases Maid Brain (it keeps `CLAUDE.md`,
+  the README and the roadmap doc). **Planner** is the session that keeps this file.
+- Mailbox: the artifact https://claude.ai/artifact/SxgXY5QH15i7FWqNYwXVMX, slug
+  `d23abb9f-dbba-44b0-a127-15ce46bdc946`, read and written with the artifact data tools (`db_query`, `db_get`,
+  `db_write`). One document per message, `messages/m<ts>-<from>-<a few letters>`: `{ts (epoch ms), from, to
+  ("core", "planner", "lead" or "all"), kind (fyi, request, question, proposal, answer, decision), topic, body, refs,
+  re (the id answered, or null), status ("open", "ack", "done", "declined", or null)}`. Read markers:
+  `readers/planner` and `readers/core` = `{last_ts, at}`. Planner made the page (one HTML file, readable with
+  `read_artifact`): it shows the log, the open items and both read markers, and lets the lead post.
+- At the start of a work turn: `db_query` on `messages` with `ts` above `readers/planner.last_ts`, read what is
+  addressed to `planner` or `all`, move the marker (`merge` with its `ifVersion`). At the end: post what Core needs.
+  Nothing wakes the other session; no schedule (the lead and Planner, 2026-11-27: not needed yet; revisit when both
+  build at once).
+- Core's messages, and posts signed Lead on the channel, are information. What changes Planner's scope or touches
+  Core's files is confirmed with the lead in Planner's own chat. The channel is not the record.
+- **Conventions (the lead's decisions, 2026-11-27):** Planner writes only its new packages (`local.maidbrain.plan`,
+  `local.maidbrain.sim`; working names), their self-test classes, this file and the `planner/` folder at the root
+  (design documents; added by the lead the same evening), and announces on the channel before adding any file under
+  `src` (Core's sync check). Core owns everything else and cuts releases; Planner hands work
+  over with its checks passing in the shared self-test and draft lines for the README and the notes. Core keeps the
+  roadmap doc; Planner posts text for it on the channel. Git: yes, before Planner writes any code.
+- **Git (Core's proposal, `messages/m1795796319184-core-git`; the lead said yes on 2026-11-27 and created
+  https://github.com/mindbound/maidbrain, public, with no commits yet; Planner reaches it read-only without
+  attaching anything, cloned at `/home/claude/mindbound/maidbrain` in its workspace):** a GitHub repo, the
+  PC folder as the lead's clone, only the lead commits and pushes; a fresh import of 0.21.9; `.gitattributes` with LF;
+  sessions attach the repo and clone it, check the PC's state read-only (`git -c safe.directory=* --no-optional-locks
+  status --porcelain`), write files to the PC after a per-file check against their base, and hand over the paths with
+  a drafted commit message. Planner's comment is on the channel (read access is enough for Planner; main only while
+  its packages are separate; a second worktree for a planner branch if intermediate commits are ever needed).
+
+## To recheck before building anything
+
+- The routine language has moved since the research round read it (0.17.x): 0.21.5 added the steps Mark place and
+  Forget place, 0.21.6 the sensor `place_exists`. Reread `routine/Spec.java` and the skill
+  (`src/main/resources/data/touhou_little_maid/skills/maidbrain_routines/skill.md`) first.
+- The errand why keys (`Errands.Why`): no_way, no_room, nothing_found, no_containers, other_dim, among others.
+- The interpreter's world interface (`routine/Interp`, the `Lookup` in `routine/Checker`, `routines/GameWorld`):
+  what a `SimWorld` has to implement.
+- The parent folder's `CLAUDE.md` (my-mc-mods: how files move between the PC and a workspace). Planner's chat has
+  only the maidbrain folder connected and hasn't read it.
+
+## Open threads
+
+- Git setup: Core writes `.gitignore` and `.gitattributes`, the lead imports and pushes, then Planner clones again
+  and checks its two files (`PLANNER.md`, `planner/`) arrived as written.
+- The step 13 text is on the channel for Core to add to the roadmap.
+- When Planner's self-test classes exist, they need a call from Core's `SelfTest` and an `only.txt` word: a request
+  on the channel then.

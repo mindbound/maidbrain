@@ -1,0 +1,16 @@
+onboardAccessibility:false
+renderDistance:4
+simulationDistance:5
+graphicsMode:0
+maxFps:30
+enableVsync:false
+guiScale:2
+skipMultiplayerWarning:true
+joinedFirstServer:true
+tutorialStep:none
+narrator:0
+particles:2
+renderClouds:"false"
+soundCategory_master:0.0
+soundCategory_music:0.0
+pauseOnLostFocus:false

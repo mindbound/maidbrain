@@ -1,0 +1,3 @@
+Put touhoulittlemaid-1.5.3-neoforge+mc1.21.1.jar and tlm-self-talk-1.4.2-neoforge-1.21.1.jar here (see libs/README.txt).
+Also (0.15.0, the door checks): create-lights-and-controls-1.21.1-2.2.1.jar and create_stats-1.16.0.jar (see libs/README.txt).
+Also (0.16.0, her own pathfinder): sable-neoforge-1.21.1-2.0.6.jar, create_atmospherics-2.0.0-oceans-e638ce3.jar and lithium-neoforge-0.15.4+mc1.21.1.jar (see libs/README.txt).

@@ -1,0 +1,54 @@
+# Build output
+build/
+.gradle/
+out/
+bin/
+*.class
+
+# Third-party jars: libs/README.txt says where to get them
+libs/*.jar
+
+# Release jars and source zips stay on disk, outside git; each release gets a tag
+releases/
+
+# Every client test run rewrites these; a release's source zip keeps that run's set
+docs/screenshots/
+
+# Test runs: only their fixtures are tracked
+run-selftest/*
+!run-selftest/server.properties
+!run-selftest/mods/
+run-selftest/mods/*.jar
+!run-selftest/config/
+run-selftest/config/*
+!run-selftest/config/touhou_little_maid_personality-common.toml
+run-client/*
+!run-client/options.txt
+!run-client/mods/
+run-client/mods/*.jar
+!run-client/config/
+run-client/config/*
+!run-client/config/touhou_little_maid/
+run-client/config/touhou_little_maid/*
+!run-client/config/touhou_little_maid/sites/
+run-client/config/touhou_little_maid/sites/*
+!run-client/config/touhou_little_maid/sites/llm.json
+
+# Files waiting to be deleted by hand, and Claude's scratch space
+_to_delete/
+.claude/
+
+# Python, logs
+__pycache__/
+*.pyc
+*.log
+logs/
+crash-reports/
+
+# IDEs and operating systems
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,202 @@
+{
+  "_comment": "Maid Brain 0.17.10: lights the light rule misses: lamps whose unlit state is a block of its own, and lights lit by their machinery (floodlights, searchlights, stage lights). 0.17.12: more from the second census.",
+  "replace": false,
+  "values": [
+    {
+      "id": "abyssal_decor:abyssal_lantern_off",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:abyssal_lantern_off_bottom",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:abyssal_lantern_off_mid",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:abyssal_lantern_off_top",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:blood_lamp_off_bottom",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:blood_lamp_off_mid",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:blood_lamp_off_top",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:deepbronze_lamp_off",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:iron_lantern_off",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:jade_lamp_off",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:jade_lantern_off",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:rainbow_lamp_off",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:seabrass_lamp_off",
+      "required": false
+    },
+    {
+      "id": "create_stats:stage_light",
+      "required": false
+    },
+    {
+      "id": "create_stats:stage_light_mk2",
+      "required": false
+    },
+    {
+      "id": "lightworks:edge_light",
+      "required": false
+    },
+    {
+      "id": "lightworks:floodlight",
+      "required": false
+    },
+    {
+      "id": "lightworks:headlight",
+      "required": false
+    },
+    {
+      "id": "lightworks:searchlight",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:bellmetal_lantern",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:bellmetal_lantern_bottom",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:bellmetal_lantern_mid",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:bellmetal_lantern_top",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:blood_lantern",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:bulb_lamp_floor",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:bulkhead_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:ceiling_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:ceiling_quartz_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:embedded_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:floor_quartz_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:flower_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:frosted_ceiling_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:indicator_light",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:indicator_light_on",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:seaglass_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:tube_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:tube_lamp_90",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:wall_bulb_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:wall_iron_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:wall_jade_lamp",
+      "required": false
+    },
+    {
+      "id": "abyssal_decor:wall_quartz_lamp",
+      "required": false
+    },
+    {
+      "id": "create_furnitures:tall_andesite_pillar_1_lamp_global",
+      "required": false
+    },
+    {
+      "id": "create_furnitures:tallandesitepillar_2lamp",
+      "required": false
+    },
+    {
+      "id": "create_furnitures:tallandesitepillartop_2lamp",
+      "required": false
+    },
+    {
+      "id": "create_furnitures:tallandesitepillartoplamp",
+      "required": false
+    },
+    {
+      "id": "create_furnitures:tallandesitepillartopmidlelamp",
+      "required": false
+    },
+    {
+      "id": "create_furnitures:tallandesitepillartopsidelamp",
+      "required": false
+    },
+    {
+      "id": "furniture:street_lantern_pot",
+      "required": false
+    },
+    {
+      "id": "tfmg:traffic_light",
+      "required": false
+    }
+  ]
+}

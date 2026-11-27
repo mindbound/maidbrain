@@ -1,0 +1,410 @@
+{
+  "_comment": "Maid Brain 0.17.9: cooking and crafting stations from the pack's mods; vanilla's are found by their kind of block. 0.17.10: more from the census review. 0.17.12: more from the second census. 0.20.2: Visual Workbench's entries out (the mod left the pack).",
+  "replace": false,
+  "values": [
+    {
+      "id": "farmersdelight:stove",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:cooking_pot",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:skillet",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:cutting_board",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:stove",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:pot",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:stockpot",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:millstone",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:shawarma_spit",
+      "required": false
+    },
+    {
+      "id": "candlelight:cooking_pan",
+      "required": false
+    },
+    {
+      "id": "candlelight:cooking_pot",
+      "required": false
+    },
+    {
+      "id": "candlelight:bamboo_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:basalt_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:cobblestone_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:deepslate_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:end_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:granite_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:mud_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:quartz_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:red_nether_bricks_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:sandstone_stove",
+      "required": false
+    },
+    {
+      "id": "candlelight:stone_bricks_stove",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:stove",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:cooking_pot",
+      "required": false
+    },
+    {
+      "id": "bakery:small_cooking_pot",
+      "required": false
+    },
+    {
+      "id": "brewery:brew_kettle",
+      "required": false
+    },
+    {
+      "id": "brewery:brew_oven",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:stove",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:tea_kettle",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:copper_tea_kettle",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:kiln",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:pottery_table",
+      "required": false
+    },
+    {
+      "id": "vinery:apple_press",
+      "required": false
+    },
+    {
+      "id": "vinery:fermentation_barrel",
+      "required": false
+    },
+    {
+      "id": "camping:grill",
+      "required": false
+    },
+    {
+      "id": "scguns:gun_bench",
+      "required": false
+    },
+    {
+      "id": "scguns:exo_suit_bench",
+      "required": false
+    },
+    {
+      "id": "powergrid:circuit_design_table",
+      "required": false
+    },
+    {
+      "id": "backpack_pixel:backpackmaintenancerack",
+      "required": false
+    },
+    {
+      "id": "brewery:copper_brewingstation",
+      "required": false
+    },
+    {
+      "id": "brewery:netherite_brewingstation",
+      "required": false
+    },
+    {
+      "id": "brewery:wooden_brewingstation",
+      "required": false
+    },
+    {
+      "id": "butchery:acacia_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:birch_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:crimson_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:dark_oak_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:jungle_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:mangrove_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:metal_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:oak_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:skin_rack",
+      "required": false
+    },
+    {
+      "id": "butchery:spruce_butchers_table",
+      "required": false
+    },
+    {
+      "id": "butchery:taxidermy_table",
+      "required": false
+    },
+    {
+      "id": "butchery:warped_butchers_table",
+      "required": false
+    },
+    {
+      "id": "create_stats:coffee_machine",
+      "required": false
+    },
+    {
+      "id": "createcolonies:schematic_table",
+      "required": false
+    },
+    {
+      "id": "destroy:test_tube_rack",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:crafting_bowl",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:mincer",
+      "required": false
+    },
+    {
+      "id": "farm_and_charm:roaster",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:oil_pot",
+      "required": false
+    },
+    {
+      "id": "kaleidoscope_cookery:teapot",
+      "required": false
+    },
+    {
+      "id": "lilis_pottery:lilis_pottery_table",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:acacia_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:birch_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:black_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:blue_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:brown_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:cherry_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:crimson_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:cyan_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_microwave",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_oak_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_stove",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_toaster",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:gray_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:green_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:jungle_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:light_blue_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:light_gray_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:light_microwave",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:light_stove",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:light_toaster",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:lime_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:magenta_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:mangrove_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:oak_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:orange_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:pink_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:purple_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:red_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:spruce_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:warped_cutting_board",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:white_grill",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:yellow_grill",
+      "required": false
+    },
+    {
+      "id": "create_stats:induction_range",
+      "required": false
+    },
+    {
+      "id": "create_stats:oven",
+      "required": false
+    },
+    {
+      "id": "herbalbrews:cauldron",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_freezer",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:light_freezer",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:workbench",
+      "required": false
+    }
+  ]
+}

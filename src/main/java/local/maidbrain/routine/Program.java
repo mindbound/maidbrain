@@ -1,0 +1,298 @@
+package local.maidbrain.routine;
+
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * A routine as a tree (0.17.0): steps holding values, with each piece's cell and sides when it has been laid out.
+ * Pure Java, shared by the server and the editor. Read and written by {@link ProgramJson}, checked by {@link Checker},
+ * shown by {@link Render}.
+ */
+public final class Program {
+    public String name;
+    public final List<Step> steps;
+    /** Start's cell, or null before layout. */
+    @Nullable
+    public int[] startAt;
+    public final List<Connector> connectors;
+
+    public Program(String name, List<Step> steps) {
+        this(name, steps, null, new ArrayList<>());
+    }
+
+    public Program(String name, List<Step> steps, @Nullable int[] startAt, List<Connector> connectors) {
+        this.name = name;
+        this.steps = new ArrayList<>(steps);
+        this.startAt = startAt;
+        this.connectors = new ArrayList<>(connectors);
+    }
+
+    /** A grid piece: where it is and which role each side has (up, right, down, left; null = the kind's usual ones). */
+    public abstract static sealed class Piece permits Step, Value {
+        @Nullable
+        public int[] at;
+        @Nullable
+        public String[] sides;
+    }
+
+    public static final class Step extends Piece {
+        public final String kind;
+        public final Map<String, Value> params = new LinkedHashMap<>();
+        public final Map<String, List<Step>> blocks = new LinkedHashMap<>();
+        /** An If with an else: the Else piece's cell and sides. */
+        @Nullable
+        public int[] elseAt;
+        @Nullable
+        public String[] elseSides;
+
+        public Step(String kind) {
+            this.kind = kind;
+        }
+
+        public Step with(String key, Value v) {
+            params.put(key, v);
+            return this;
+        }
+
+        public Step block(String key, List<Step> steps) {
+            blocks.put(key, new ArrayList<>(steps));
+            return this;
+        }
+
+        @Nullable
+        public Spec.StepSpec spec() {
+            return Spec.STEPS.get(kind);
+        }
+    }
+
+    public abstract static sealed class Value extends Piece permits Const, Op, Sensor, ItemValue {}
+
+    /**
+     * 0.17.8: an item piece: one kind of item (its name or id), or "all" / "taken" (Store only); its count, when it has
+     * one, comes from a number piece wired to its count side (any number value, worked out when the step runs). No count:
+     * all there is of it. Where a sensor takes an item (in_bag, in_containers) it's the item alone.
+     */
+    public static final class ItemValue extends Value {
+        public final String item;
+        @Nullable
+        public final Value count;
+
+        public ItemValue(String item, @Nullable Value count) {
+            this.item = item;
+            this.count = count;
+        }
+
+        public boolean isSpecial() {
+            return item.equalsIgnoreCase("all") || item.equalsIgnoreCase("taken");
+        }
+
+        /** The inputs, as for an operator: its count, or none. */
+        public List<Value> args() {
+            return count == null ? List.of() : List.of(count);
+        }
+    }
+
+    /** A constant: a Double, a String or a Boolean. */
+    public static final class Const extends Value {
+        public final Object value;
+
+        public Const(Object value) {
+            this.value = value instanceof Number n && !(value instanceof Double) ? n.doubleValue() : value;
+        }
+
+        public static Const of(Object v) {
+            return new Const(v);
+        }
+    }
+
+    public static final class Op extends Value {
+        public final String op;
+        public final List<Value> args;
+
+        public Op(String op, List<Value> args) {
+            this.op = op;
+            this.args = new ArrayList<>(args);
+        }
+    }
+
+    public static final class Sensor extends Value {
+        public final String name;
+        public final List<Value> args;
+
+        public Sensor(String name, List<Value> args) {
+            this.name = name;
+            this.args = new ArrayList<>(args);
+        }
+    }
+
+    /**
+     * Items for Take, Store and Hand over as a step runs them (0.17.8: worked out from its {@link ItemValue} when the step
+     * starts): kinds with counts, or "all" / "taken" (Store only).
+     */
+    public record Items(List<Stack> stacks, String special) {
+        public static Items of(Stack... s) {
+            return new Items(List.of(s), "");
+        }
+
+        public static Items special(String s) {
+            return new Items(List.of(), s);
+        }
+
+        public boolean isSpecial() {
+            return !special.isEmpty();
+        }
+    }
+
+    /** One kind of item and how many (0: all there is). */
+    public record Stack(String item, int count) {}
+
+    /** A connector piece: carries a wire on from one side to another. */
+    public record Connector(int[] at, String from, String to) {
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Connector c && Arrays.equals(at, c.at) && from.equals(c.from) && to.equals(c.to);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(Arrays.hashCode(at), from, to);
+        }
+    }
+
+    /** Every step, depth first, in order. */
+    public List<Step> allSteps() {
+        List<Step> out = new ArrayList<>();
+        walk(steps, out);
+        return out;
+    }
+
+    private static void walk(List<Step> list, List<Step> out) {
+        for (Step s : list) {
+            out.add(s);
+            for (List<Step> b : s.blocks.values()) walk(b, out);
+        }
+    }
+
+    /** Every value, depth first. */
+    public static void values(Value v, List<Value> out) {
+        out.add(v);
+        if (v instanceof Op o) for (Value a : o.args) values(a, out);
+        if (v instanceof Sensor s) for (Value a : s.args) values(a, out);
+        if (v instanceof ItemValue i && i.count != null) values(i.count, out);
+    }
+
+    /** How many grid pieces it has: Start, steps, Else pieces, values, connectors. */
+    public int pieces() {
+        int n = 1 + connectors.size();
+        for (Step s : allSteps()) {
+            n++;
+            if (s.blocks.containsKey("else")) n++;
+            for (Value v : s.params.values()) {
+                List<Value> vs = new ArrayList<>();
+                values(v, vs);
+                n += vs.size();
+            }
+        }
+        return n;
+    }
+
+    /** Whether any piece has a cell. */
+    public boolean laidOut() {
+        if (startAt != null) return true;
+        for (Step s : allSteps()) {
+            if (s.at != null) return true;
+            for (Value v : s.params.values()) {
+                List<Value> vs = new ArrayList<>();
+                values(v, vs);
+                for (Value x : vs) if (x.at != null) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 0.17.2: whether two routines have the same shape: the same steps in the same blocks, the same values in the same
+     * places, only constants (numbers, words, items) may differ. Then one's layout fits the other piece for piece.
+     */
+    public static boolean sameShape(Program a, Program b) {
+        return sameSteps(a.steps, b.steps);
+    }
+
+    private static boolean sameSteps(List<Step> a, List<Step> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            Step x = a.get(i), y = b.get(i);
+            if (!x.kind.equals(y.kind) || !x.params.keySet().equals(y.params.keySet()) || !x.blocks.keySet().equals(y.blocks.keySet())) return false;
+            if (!new ArrayList<>(x.params.keySet()).equals(new ArrayList<>(y.params.keySet()))) return false;
+            for (String k : x.params.keySet()) if (!sameValue(x.params.get(k), y.params.get(k))) return false;
+            for (String k : x.blocks.keySet()) if (!sameSteps(x.blocks.get(k), y.blocks.get(k))) return false;
+        }
+        return true;
+    }
+
+    private static boolean sameValue(Value a, Value b) {
+        if (a instanceof Const && b instanceof Const) return true;
+        if (a instanceof ItemValue x && b instanceof ItemValue y) return x.count == null ? y.count == null : y.count != null && sameValue(x.count, y.count);
+        if (a instanceof Op x && b instanceof Op y) {
+            if (!x.op.equals(y.op) || x.args.size() != y.args.size()) return false;
+            for (int i = 0; i < x.args.size(); i++) if (!sameValue(x.args.get(i), y.args.get(i))) return false;
+            return true;
+        }
+        if (a instanceof Sensor x && b instanceof Sensor y) {
+            if (!x.name.equals(y.name) || x.args.size() != y.args.size()) return false;
+            for (int i = 0; i < x.args.size(); i++) if (!sameValue(x.args.get(i), y.args.get(i))) return false;
+            return true;
+        }
+        return false;
+    }
+
+    /** 0.17.2: copies every cell and side of {@code from} onto {@code to}, which must have the same shape. */
+    public static void copyLayout(Program from, Program to) {
+        to.startAt = from.startAt == null ? null : from.startAt.clone();
+        to.connectors.clear();
+        to.connectors.addAll(from.connectors);
+        List<Step> fs = from.allSteps(), ts = to.allSteps();
+        for (int i = 0; i < fs.size(); i++) {
+            Step f = fs.get(i), t = ts.get(i);
+            t.at = f.at == null ? null : f.at.clone();
+            t.sides = f.sides == null ? null : f.sides.clone();
+            t.elseAt = f.elseAt == null ? null : f.elseAt.clone();
+            t.elseSides = f.elseSides == null ? null : f.elseSides.clone();
+            for (String k : f.params.keySet()) {
+                List<Value> fv = new ArrayList<>(), tv = new ArrayList<>();
+                values(f.params.get(k), fv);
+                values(t.params.get(k), tv);
+                for (int j = 0; j < fv.size(); j++) {
+                    tv.get(j).at = fv.get(j).at == null ? null : fv.get(j).at.clone();
+                    tv.get(j).sides = fv.get(j).sides == null ? null : fv.get(j).sides.clone();
+                }
+            }
+        }
+    }
+
+    /** Drops every cell and side (the automatic layout places it again). */
+    public void clearLayout() {
+        startAt = null;
+        connectors.clear();
+        for (Step s : allSteps()) {
+            s.at = null;
+            s.sides = null;
+            s.elseAt = null;
+            s.elseSides = null;
+            for (Value v : s.params.values()) {
+                List<Value> vs = new ArrayList<>();
+                values(v, vs);
+                for (Value x : vs) {
+                    x.at = null;
+                    x.sides = null;
+                }
+            }
+        }
+    }
+}

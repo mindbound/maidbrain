@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="maidbrainselftest"
+version="0.1.0"
+displayName="Maid Brain self-test (dev only)"
+
+[[dependencies.maidbrainselftest]]
+modId="maidbrain"
+type="required"
+versionRange="*"
+ordering="AFTER"
+side="BOTH"

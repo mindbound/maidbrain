@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "alexsmobs:end_pirate_door", "required": false},
+    {"id": "netherman:grand_door", "required": false},
+    {"id": "netherman:grand_door_part", "required": false},
+    {"id": "netherman:maze_door", "required": false}
+  ]
+}

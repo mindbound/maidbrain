@@ -1,0 +1,14 @@
+{
+  "_comment": "Maid Brain 0.17.10: signs that aren't sign blocks (exit signs).",
+  "replace": false,
+  "values": [
+    {
+      "id": "industrially_plated:exit_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:fire_emergency_exit_sign",
+      "required": false
+    }
+  ]
+}

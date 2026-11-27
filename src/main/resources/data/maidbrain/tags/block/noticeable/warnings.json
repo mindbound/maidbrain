@@ -1,0 +1,98 @@
+{
+  "_comment": "Maid Brain 0.17.10: warning signs and plaques; what they warn of is in their names. 0.17.12: more from the second census.",
+  "replace": false,
+  "values": [
+    {
+      "id": "createdeco:decal_electrical",
+      "required": false
+    },
+    {
+      "id": "createdeco:decal_fire",
+      "required": false
+    },
+    {
+      "id": "createdeco:decal_fire_diamond",
+      "required": false
+    },
+    {
+      "id": "createdeco:decal_no_entry",
+      "required": false
+    },
+    {
+      "id": "createdeco:decal_radioactive",
+      "required": false
+    },
+    {
+      "id": "createdeco:decal_skull",
+      "required": false
+    },
+    {
+      "id": "createdeco:decal_warning",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:high_voltage_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:biohazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:electricity_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:falling_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:fire_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:generic_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:heat_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:magenta_radiation_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:no_entry_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:radiation_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "industrially_plated:toxicity_hazard_sign",
+      "required": false
+    },
+    {
+      "id": "lightworks:warning_light",
+      "required": false
+    },
+    {
+      "id": "create_stats:klaxon_alarm",
+      "required": false
+    },
+    {
+      "id": "create_stats:sentry_alarm",
+      "required": false
+    },
+    {
+      "id": "create_stats:stats_alarm",
+      "required": false
+    },
+    {
+      "id": "create_submarine:industrial_alarm",
+      "required": false
+    }
+  ]
+}

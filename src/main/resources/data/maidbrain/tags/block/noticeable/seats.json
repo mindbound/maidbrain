@@ -1,0 +1,10 @@
+{
+  "_comment": "Maid Brain 0.17.9: seats a maid can take (Create's).",
+  "replace": false,
+  "values": [
+    {
+      "id": "#create:seats",
+      "required": false
+    }
+  ]
+}

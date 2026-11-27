@@ -1,0 +1,55 @@
+{
+  "_comment": "Maid Brain 0.17.9 (0.17.10: lights, thrusters, warnings, signs, hazards; 0.17.11: markings; 0.17.12: two direct entries): which blocks she notices, as what (step 8, layer 2). Keys are block ids or tags; values: kind, and optionally weight (0-10, 0 = never), state (the property that shows what matters), area (a patch is one thing), name. Blocks not named here are judged by rules (see the census: /maidbrain census blocks).",
+  "values": {
+    "#maidbrain:noticeable/containers": {
+      "kind": "container"
+    },
+    "#maidbrain:noticeable/workstations": {
+      "kind": "workstation"
+    },
+    "#maidbrain:noticeable/beds": {
+      "kind": "bed"
+    },
+    "#maidbrain:noticeable/seats": {
+      "kind": "seat"
+    },
+    "#maidbrain:noticeable/machines": {
+      "kind": "machine"
+    },
+    "#maidbrain:noticeable/infection": {
+      "kind": "infection"
+    },
+    "#maidbrain:noticeable/explosives": {
+      "kind": "explosive"
+    },
+    "#maidbrain:noticeable/landmarks": {
+      "kind": "landmark"
+    },
+    "#maidbrain:noticeable/lights": {
+      "kind": "light"
+    },
+    "#maidbrain:noticeable/thrusters": {
+      "kind": "thruster"
+    },
+    "#maidbrain:noticeable/warnings": {
+      "kind": "warning"
+    },
+    "#maidbrain:noticeable/signs": {
+      "kind": "sign"
+    },
+    "#maidbrain:noticeable/hazards": {
+      "kind": "hazard"
+    },
+    "#maidbrain:noticeable/markings": {
+      "kind": "warning",
+      "weight": 1,
+      "area": true
+    },
+    "netherman:nether_spawner": {
+      "kind": "spawner"
+    },
+    "netherman:labyrinth_teleport": {
+      "kind": "portal"
+    }
+  }
+}

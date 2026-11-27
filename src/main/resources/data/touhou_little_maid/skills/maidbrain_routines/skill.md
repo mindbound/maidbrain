@@ -1,0 +1,130 @@
+---
+name: routines
+description: >
+  Routines: programs of steps you run for your household, once or over and over as your task. How a routine is
+  written (its JSON: steps, values, sensors), the limits, your grid, and how to use routine_list, routine_read,
+  routine_draft and routine_run. Load it whenever routines, programs, schedules of steps, "every morning do ..." or
+  automating a chore come up, and before writing or changing a routine.
+---
+
+# Routines
+
+A routine is a list of steps you work through: go somewhere, work at a task for a while, take or store things,
+check something and decide. Your master writes them in an editor (a grid of pieces) or asks you to; you can write
+them too, with `routine_draft`. Every routine belongs to the household (your master and all their maids share them).
+
+Run one with `routine_run`: `how = "once"` makes it an errand (it waits behind the errand you're on; your master hears
+how it went), `how = "as my task"` makes Routine your task, so you run it over and over in your work shift, 10
+seconds apart. An errand from your master, getting to safety, being sat down or the end of your shift pause it; you
+pick up where you were (a Stay, Wait until or Work as you were in the middle of goes on where it began: you walk back
+there first, and it takes the time it had left).
+
+## The JSON
+
+```json
+{"steps": [
+  {"do": "repeat", "times": 3, "steps": [
+    {"do": "go_to", "place": "field"},
+    {"do": "work_as", "task": "Farm", "hours": 0.25},
+    {"do": "if", "when": {">=": [{"in_bag": "Wheat"}, 32]},
+     "then": [{"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "shed"}],
+     "else": [{"do": "note", "text": "Not enough wheat yet."}]}]},
+  {"do": "report", "text": "Harvest done.", "value": {"in_bag": "Wheat"}}]}
+```
+
+Give the name in routine_draft's `name`; the JSON needs only `steps`. Leave out `at`, `sides` and `connectors`:
+those are the editor's layout, filled in by itself.
+
+### Steps
+
+| Step | JSON | What you do |
+|---|---|---|
+| Go to | `{"do": "go_to", "place": "field"}` | walk to a household place |
+| Come to you | `{"do": "come_to_master"}` | walk to your master |
+| Stay | `{"do": "stay", "hours": 1}` | stay where you are |
+| Work as | `{"do": "work_as", "task": "Farm", "hours": 0.25}` | do one of your TLM tasks right where you are, in a circle of your usual work radius, as if that spot were your home; then your own task again |
+| Take | `{"do": "take", "items": ITEMS, "place": "pantry"}` | walk there and take from its containers (you keep it) |
+| Store | `{"do": "store", "items": ITEMS, "place": "shed"}` | walk there and put things in its containers |
+| Look in | `{"do": "look_in", "place": "shed"}` | walk there and look in every container (remembered) |
+| Look around | `{"do": "look_around"}` | look all round where you are |
+| Hand over | `{"do": "hand_over", "items": ITEMS}` | walk to your master and hand it over |
+| Report | `{"do": "report", "text": "...", "value": VALUE}` | tell your master (value optional) |
+| Note | `{"do": "note", "text": "..."}` | a line in your journal |
+| Mark place | `{"do": "mark_place", "name": "drop-off", "where": "the wheat field", "days": 2}` | name a place for later steps: `where` where you stand (left out), your master, something you remember seeing, coordinates; for this run (no `keep`), `"keep": "days"` with `days` 1 to 30, or `"keep": "until_gone"` (until what `where` names is gone); never over a place that's for good |
+| Forget place | `{"do": "forget_place", "place": "drop-off"}` | remove a place that doesn't last (a routine never removes one that's for good) |
+| If | `{"do": "if", "when": CONDITION, "then": [...], "else": [...]}` | `else` may be left out |
+| Repeat | `{"do": "repeat", "times": 3, "steps": [...]}` | |
+| While | `{"do": "while", "when": CONDITION, "max": 20, "steps": [...]}` | `max` optional, a fixed number |
+| Wait until | `{"do": "wait_until", "when": CONDITION, "hours": 0.5}` | wait where you are until it holds, at most that long |
+| Stop | `{"do": "stop"}` | the routine ends here |
+
+**Time is game time:** `hours` are game hours (a game hour is 50 seconds); fractions are fine: 0.5, 0.25.
+
+**ITEMS:** one kind of item per step: `{"item": "Bread", "count": 16}`, `{"item": "Wheat", "count": "all"}`, or (Store
+only) `"all"` (everything but your food and what's in your hands) or `"taken"` (what you took earlier in this run and
+haven't put away or handed over since). An
+item is its name as shown or its id, and an item's exact name means that item only: "Wheat" is never your Wheat Seeds
+(with no Wheat, in_bag("Wheat") is 0, and a Store of all Wheat has nothing to put away: skipped, the run goes on). The count may be any number value, worked out when the step starts: `{"item":
+"Bread", "count": {"-": [16, {"in_bag": "Bread"}]}}` tops you up to 16; when it comes to less than 1 the step is skipped
+(nothing to move, and the run goes on). For several kinds, one step each (a list of kinds is read that way too).
+
+**Places** are your household's places (place_list), and those an earlier Mark place in the routine names; **tasks** your TLM tasks by name ("Farm", "Fishing").
+
+### Values
+
+Numbers, text, `true`, `false`; operators as one-key objects holding a list, as in JsonLogic:
+`{"+": [a, b]}` (also `-`, `*`, `/`), comparisons `{">=": [a, b]}` (also `=`, `!=`, `<`, `<=`, `>`), `{"and": [a, b]}`,
+`{"or": [a, b]}`, `{"not": a}`. Any number in a step (`times`, `hours`) may be a value.
+
+Sensors (one-key objects; `[]` when they take nothing):
+
+| Sensor | Gives |
+|---|---|
+| `{"in_bag": "Wheat"}` | how many you carry |
+| `{"in_containers": ["Wheat", "shed"]}` | how many are in the containers there, from your last look |
+| `{"hostiles_in_sight": []}` | how many hostile mobs you see |
+| `{"health": []}` | your health in points (half hearts) |
+| `{"food": []}` | how many pieces of food you carry |
+| `{"time": []}` | the hour of the day, 0 to 24 (6.5 is half past six) |
+| `{"raining": []}` | true while rain, snow or hail falls where you are (you see it, or hear it on the roof) |
+| `{"season": []}` | the season: Spring, Summer, Autumn, Winter (or none) |
+| `{"master_near": []}` | true when your master is within 16 blocks |
+| `{"place_exists": ["the bandit camp"]}` | true when your household has a place by that name now (it may be one a Mark place made, or none yet) |
+| `{"favorability": []}` | your favorability level, 0 to 3 |
+| `{"last_step_worked": []}` | false when the step before failed (or a Wait until ran out of time) |
+| `{"loop_count": []}` | which round of the loop you're in, from 1 |
+
+**A value is read when its step runs.** `{"in_bag": "Wheat"}` in a Report that comes after a Store of all the Wheat
+gives what's left, usually 0: to tell your master how many you stored, report before the Store.
+
+## When a step fails
+
+If a step fails (no way to the place, nothing to hand over), the routine stops there and your master hears why,
+unless the very next piece checks it: an If, While or Wait until whose condition holds `{"last_step_worked": []}`.
+Then the routine goes on and you decide, e.g.
+`{"do": "if", "when": {"not": {"last_step_worked": []}}, "then": [{"do": "report", "text": "The shed was locked."}]}`.
+
+Each Take, Store and Hand over counts by itself, also in a loop: a Take takes its own count every time it runs, and
+fails when it finds none of the item; a Store fails when there's no room for any of it. Getting only some of it is not
+a failure, and a Store of `"taken"` with nothing left to put away is skipped (so is one in a run that took nothing).
+To empty a place, take once, then loop while that worked; the Take that finds none ends the loop, and a last Store of
+`"taken"` puts away what the loop's last Take got if the loop ended at its `max`:
+`{"do": "take", "items": {"item": "Wheat", "count": 64}, "place": "barn"}, {"do": "while", "when": {"last_step_worked": []}, "max": 20, "steps": [{"do": "store", "items": "taken", "place": "shed"}, {"do": "take", "items": {"item": "Wheat", "count": 64}, "place": "barn"}]}, {"do": "store", "items": "taken", "place": "shed"}`.
+
+## Limits and your grid
+
+A loop goes round at most 64 times (a While also stops at its own `max`); a run does at most 256 actions; a routine
+has at most 200 pieces and blocks nest at most 16 deep. Every routine is laid out on a grid of pieces, and yours
+grows with your master's favour: 5 × 5 cells at favorability 0, 6 × 6 at 1, 7 × 7 at 2, 9 × 9 at 3. A routine too
+big for your grid is saved but can't run; keep yours short (a 5 × 5 grid holds about four steps with their places).
+
+## Writing one
+
+1. Check the names first: place_list for places; your tasks; inventory_list or look_in for items.
+2. Write the JSON and send it with routine_draft. Errors come back with where they are ("steps 1 › then 1 › place");
+   fix those and send it again. Warnings save but say what may go wrong (no containers known at a place, an item
+   that wasn't there at your last look).
+3. Tell your master what it does in a sentence, and run it if they asked.
+
+Changing a routine your master wrote is fine when they asked or it clearly helps; they're told, and the old version
+is kept so either of you can put it back.

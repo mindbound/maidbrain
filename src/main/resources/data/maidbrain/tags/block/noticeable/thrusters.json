@@ -1,0 +1,122 @@
+{
+  "_comment": "Maid Brain 0.17.10: thrusters, rocket motors and jet exhausts (firing or not, by their powered or lit property where they have one; the rest by their block entity, later).",
+  "replace": false,
+  "values": [
+    {
+      "id": "createpropulsion:creative_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:creative_vector_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:ion_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:liquid_vector_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:solid_fuel_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:vector_thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:celebration_thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:creative_rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "createthrusters:thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:booster_thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:brass_encased_rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:copper_encased_rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:creative_thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:engine_nozzle",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:ion_engine",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:railway_encased_rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:rocket_thruster",
+      "required": false
+    },
+    {
+      "id": "rocketnautics:vector_thruster",
+      "required": false
+    },
+    {
+      "id": "warium_sable:compact_rcs_thruster",
+      "required": false
+    },
+    {
+      "id": "warium_sable:jet_exhaust",
+      "required": false
+    },
+    {
+      "id": "warium_sable:liquid_fuel_rocket",
+      "required": false
+    },
+    {
+      "id": "warium_sable:solid_fuel_rocket",
+      "required": false
+    },
+    {
+      "id": "warium_sable:test_thruster",
+      "required": false
+    },
+    {
+      "id": "warium_sable:vtol_exhaust",
+      "required": false
+    },
+    {
+      "id": "wariumce:after_burner",
+      "required": false
+    },
+    {
+      "id": "wariumce:jet_exhaust",
+      "required": false
+    }
+  ]
+}

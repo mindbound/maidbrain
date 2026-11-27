@@ -1,0 +1,1290 @@
+{
+  "_comment": "Maid Brain 0.17.9: the machines you'd point at; not shafts, cogs, belts or pipes. 0.17.10: more from the census review. 0.17.12: more from the second census. 0.18.2: Create: Railgun's rail and core (the user, from the first look in the pack). 0.20.2: Design n' Decor's entries out (the mod left the pack), Create: Simulated Additions' engines in.",
+  "replace": false,
+  "values": [
+    {
+      "id": "create:water_wheel",
+      "required": false
+    },
+    {
+      "id": "create:large_water_wheel",
+      "required": false
+    },
+    {
+      "id": "create:windmill_bearing",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_bearing",
+      "required": false
+    },
+    {
+      "id": "create:clockwork_bearing",
+      "required": false
+    },
+    {
+      "id": "create:steam_engine",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_press",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_mixer",
+      "required": false
+    },
+    {
+      "id": "create:encased_fan",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "create:deployer",
+      "required": false
+    },
+    {
+      "id": "create:crushing_wheel",
+      "required": false
+    },
+    {
+      "id": "create:millstone",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_crafter",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_arm",
+      "required": false
+    },
+    {
+      "id": "create:hand_crank",
+      "required": false
+    },
+    {
+      "id": "create:blaze_burner",
+      "required": false
+    },
+    {
+      "id": "create:basin",
+      "required": false
+    },
+    {
+      "id": "create:spout",
+      "required": false
+    },
+    {
+      "id": "create:item_drain",
+      "required": false
+    },
+    {
+      "id": "create:depot",
+      "required": false
+    },
+    {
+      "id": "create:mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "create:creative_motor",
+      "required": false
+    },
+    {
+      "id": "create:schematicannon",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:diesel_engine",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:large_diesel_engine",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:huge_diesel_engine",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:pumpjack_bearing",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:bulk_fermenter",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:distillation_tank",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:burner",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:black_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:blue_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:brown_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:cyan_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:gray_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:green_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:light_blue_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:light_gray_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:lime_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:magenta_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:orange_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:pink_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:purple_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:red_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:white_electric_motor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:yellow_electric_motor",
+      "required": false
+    },
+    {
+      "id": "tfmg:coke_oven",
+      "required": false
+    },
+    {
+      "id": "tfmg:blast_stove",
+      "required": false
+    },
+    {
+      "id": "tfmg:compressor",
+      "required": false
+    },
+    {
+      "id": "tfmg:generator",
+      "required": false
+    },
+    {
+      "id": "tfmg:creative_generator",
+      "required": false
+    },
+    {
+      "id": "tfmg:electric_motor",
+      "required": false
+    },
+    {
+      "id": "tfmg:heavy_electric_motor",
+      "required": false
+    },
+    {
+      "id": "tfmg:industrial_mixer",
+      "required": false
+    },
+    {
+      "id": "tfmg:large_engine",
+      "required": false
+    },
+    {
+      "id": "tfmg:radial_engine",
+      "required": false
+    },
+    {
+      "id": "tfmg:regular_engine",
+      "required": false
+    },
+    {
+      "id": "tfmg:simple_large_engine",
+      "required": false
+    },
+    {
+      "id": "tfmg:turbine_engine",
+      "required": false
+    },
+    {
+      "id": "tfmg:steel_distillation_controller",
+      "required": false
+    },
+    {
+      "id": "tfmg:casting_basin",
+      "required": false
+    },
+    {
+      "id": "powergrid:electric_motor",
+      "required": false
+    },
+    {
+      "id": "powergrid:constant_speed_motor",
+      "required": false
+    },
+    {
+      "id": "powergrid:electric_fan",
+      "required": false
+    },
+    {
+      "id": "powergrid:solar_panel_bearing",
+      "required": false
+    },
+    {
+      "id": "powergrid:generator_housing",
+      "required": false
+    },
+    {
+      "id": "powergrid:vertical_generator_housing",
+      "required": false
+    },
+    {
+      "id": "powergrid:basin_heater",
+      "required": false
+    },
+    {
+      "id": "goingnuclear:reactor_controller",
+      "required": false
+    },
+    {
+      "id": "goingnuclear:steam_turbine",
+      "required": false
+    },
+    {
+      "id": "goingnuclear:low_pressure_turbine",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:cannon_mount",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:fixed_cannon_mount",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:cannon_drill",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:cannon_builder",
+      "required": false
+    },
+    {
+      "id": "createbigcannons:cannon_loader",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:compact_cannon_mount",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:compact_autocannon_mount",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:vertical_compact_cannon_mount",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:automatic_cannon_controller",
+      "required": false
+    },
+    {
+      "id": "scguns:mechanical_press",
+      "required": false
+    },
+    {
+      "id": "scguns:powered_mechanical_press",
+      "required": false
+    },
+    {
+      "id": "scguns:polar_generator",
+      "required": false
+    },
+    {
+      "id": "aeronautics:andesite_propeller",
+      "required": false
+    },
+    {
+      "id": "aeronautics:gyroscopic_propeller_bearing",
+      "required": false
+    },
+    {
+      "id": "aeronautics:propeller_bearing",
+      "required": false
+    },
+    {
+      "id": "aeronautics:smart_propeller",
+      "required": false
+    },
+    {
+      "id": "aeronautics:wooden_propeller",
+      "required": false
+    },
+    {
+      "id": "aeronauticswinds:anchor_winch",
+      "required": false
+    },
+    {
+      "id": "butchery:meat_grinder",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:autocannon_ammo_feed",
+      "required": false
+    },
+    {
+      "id": "cbc_firepower_components:cannon_magazine_loader",
+      "required": false
+    },
+    {
+      "id": "cbcmodernwarfare:smoke_discharger",
+      "required": false
+    },
+    {
+      "id": "create_massive_turbines:huge_turbine_rotor",
+      "required": false
+    },
+    {
+      "id": "create_massive_turbines:industrial_alternator_core",
+      "required": false
+    },
+    {
+      "id": "create_massive_turbines:large_turbine_rotor",
+      "required": false
+    },
+    {
+      "id": "create_massive_turbines:turbine_rotor",
+      "required": false
+    },
+    {
+      "id": "create_power_loader:andesite_chunk_loader",
+      "required": false
+    },
+    {
+      "id": "create_power_loader:brass_chunk_loader",
+      "required": false
+    },
+    {
+      "id": "create_riftborne:rift_engine_base",
+      "required": false
+    },
+    {
+      "id": "create_riftborne:rift_engine_core",
+      "required": false
+    },
+    {
+      "id": "create_riftborne:rift_engine_stabilizer",
+      "required": false
+    },
+    {
+      "id": "create_riftborne:tether_winch",
+      "required": false
+    },
+    {
+      "id": "create_stats:arc_furnace",
+      "required": false
+    },
+    {
+      "id": "create_stats:biofuel_burner",
+      "required": false
+    },
+    {
+      "id": "create_stats:capacitor_bank",
+      "required": false
+    },
+    {
+      "id": "create_stats:fe_motor_mk1",
+      "required": false
+    },
+    {
+      "id": "create_stats:fe_motor_mk2",
+      "required": false
+    },
+    {
+      "id": "create_stats:induction_heater",
+      "required": false
+    },
+    {
+      "id": "create_stats:induction_smelter",
+      "required": false
+    },
+    {
+      "id": "create_stats:industrial_alternator",
+      "required": false
+    },
+    {
+      "id": "create_stats:kinetic_dynamo",
+      "required": false
+    },
+    {
+      "id": "create_stats:open_frame_dynamo",
+      "required": false
+    },
+    {
+      "id": "create_stats:starter_capacitor",
+      "required": false
+    },
+    {
+      "id": "create_submarine:electrolyzer",
+      "required": false
+    },
+    {
+      "id": "create_submarine:submarine_propeller",
+      "required": false
+    },
+    {
+      "id": "createcasing:andesite_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:copper_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:copper_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:copper_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:copper_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:copper_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:copper_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:copper_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:creative_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:creative_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:creative_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:creative_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:creative_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:creative_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:creative_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:industrial_iron_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:industrial_iron_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:industrial_iron_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:industrial_iron_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:industrial_iron_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:industrial_iron_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:industrial_iron_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:railway_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:railway_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:railway_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:railway_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:railway_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:railway_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:railway_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:refined_radiance_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:refined_radiance_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:refined_radiance_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:refined_radiance_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:refined_radiance_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:refined_radiance_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:refined_radiance_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:shadow_steel_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:shadow_steel_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:shadow_steel_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:shadow_steel_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:shadow_steel_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:shadow_steel_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:shadow_steel_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:weathered_iron_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:weathered_iron_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:weathered_iron_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:weathered_iron_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:weathered_iron_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:weathered_iron_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:weathered_iron_press",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_deployer",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_depot",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_encased_fan",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_mechanical_drill",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_mechanical_saw",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_mixer",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_press",
+      "required": false
+    },
+    {
+      "id": "createcobblestone:mechanical_generator",
+      "required": false
+    },
+    {
+      "id": "createdieselgenerators:chemical_turret",
+      "required": false
+    },
+    {
+      "id": "createfirefightingadd:high_pressure_pump",
+      "required": false
+    },
+    {
+      "id": "createfirefightingadd:pipeline_turbine",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:stirling_engine",
+      "required": false
+    },
+    {
+      "id": "createthrusters:alternator",
+      "required": false
+    },
+    {
+      "id": "createthrusters:industrial_motor",
+      "required": false
+    },
+    {
+      "id": "destroy:centrifuge",
+      "required": false
+    },
+    {
+      "id": "destroy:creative_pump",
+      "required": false
+    },
+    {
+      "id": "destroy:dynamo",
+      "required": false
+    },
+    {
+      "id": "dndesires:creative_gear_motor",
+      "required": false
+    },
+    {
+      "id": "dndesires:gold_mixer",
+      "required": false
+    },
+    {
+      "id": "dndesires:hydraulic_press",
+      "required": false
+    },
+    {
+      "id": "dndesires:industrial_fan",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:alternator_brushes",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:alternator_rotor",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:electric_pump",
+      "required": false
+    },
+    {
+      "id": "electroenergetics:three_phase_alternator_brushes",
+      "required": false
+    },
+    {
+      "id": "framedblocks:powered_framing_saw",
+      "required": false
+    },
+    {
+      "id": "frostworks:compressor",
+      "required": false
+    },
+    {
+      "id": "gnkinetics:creative_gear_motor",
+      "required": false
+    },
+    {
+      "id": "goingnuclear:gas_centrifuge",
+      "required": false
+    },
+    {
+      "id": "petrolsparts:brass_depot",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:dark_electricity_generator",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:light_electricity_generator",
+      "required": false
+    },
+    {
+      "id": "scguns:ammo_turret_module",
+      "required": false
+    },
+    {
+      "id": "scguns:auto_turret",
+      "required": false
+    },
+    {
+      "id": "scguns:basic_turret",
+      "required": false
+    },
+    {
+      "id": "scguns:shell_catcher_turret_module",
+      "required": false
+    },
+    {
+      "id": "scguns:shotgun_turret",
+      "required": false
+    },
+    {
+      "id": "scguns:sniper_turret",
+      "required": false
+    },
+    {
+      "id": "simulated:black_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:blue_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:brown_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:cyan_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:gray_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:green_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:light_blue_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:light_gray_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:lime_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:magenta_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:orange_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:pink_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:purple_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:red_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:rope_winch",
+      "required": false
+    },
+    {
+      "id": "simulated:white_portable_engine",
+      "required": false
+    },
+    {
+      "id": "simulated:yellow_portable_engine",
+      "required": false
+    },
+    {
+      "id": "synaxis:dynamic_joint_motor",
+      "required": false
+    },
+    {
+      "id": "tfmg:aluminum_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "tfmg:blast_furnace_hatch",
+      "required": false
+    },
+    {
+      "id": "tfmg:blast_furnace_output",
+      "required": false
+    },
+    {
+      "id": "tfmg:brass_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "tfmg:cast_iron_chemical_vat",
+      "required": false
+    },
+    {
+      "id": "tfmg:cast_iron_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "tfmg:electric_pump",
+      "required": false
+    },
+    {
+      "id": "tfmg:fireproof_chemical_vat",
+      "required": false
+    },
+    {
+      "id": "tfmg:plastic_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "tfmg:rotor",
+      "required": false
+    },
+    {
+      "id": "tfmg:steel_chemical_vat",
+      "required": false
+    },
+    {
+      "id": "tfmg:steel_mechanical_pump",
+      "required": false
+    },
+    {
+      "id": "warium_sable:basic_propeller",
+      "required": false
+    },
+    {
+      "id": "warium_sable:blank_engine",
+      "required": false
+    },
+    {
+      "id": "warium_sable:boat_propeller",
+      "required": false
+    },
+    {
+      "id": "warium_sable:control_rotor",
+      "required": false
+    },
+    {
+      "id": "warium_sable:five_blade_propeller",
+      "required": false
+    },
+    {
+      "id": "warium_sable:four_blade_propeller",
+      "required": false
+    },
+    {
+      "id": "warium_sable:heli_rotor",
+      "required": false
+    },
+    {
+      "id": "warium_sable:heli_rotor_3_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:heli_rotor_4_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:heli_rotor_5_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:heli_rotor_6_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:large_heli_rotor",
+      "required": false
+    },
+    {
+      "id": "warium_sable:large_heli_rotor_3_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:large_heli_rotor_4_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:large_heli_rotor_5_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:large_heli_rotor_6_blade",
+      "required": false
+    },
+    {
+      "id": "warium_sable:medium_bypass_compressor",
+      "required": false
+    },
+    {
+      "id": "warium_sable:propeller",
+      "required": false
+    },
+    {
+      "id": "warium_sable:six_blade_propeller",
+      "required": false
+    },
+    {
+      "id": "warium_sable:three_blade_propeller",
+      "required": false
+    },
+    {
+      "id": "wariumce:artillery_autoloader",
+      "required": false
+    },
+    {
+      "id": "wariumce:artillery_charge_loader",
+      "required": false
+    },
+    {
+      "id": "wariumce:assembly_centrifuge_middle",
+      "required": false
+    },
+    {
+      "id": "wariumce:assembly_circuit_fabricator",
+      "required": false
+    },
+    {
+      "id": "wariumce:assembly_crusher",
+      "required": false
+    },
+    {
+      "id": "wariumce:assembly_depot",
+      "required": false
+    },
+    {
+      "id": "wariumce:assembly_furnace",
+      "required": false
+    },
+    {
+      "id": "wariumce:assembly_machine",
+      "required": false
+    },
+    {
+      "id": "wariumce:assembly_mechanical_fabricator",
+      "required": false
+    },
+    {
+      "id": "wariumce:autoloader",
+      "required": false
+    },
+    {
+      "id": "wariumce:blast_furnace",
+      "required": false
+    },
+    {
+      "id": "wariumce:breeder_reactor_interface",
+      "required": false
+    },
+    {
+      "id": "wariumce:breeder_reactor_port",
+      "required": false
+    },
+    {
+      "id": "wariumce:engine_cyllinder",
+      "required": false
+    },
+    {
+      "id": "wariumce:foundry",
+      "required": false
+    },
+    {
+      "id": "wariumce:generator",
+      "required": false
+    },
+    {
+      "id": "wariumce:jet_compressor",
+      "required": false
+    },
+    {
+      "id": "wariumce:jet_turbine",
+      "required": false
+    },
+    {
+      "id": "wariumce:large_electric_motor",
+      "required": false
+    },
+    {
+      "id": "wariumce:medium_diesel_engine",
+      "required": false
+    },
+    {
+      "id": "wariumce:medium_petrol_engine",
+      "required": false
+    },
+    {
+      "id": "wariumce:mineral_grinder",
+      "required": false
+    },
+    {
+      "id": "wariumce:power_reactor_interface",
+      "required": false
+    },
+    {
+      "id": "wariumce:power_reactor_port",
+      "required": false
+    },
+    {
+      "id": "wariumce:refinery",
+      "required": false
+    },
+    {
+      "id": "wariumce:refinery_tower",
+      "required": false
+    },
+    {
+      "id": "wariumce:small_diesel_engine",
+      "required": false
+    },
+    {
+      "id": "wariumce:small_petrol_engine",
+      "required": false
+    },
+    {
+      "id": "wariumce:solar_generator",
+      "required": false
+    },
+    {
+      "id": "wariumce:thermal_furnace",
+      "required": false
+    },
+    {
+      "id": "create:lit_blaze_burner",
+      "required": false
+    },
+    {
+      "id": "aeronautics:adjustable_burner",
+      "required": false
+    },
+    {
+      "id": "aeronauticswinds:creative_greenhouse_radiator",
+      "required": false
+    },
+    {
+      "id": "aeronauticswinds:greenhouse_radiator",
+      "required": false
+    },
+    {
+      "id": "create_flight_control:navigation_terminal",
+      "required": false
+    },
+    {
+      "id": "create_power_loader:empty_andesite_chunk_loader",
+      "required": false
+    },
+    {
+      "id": "create_power_loader:empty_brass_chunk_loader",
+      "required": false
+    },
+    {
+      "id": "create_riftborne:shulker_burner",
+      "required": false
+    },
+    {
+      "id": "create_riftborne:stasis_core",
+      "required": false
+    },
+    {
+      "id": "create_stats:kinetic_flywheel",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:solid_burner",
+      "required": false
+    },
+    {
+      "id": "destroy:cooler",
+      "required": false
+    },
+    {
+      "id": "legendarysurvivaloverhaul:heater",
+      "required": false
+    },
+    {
+      "id": "minecraft:dispenser",
+      "required": false
+    },
+    {
+      "id": "minecraft:dropper",
+      "required": false
+    },
+    {
+      "id": "petrolsparts:friction_heater",
+      "required": false
+    },
+    {
+      "id": "powergrid:nether_transformer",
+      "required": false
+    },
+    {
+      "id": "scguns:lightning_battery",
+      "required": false
+    },
+    {
+      "id": "tfmg:firebox",
+      "required": false
+    },
+    {
+      "id": "tfmg:flarestack",
+      "required": false
+    },
+    {
+      "id": "touhou_little_maid_personality:chunk_stabilizer",
+      "required": false
+    },
+    {
+      "id": "createrailgun:railgun_rail",
+      "required": false
+    },
+    {
+      "id": "createrailgun:railgun_core",
+      "required": false
+    },
+    {
+      "id": "create_simulated_additions:ckbg_mid_drive_engine",
+      "required": false
+    },
+    {
+      "id": "create_simulated_additions:ckbgi_2_engine",
+      "required": false
+    },
+    {
+      "id": "create_simulated_additions:ckbgv_4_engine",
+      "required": false
+    }
+  ]
+}

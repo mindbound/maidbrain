@@ -1,0 +1,366 @@
+{
+  "_comment": "Maid Brain 0.17.9: things worth knowing where they are, with little weight. 0.17.10: more from the census review. 0.17.12: more from the second census.",
+  "replace": false,
+  "values": [
+    {
+      "id": "touhou_little_maid:altar",
+      "required": false
+    },
+    {
+      "id": "computercraft:computer_normal",
+      "required": false
+    },
+    {
+      "id": "computercraft:computer_advanced",
+      "required": false
+    },
+    {
+      "id": "computercraft:monitor_normal",
+      "required": false
+    },
+    {
+      "id": "computercraft:monitor_advanced",
+      "required": false
+    },
+    {
+      "id": "create:black_postbox",
+      "required": false
+    },
+    {
+      "id": "create:blue_postbox",
+      "required": false
+    },
+    {
+      "id": "create:brown_postbox",
+      "required": false
+    },
+    {
+      "id": "create:cyan_postbox",
+      "required": false
+    },
+    {
+      "id": "create:gray_postbox",
+      "required": false
+    },
+    {
+      "id": "create:green_postbox",
+      "required": false
+    },
+    {
+      "id": "create:light_blue_postbox",
+      "required": false
+    },
+    {
+      "id": "create:light_gray_postbox",
+      "required": false
+    },
+    {
+      "id": "create:lime_postbox",
+      "required": false
+    },
+    {
+      "id": "create:magenta_postbox",
+      "required": false
+    },
+    {
+      "id": "create:orange_postbox",
+      "required": false
+    },
+    {
+      "id": "create:pink_postbox",
+      "required": false
+    },
+    {
+      "id": "create:purple_postbox",
+      "required": false
+    },
+    {
+      "id": "create:red_postbox",
+      "required": false
+    },
+    {
+      "id": "create:track_station",
+      "required": false
+    },
+    {
+      "id": "create:white_postbox",
+      "required": false
+    },
+    {
+      "id": "create:yellow_postbox",
+      "required": false
+    },
+    {
+      "id": "mctradepost:blockhutmarketplace",
+      "required": false
+    },
+    {
+      "id": "mctradepost:blockhutoutpost",
+      "required": false
+    },
+    {
+      "id": "mctradepost:blockhutpetshop",
+      "required": false
+    },
+    {
+      "id": "mctradepost:blockhutrecycling",
+      "required": false
+    },
+    {
+      "id": "mctradepost:blockhutresort",
+      "required": false
+    },
+    {
+      "id": "mctradepost:blockhutstation",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutalchemist",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutarchery",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutbaker",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutbarracks",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutbarrackstower",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutbeekeeper",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutblacksmith",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutbuilder",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutchickenherder",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutcitizen",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutcombatacademy",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutcomposter",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutconcretemixer",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutcook",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutcowboy",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutcrusher",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutdeliveryman",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutdyer",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutenchanter",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutfarmer",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutfield",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutfisherman",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutfletcher",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutflorist",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutgatehouse",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutglassblower",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutgraveyard",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutguardtower",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhuthospital",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutkitchen",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutlibrary",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutlumberjack",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutmechanic",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutminer",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutmysticalsite",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutnetherworker",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutplantation",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutrabbithutch",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutsawmill",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutschool",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutshepherd",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutsifter",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutsmeltery",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutstable",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutstonemason",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutstonesmeltery",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutswineherder",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhuttavern",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhuttownhall",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutuniversity",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockhutwarehouse",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockpostbox",
+      "required": false
+    },
+    {
+      "id": "minecolonies:blockstash",
+      "required": false
+    },
+    {
+      "id": "selling_bin:selling_bin",
+      "required": false
+    },
+    {
+      "id": "create_afn:directional_mailbox",
+      "required": false
+    },
+    {
+      "id": "create_afn:logistics_mailbox",
+      "required": false
+    },
+    {
+      "id": "create_afn:mailbox",
+      "required": false
+    },
+    {
+      "id": "create_afn:modulating_mailbox",
+      "required": false
+    },
+    {
+      "id": "create_afn:stock_mailbox",
+      "required": false
+    },
+    {
+      "id": "minecraft:vault",
+      "required": false
+    },
+    {
+      "id": "netherman:altar",
+      "required": false
+    },
+    {
+      "id": "refurbished_furniture:post_box",
+      "required": false
+    }
+  ]
+}

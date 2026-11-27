@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "hearth_and_timber:sliding_barn_door", "required": false},
+    {"id": "hearth_and_timber:sliding_hayloft_door", "required": false},
+    {"id": "hearth_and_timber:sliding_stable_door", "required": false}
+  ]
+}
