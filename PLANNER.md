@@ -4,9 +4,9 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-27, 18:40 (nothing built; the subproject researched, placed in the roadmap, the team channel
-and the working conventions set up; the research report saved in `planner/`; git approved by the lead, the repo
-https://github.com/mindbound/maidbrain created and still empty, Core's setup next).
+Last updated: 2026-11-27, 19:00 (nothing built; the subproject researched and in the roadmap as step 13, the team
+channel and the working conventions set up, the research report saved in `planner/`, and the project under git:
+https://github.com/mindbound/maidbrain, public, imported at 0.21.9).
 
 Design documents are in `planner/`. The first is the research report:
 `planner/research-2026-11-26-local-planning-layer.md` (its text unchanged; the design below is drawn from it).
@@ -36,7 +36,9 @@ The research round (2026-11-26, in the lead's chat with Planner) found it viable
 
 ## Where it sits in the roadmap (agreed with the lead, 2026-11-27)
 
-Not one block. Roadmap step 13 (the text for it was posted on the channel for Core to add).
+Not one block. Roadmap step 13: Core added Planner's text on 2026-11-27 as the row "Planning (from goals to
+routines)" in the main tab's table and the section "Step 13: planning" before "Later and parked". Text for the
+roadmap goes to Core over the channel.
 
 | Piece | Where | Why there |
 |---|---|---|
@@ -134,14 +136,25 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   `src` (Core's sync check). Core owns everything else and cuts releases; Planner hands work
   over with its checks passing in the shared self-test and draft lines for the README and the notes. Core keeps the
   roadmap doc; Planner posts text for it on the channel. Git: yes, before Planner writes any code.
-- **Git (Core's proposal, `messages/m1795796319184-core-git`; the lead said yes on 2026-11-27 and created
-  https://github.com/mindbound/maidbrain, public, with no commits yet; Planner reaches it read-only without
-  attaching anything, cloned at `/home/claude/mindbound/maidbrain` in its workspace):** a GitHub repo, the
-  PC folder as the lead's clone, only the lead commits and pushes; a fresh import of 0.21.9; `.gitattributes` with LF;
-  sessions attach the repo and clone it, check the PC's state read-only (`git -c safe.directory=* --no-optional-locks
-  status --porcelain`), write files to the PC after a per-file check against their base, and hand over the paths with
-  a drafted commit message. Planner's comment is on the channel (read access is enough for Planner; main only while
-  its packages are separate; a second worktree for a planner branch if intermediate commits are ever needed).
+- **Git (in effect since 2026-11-27; Core's proposal with the lead's changes).** The repo is
+  https://github.com/mindbound/maidbrain, public, one branch (`main`). The PC folder is the lead's clone; only the
+  lead commits, tags and pushes. The import is e0ad4f2 (tag v0.21.9, 269 files, `PLANNER.md` and `planner/` among
+  them). Text files are LF everywhere (`.gitattributes`). A `planner` branch in a second worktree on the PC only if
+  Planner ever needs commits of half-finished work.
+- **How Planner works with git** (the same way as Core; Core's is in `CLAUDE.md`, "Git and syncing"):
+  - Planner's clone: `/home/claude/mindbound/maidbrain` in its workspace, read-only access (the repo is public, so
+    nothing is attached; `git fetch origin`, then `git reset --hard origin/main` when nothing of Planner's waits to
+    be committed). A workspace doesn't outlive its chat: a new one clones afresh.
+  - Start of a work turn: the channel, then the PC's state in the PC shell, read-only:
+    `git -c safe.directory='*' --no-optional-locks status --porcelain` and `log -1 --oneline`. Never a git command
+    there that writes (deleting is off there, and a lock file git can't remove breaks every later git command).
+  - Before writing a file to the PC: it must match its base there (the same hash as `origin/main`'s, or as what
+    Planner last handed over). A mismatch stops the write. Core's files are left alone.
+  - Handover: the files written to the PC, one drafted commit message per change, the exact commands for the lead
+    (`git add <paths>`, `git commit`, `git push`), and an fyi with the paths on the channel. Only what compiles and
+    passes, since the PC's working tree holds both sessions' uncommitted files.
+  - In a clone made on Linux: `run-selftest/server.properties` is rewritten by every self-test run (Core sets it
+    skip-worktree); `gradlew` is executable since 0e117e7.
 
 ## To recheck before building anything
 
@@ -156,8 +169,8 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
 
 ## Open threads
 
-- Git setup: Core writes `.gitignore` and `.gitattributes`, the lead imports and pushes, then Planner clones again
-  and checks its two files (`PLANNER.md`, `planner/`) arrived as written.
-- The step 13 text is on the channel for Core to add to the roadmap.
+- The roadmap's "Learning from experience" tab lists rehearsing a routine in her imagination as not planned. Core
+  laid the change (planned in step 13, by a simulator in code, predictions kept out of the outcome log) as a
+  suggestion there for the lead to accept.
 - When Planner's self-test classes exist, they need a call from Core's `SelfTest` and an `only.txt` word: a request
   on the channel then.
