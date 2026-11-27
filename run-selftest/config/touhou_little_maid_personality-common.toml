@@ -3,14 +3,16 @@
 	promptInject = false
 
 [hoyi]
-	#Whether Hoyi (the calamity merchant) may spawn naturally (server side).
-	#Existing Hoyi are unaffected; turning this off only stops new natural spawns.
-	#Default true = original behaviour.
-	naturalSpawn = false
 	#How many trades a Hoyi (the calamity merchant) offers when her offer list is first rolled (server side).The trade table has at most 26 rows; a partial Fisher-Yates shuffle picks this many distinct rows,and the rolled offers are then stored in the entity NBT as they are (Hoyi that already exist keep their list).0 means she offers nothing at all: right-clicking such a Hoyi does not open the trading screen(HoyiEntity refuses to open it when the offer list is empty), so she simply cannot be traded with.Default 6, which is the original hard-coded behaviour.
 	# Default: 6
 	# Range: 0 ~ 26
 	offerCount = 6
+	#Hoyi (the calamity merchant) natural spawn mode (server side): OFF / RARE / COMMON.
+	#RARE is the original pacing (roughly one Hoyi per three hours on average);
+	#COMMON scales that up three times (roughly one per hour); OFF stops new natural spawns.
+	#Existing Hoyi are unaffected by this setting.
+	#Allowed Values: OFF, RARE, COMMON
+	spawnMode = "OFF"
 
 [personality]
 	#Whether naturally spawned yandere maids are allowed
@@ -179,6 +181,8 @@
 	#Personality event system (server side): every personality's good / bad / special-good / special-bad events.
 	#Default true. When disabled, only the yandere's own events keep running; spell-mod linked personalities never had these events.
 	personalityEvents = true
+	#Whether a maid grants the Rescue effect to her owner on the obsession-100 event (default true).
+	obsessionRescue = true
 
 [identity]
 	#Identity verification policy (only meaningful on offline-mode servers, where the player UUID is derived from the name so two players with the same name share one UUID and can impersonate each other).OFF = completely ignore the verification result, i.e. exactly the behaviour of previous versions (default, compatibility red line);STRICT = a player who has not been verified by the Ed25519 challenge-response handshake is not treated as the maid's owner, so he cannot gift items to her, recall the vow maid into a soul slab, open/modify her settings, ...;he is never kicked and can always play normally (his own maids are unaffected).Switching this to STRICT requires the players to run a client with this mod so they can answer the challenge.
@@ -228,3 +232,5 @@
 	#Default false. When disabled, the Sin Vessel keeps its original beneficial-effect steal only.
 	#Dedup key is modid:entry; death clears all copied entries.
 	sinVesselCopyTraits = false
+	#Cap the source ring spell level bonus at 3
+	sourceRingLevelCap = true
