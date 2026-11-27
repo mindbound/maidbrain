@@ -137,6 +137,8 @@ public final class Hearing {
         /** A door or container opening (else closing). */
         boolean open;
         boolean silenced, autocannon;
+        /** 0.22.1: an attack, or something banging on a door: never a noise she's used to. */
+        boolean escalation;
         /** The gun's name ("Revolver"), when a gun fired. */
         @Nullable
         String gun;
@@ -257,6 +259,8 @@ public final class Hearing {
         n.source = source;
         n.words = data == null ? null : data.words().orElse(null);
         if (kind == Audible.Kind.CREATURE || kind == Audible.Kind.ALARM) n.verb = Audible.verb(id, source);
+        n.escalation = kind == Audible.Kind.CREATURE && source instanceof Enemy && n.verb != null
+                && (n.verb.equals("attacking") || n.verb.contains("door")); // 0.22.1
         if (kind == Audible.Kind.DOOR || kind == Audible.Kind.CONTAINER) n.open = id.getPath().endsWith("open");
         add(level, n);
     }
@@ -317,10 +321,38 @@ public final class Hearing {
         add(level, n);
     }
 
-    /** From the {@code ServerLevel.levelEvent} mixin: a block broken (2001, with the block state; the player who broke it, if one did). */
+    /** Level events she hears: a block broken (2001), and (0.22.1) a mob banging on a door or breaking it down (1019-1021). */
+    public static boolean heardLevelEvent(int type) {
+        return type == 2001 || type >= 1019 && type <= 1021;
+    }
+
+    /**
+     * From the {@code ServerLevel.levelEvent} mixin: a block broken (2001, with the block state; the player who broke it,
+     * if one did); 0.22.1: a mob banging on a wooden door (1019) or an iron one (1020), or breaking one down (1021), which
+     * the client plays at volume 2: whoever is at it (the nearest hostile within 3 blocks) makes it, and it's never a
+     * noise she's used to.
+     */
     public static void onLevelEvent(ServerLevel level, int type, BlockPos pos, int data, @Nullable Player by) {
-        if (type != 2001 || !enabled() || !level.getServer().isSameThread()) return;
+        if (!heardLevelEvent(type) || !enabled() || !level.getServer().isSameThread()) return;
         Vec3 at = Vec3.atCenterOf(pos);
+        if (type != 2001) {
+            if (!anyMaidNear(level, at, 32)) return;
+            Entity mob = null;
+            double best = 9;
+            for (Entity e : level.getEntities((Entity) null, new AABB(pos).inflate(3), e -> e instanceof Enemy && e.isAlive())) {
+                double d = e.distanceToSqr(at);
+                if (d < best) {
+                    best = d;
+                    mob = e;
+                }
+            }
+            Noise n = new Noise(Audible.Kind.CREATURE, at, 2, 32, mob != null && threatMod(mob) || mob == null ? 2 : 1, null);
+            n.source = mob;
+            n.verb = type == 1021 ? "breaking a door down" : "banging on a door";
+            n.escalation = true;
+            add(level, n);
+            return;
+        }
         if (!anyMaidNear(level, at, 16)) return;
         Noise n = new Noise(Audible.Kind.BREAK, at, 1, 16, 0, null);
         n.block = Block.stateById(data);
@@ -554,7 +586,7 @@ public final class Hearing {
             boolean isHeard = loud >= threshold;
             boolean clear = isHeard && loud >= threshold * CLEAR;
             long p1 = System.nanoTime();
-            boolean used = isHeard && used(ears, n, now);
+            boolean used = isHeard && used(ears, n, loud, c.distance(), r.factor(), now);
             Heard h = heard(maid, n, ear, c, r.factor(), r.blocked(), isHeard, clear, used, false, now);
             PHASE[3] += System.nanoTime() - p1;
             if (watched) ears.toShow.add(h);
@@ -703,16 +735,32 @@ public final class Hearing {
         return new Vec3(ear.x + (dx * cos - dz * sin) * k, ear.y + dy * k, ear.z + (dx * sin + dz * cos) * k);
     }
 
-    /** Getting used to it: a count per kind of sound and place, fading by half in {@link #HABIT_HALF}. */
-    static boolean used(Ears ears, Noise n, long now) {
+    /** 0.22.1: an alarming sound this many times louder than she's used to from that kind and place is new again. */
+    static final double LOUDER = 2;
+    /** 0.22.1: a hostile heard this close (blocks) with next to nothing between is new again. */
+    static final double CLOSE = 8;
+
+    /**
+     * Getting used to it: a count per kind of sound and place, fading by half in {@link #HABIT_HALF}. 0.22.1, the user's
+     * choice: what escalates breaks through and starts the count over: an attack or a mob at a door; and for alarming
+     * sounds (hostiles, shots, explosions, cannons) one twice as loud as the usual from there (a door left open, the
+     * fight coming nearer), or a hostile close by with nothing between (it got in).
+     */
+    static boolean used(Ears ears, Noise n, double loud, double distance, double factor, long now) {
         Object what = n.source != null ? n.source.getType() : n.block != null ? n.block.getBlock() : n.id != null ? n.id : n.kind;
         long cube = BlockPos.asLong(((int) Math.floor(n.at.x)) >> 4, ((int) Math.floor(n.at.y)) >> 4, ((int) Math.floor(n.at.z)) >> 4);
         long key = cube * 31 + ((long) n.kind.ordinal() << 48) + what.hashCode() * 0x9E3779B97F4A7C15L;
-        double[] c = ears.habit.computeIfAbsent(key, k -> new double[]{0, now});
+        double[] c = ears.habit.computeIfAbsent(key, k -> new double[]{0, now, 0}); // count, when, her usual loudness from there
         c[0] = c[0] * Math.pow(0.5, Math.max(0, now - c[1]) / (double) HABIT_HALF);
         c[1] = now;
+        boolean alarming = n.alarm >= 1 && (n.kind == Audible.Kind.CREATURE || n.kind == Audible.Kind.EXPLOSION || n.kind == Audible.Kind.GUNSHOT
+                || n.kind == Audible.Kind.CANNON);
+        boolean escalates = n.escalation || alarming && (c[2] > 0 && loud >= LOUDER * c[2]
+                || n.kind == Audible.Kind.CREATURE && n.source instanceof Enemy && distance <= CLOSE && factor >= 0.9);
+        if (escalates) c[0] = 0;
         boolean used = c[0] >= (n.alarm >= 2 ? HABIT_ALARMING : HABIT_AT);
         c[0] += 1;
+        c[2] = c[2] <= 0 ? loud : c[2] * 0.8 + loud * 0.2;
         if (ears.habit.size() > 512) ears.habit.values().removeIf(h -> h[0] * Math.pow(0.5, Math.max(0, now - h[1]) / (double) HABIT_HALF) < 0.5);
         return used;
     }
@@ -816,7 +864,8 @@ public final class Hearing {
             }
             case ALARM -> Events.heard(maid, "heard:" + h.what() + ":" + sector, "heard " + h.what() + " " + w, null, 600, now, n.alarm >= 2 ? 3 : 0);
             case CREATURE -> {
-                if (n.words != null && n.alarm >= 2) Events.heard(maid, "heard:" + h.what() + ":" + sector, "heard " + h.what() + " " + w, null, 300, now, 0);
+                if (n.words != null && n.alarm >= 2 || n.escalation) // 0.22.1: and a hostile attacking, or at a door
+                    Events.heard(maid, "heard:" + h.what() + ":" + sector, "heard " + h.what() + " " + w, null, 300, now, n.verb != null && n.verb.contains("door") ? 3 : 0);
             }
             default -> {
             }

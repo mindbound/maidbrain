@@ -126,7 +126,7 @@ final class HearingSelfTest {
             Hearing.errorScale = 0;
             Hearing.testMask = 1.0;
             BlockPos sp = ow.getSharedSpawnPos();
-            int x = sp.getX() + 70, z = sp.getZ() + 70;
+            int x = ((sp.getX() + 70) >> 4 << 4) + 8, z = ((sp.getZ() + 70) >> 4 << 4) + 8; // 0.22.1: the middle of a 16-block cube (y 200 is too)
             for (int cx = (x - 40) >> 4; cx <= (x + 40) >> 4; cx++) for (int cz = (z - 40) >> 4; cz <= (z + 40) >> 4; cz++) ow.getChunk(cx, cz);
             BlockPos o = new BlockPos(x, 200, z);
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) set(ow, o.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
@@ -272,6 +272,72 @@ final class HearingSelfTest {
             hibiki.setHealth(hibiki.getMaxHealth());
             for (Husk h : pack) h.discard();
             for (BlockPos p : List.copyOf(BUILT)) if (p.getY() >= 199 && p.getX() == o.getX() - 3) ow.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+
+            // --- 0.22.1: escalation breaks through what she's used to ---------------------------------------------------------
+            Tracks.clear(hibiki);
+            Hearing.clear(hibiki);
+            Events.clear(hibiki);
+            MaidBrainConfig.THREAT_MODS.set(List.of("minecraft"));
+            wall(ow, o, -3, Blocks.STONE.defaultBlockState());
+            Husk outside = mob(ow, EntityType.HUSK, o.offset(-6, 0, 0));
+            List<Boolean> groans = new ArrayList<>();
+            for (int i = 0; i < 21; i++) {
+                Hearing.Heard h = hear(server, hibiki, outside.position(), SoundEvents.HUSK_AMBIENT, 1f);
+                groans.add(h != null && h.used());
+            }
+            ReportTriggers.resetCooldowns();
+            int e0 = store.of(master, hibiki.getUUID()).size();
+            ReportTriggers.scanThreats(server);
+            int e1 = store.of(master, hibiki.getUUID()).size();
+            check("hearing (0.22.1): a Husk groaning behind a wall, 21 times: she's used to it from the 21st (a threat: 20), and isn't reported then",
+                    groans.indexOf(true) == 20 && e1 == e0, groans.indexOf(true) + " | reports " + e0 + "→" + e1);
+            Hearing.clearRays();
+            ow.levelEvent(1019, o.offset(-5, 0, 0), 0); // the Husk at the door: banging on it
+            Hearing.flush(server);
+            Hearing.Heard bang = Hearing.recent(hibiki).getLast();
+            Hearing.Heard groanAfter = hear(server, hibiki, outside.position(), SoundEvents.HUSK_AMBIENT, 1f);
+            check("hearing (0.22.1): the Husk banging on the door breaks through (\"heard a Husk banging on a door close by to the west\", "
+                            + "in her journal), and starts the count over: its next groan is news again",
+                    "a Husk banging on a door".equals(bang.what()) && !bang.used() && groanAfter != null && !groanAfter.used()
+                            && events(hibiki).contains("heard a Husk banging on a door close by to the west")
+                            && local.maidbrain.journal.Journal.entries(server, hibiki.getUUID()).stream().anyMatch(e -> e.text().startsWith("Heard a Husk banging on a door")),
+                    d(bang) + " | " + d(groanAfter) + " | " + events(hibiki));
+            SelfTest.advance(ow, 20); // a new second: her 40 new muffling lines a second again
+            for (int i = 0; i < 21; i++) hear(server, hibiki, outside.position(), SoundEvents.HUSK_AMBIENT, 1f); // used to it again
+            SelfTest.advance(ow, 20);
+            Husk inside = mob(ow, EntityType.HUSK, o.offset(-1, 0, 2));
+            Hearing.Heard near = hear(server, hibiki, inside.position(), SoundEvents.HUSK_AMBIENT, 1f);
+            ReportTriggers.resetCooldowns();
+            int before0 = store.of(master, hibiki.getUUID()).size();
+            ReportTriggers.scanThreats(server);
+            var nrs = store.of(master, hibiki.getUUID());
+            String inReport = nrs.size() > before0 ? nrs.getLast().text().getString() : "";
+            check("hearing (0.22.1): used to Husks groaning outside, one groaning inside (2 blocks off, nothing between) is new: reported",
+                    near != null && !near.used() && inReport.startsWith("Heard a Husk") && !inReport.contains("behind a wall"),
+                    d(near) + " | " + inReport);
+            inside.discard();
+            outside.discard();
+            SelfTest.advance(ow, 20);
+            Skeleton shooter = mob(ow, EntityType.SKELETON, o.offset(-40, 0, 0));
+            Hearing.guns = e -> e == shooter ? "Rifle" : null;
+            List<Boolean> shots = new ArrayList<>();
+            for (int i = 0; i < 21; i++) {
+                Hearing.clearRays();
+                ow.gameEvent(shooter, GameEvent.PROJECTILE_SHOOT, shooter.position());
+                Hearing.flush(server);
+                shots.add(Hearing.recent(hibiki).getLast().used());
+            }
+            for (BlockPos p : List.copyOf(BUILT)) if (p.getY() >= 199 && p.getX() == o.getX() - 3) ow.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            Hearing.clearRays();
+            ow.gameEvent(shooter, GameEvent.PROJECTILE_SHOOT, shooter.position());
+            Hearing.flush(server);
+            Hearing.Heard opened = Hearing.recent(hibiki).getLast();
+            check("hearing (0.22.1): gunfire far off through a wall, used to from the 21st shot; the wall gone (twice as loud), the next shot is new",
+                    shots.indexOf(true) == 20 && !opened.used(), shots.indexOf(true) + " | " + d(opened));
+            Hearing.guns = guns;
+            shooter.discard();
+            MaidBrainConfig.THREAT_MODS.set(mods0);
+            Events.clear(hibiki);
 
             // --- an explosion and shots in her recent events --------------------------------------------------------------
             Events.clear(hibiki);

@@ -146,6 +146,7 @@ public record Audible(Kind kind, int alarm, Optional<String> words, Optional<Flo
     static String verbNow(ResourceLocation id, @Nullable Entity source) {
         String p = id.getPath().toLowerCase(Locale.ROOT);
         String last = p.substring(p.lastIndexOf('.') + 1);
+        if (last.contains("door")) return last.contains("break") || last.contains("crash") ? "breaking a door down" : "banging on a door"; // 0.22.1
         if (last.contains("death") || last.contains("die")) return "dying";
         if (last.contains("hurt") || last.contains("pain")) return "crying out";
         if (last.contains("attack") || last.contains("bite") || last.contains("swing") || last.contains("strike")) return "attacking";
