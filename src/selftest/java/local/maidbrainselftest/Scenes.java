@@ -86,7 +86,9 @@ final class Scenes {
     enum Kind {
         SEEN_GUN_HIDES, PLUS_BYSTANDER, TWO_GUNS, NEVER_SEEN_SHOOTER, OTHER_ITEM_HIDES, TOWARD_AND_AWAY, IN_SIGHT, FOLLOWS,
         // 0.23.4, Planner's second set
-        TWO_AT_SPOT, BEHIND_GLASS, NOT_WATCHING, OTHER_COVERS, OTHER_KINDS
+        TWO_AT_SPOT, BEHIND_GLASS, NOT_WATCHING, OTHER_COVERS, OTHER_KINDS,
+        // Planner's labelled cases (m1795872046000-planner-cases)
+        CASES
     }
 
     /**
@@ -94,7 +96,11 @@ final class Scenes {
      * timing: the shift of the covers and everything placed by them in z, how long she watches them first (ticks), and,
      * with a seed, the starts moved by up to half a block.
      */
-    record Round(int scene, int round, Kind kind, int delay, String variant, int shift, int watch, double jx, double jz) {}
+    record Round(int scene, int round, Kind kind, int delay, String variant, int shift, int watch, double jx, double jz, @Nullable double[] cs) {
+        Round(int scene, int round, Kind kind, int delay, String variant, int shift, int watch, double jx, double jz) {
+            this(scene, round, kind, delay, variant, shift, watch, jx, jz, null);
+        }
+    }
 
     static final List<Round> PLAN = new ArrayList<>();
     static final int[] SHIFTS = {0, 1, -1};
@@ -161,6 +167,48 @@ final class Scenes {
         scene(12, Kind.OTHER_COVERS, covers, new int[]{2, 10}, 2);
         scene(13, Kind.OTHER_KINDS, List.of("a Pillager with a crossbow stands by", "a Pillager with empty hands stands by", "no one stands by"),
                 new int[]{2, 10}, 2);
+        cases();
+    }
+
+    /** Scene 14's shooters and bystanders (who stands by: none, or one of these). */
+    static final List<String> CASE_SHOOTERS = List.of("Pillager", "Villager", "Husk");
+    static final List<String> CASE_BY = List.of("nobody", "a Pillager with a gun", "a Pillager with a crossbow", "a Husk with a sword", "a Villager, empty-handed", "a Cow");
+
+    /**
+     * Scene 14, labelled cases (Planner's request m1795872046000-planner-cases, the lead's go-ahead): one fires in her
+     * sight, nothing between, and one may stand by, 1.5 to 6 blocks from it. Near: both within her reach for hands (the
+     * one who fires 7 to 10 blocks off, up to 35 degrees to a side; the one standing by within 11.3 and 50 degrees);
+     * 3 shooters x 6 bystanders, 4 rounds each. Far: the one who fires 14 to 16 blocks off, the one standing by at 13 or
+     * more (no hand made out); 3 shooters x (nobody, a Pillager with a gun), 2 rounds each. Places drawn per round with
+     * the run's seed (or a fixed one: the same rounds every unseeded run); pairs share their condition.
+     */
+    static void cases() {
+        Random rng = new Random(seed == null ? 1414L : seed * 1000003L + 1414L);
+        int r = 0;
+        for (int rep = 0; rep < 2; rep++)
+            for (String sh : CASE_SHOOTERS)
+                for (String by : CASE_BY)
+                    for (int i = 0; i < 2; i++) PLAN.add(new Round(14, ++r, Kind.CASES, 2, sh + " fires, " + by + " stands by", 0, 30 + rng.nextInt(21), 0, 0,
+                            casePlace(rng, false, !by.equals("nobody"))));
+        for (String sh : CASE_SHOOTERS)
+            for (String by : List.of("nobody", "a Pillager with a gun"))
+                for (int i = 0; i < 2; i++) PLAN.add(new Round(14, ++r, Kind.CASES, 2, sh + " fires, " + by + " stands by, far", 0, 30 + rng.nextInt(21), 0, 0,
+                        casePlace(rng, true, !by.equals("nobody"))));
+    }
+
+    /** Where they stand, from her eyes' spot: {the one who fires' distance, its bearing (degrees from east), the bystander's offset x, z from it}. */
+    static double[] casePlace(Random rng, boolean far, boolean by) {
+        double dist = far ? 14 + rng.nextDouble() * 2 : 7 + rng.nextDouble() * 3, bearing = (rng.nextDouble() * 2 - 1) * 35;
+        double sx = dist * Math.cos(Math.toRadians(bearing)), sz = dist * Math.sin(Math.toRadians(bearing));
+        double ox = 0, oz = 0;
+        if (by) for (int tries = 0; ; tries++) {
+            double d = 1.5 + rng.nextDouble() * 4.5, a = rng.nextDouble() * 2 * Math.PI;
+            ox = d * Math.cos(a);
+            oz = d * Math.sin(a);
+            double bx = sx + ox, bz = sz + oz, bd = Math.hypot(bx, bz), bb = Math.toDegrees(Math.abs(Math.atan2(bz, bx)));
+            if (bb <= 50 && (far ? bd >= 13 : bd <= HAND_START) || tries > 500) break;
+        }
+        return new double[]{Math.round(dist * 100) / 100.0, Math.round(bearing * 10) / 10.0, Math.round(ox * 100) / 100.0, Math.round(oz * 100) / 100.0};
     }
 
     // ---- the place -----------------------------------------------------------------------------------------------
@@ -360,6 +408,8 @@ final class Scenes {
         long t0, tWent = -1, tBehind = -1, tFired = -1, tTurned = -1, tBack = -1;
         int behindAt = -1, fireAt = -1, endAt = -1;
         Mob shooter;
+        @Nullable
+        Vec3 firedAt;
         Cover cover = WALL;
         float yaw = -90;
         Vec3 home;
@@ -387,7 +437,7 @@ final class Scenes {
             Vec3 eye = maid.getEyePosition();
             double dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz);
             // (with the tolerance, the first run's starts, at most 11.31 off, stay as they were)
-            if (hand && d > HAND_START + 0.05) p = new Vec3(eye.x + dx * HAND_START / d, p.y, eye.z + dz * HAND_START / d);
+            if (hand && d > HAND_START + 0.05 && r.kind() != Kind.CASES) p = new Vec3(eye.x + dx * HAND_START / d, p.y, eye.z + dz * HAND_START / d);
             return p;
         }
 
@@ -404,7 +454,7 @@ final class Scenes {
             String v = r.variant();
             if (r.kind() == Kind.OTHER_COVERS) for (Cover c : OTHER) if (c.name().equals(v)) cover = c;
             if (r.kind() == Kind.BEHIND_GLASS) cover = GLASS;
-            if (r.kind() != Kind.FOLLOWS && r.kind() != Kind.TWO_AT_SPOT) {
+            if (r.kind() != Kind.FOLLOWS && r.kind() != Kind.TWO_AT_SPOT && r.kind() != Kind.CASES) {
                 wall(ow, cover);
                 spot("spot", cover.spot());
             }
@@ -481,6 +531,29 @@ final class Scenes {
                 }
                 case OTHER_COVERS -> add(gunner(ow, cover.start(), true), "walks behind the " + cover.name().replaceFirst(" at \\d+$", "") + ", fires", GUN,
                         cover.start(), via(cover.corner(), cover.spot()), true, Expect.HAND_SEEN, true);
+                case CASES -> { // labelled cases: one fires in her sight, one may stand by
+                    double[] c = r.cs();
+                    boolean far = v.endsWith(", far");
+                    Vec3 eye = maid.getEyePosition();
+                    double sx = c[0] * Math.cos(Math.toRadians(c[1])), sz = c[0] * Math.sin(Math.toRadians(c[1]));
+                    double[] at = {eye.x - origin.getX() - 0.5 + sx, eye.z - origin.getZ() - 0.5 + sz};
+                    String sh = v.substring(0, v.indexOf(" fires"));
+                    EntityType<? extends Mob> type = sh.equals("Villager") ? EntityType.VILLAGER : sh.equals("Husk") ? EntityType.HUSK : EntityType.PILLAGER;
+                    add(walker(ow, type, at, gun(), false), "a " + sh + ": stands in her sight, fires", GUN, at, null, true, far ? Expect.HAND_UNSEEN : Expect.HAND_SEEN,
+                            false).stays = true;
+                    String by = v.substring(v.indexOf("fires, ") + 7, v.indexOf(" stands by"));
+                    if (!by.equals("nobody")) {
+                        double[] bat = {at[0] + c[2], at[1] + c[3]};
+                        EntityType<? extends Mob> bt = by.contains("Pillager") ? EntityType.PILLAGER : by.contains("Husk") ? EntityType.HUSK
+                                : by.contains("Villager") ? EntityType.VILLAGER : EntityType.COW;
+                        ItemStack hand = by.contains("gun") ? gun() : by.contains("crossbow") ? new ItemStack(Items.CROSSBOW)
+                                : by.contains("sword") ? new ItemStack(Items.IRON_SWORD) : ItemStack.EMPTY;
+                        String held = hand.isEmpty() ? "" : BuiltInRegistries.ITEM.getKey(hand.getItem()).toString();
+                        Mob b = standing(ow, bt, bat, hand);
+                        add(b, by + ": stands by in her sight", held, bat, null, false, far ? Expect.HAND_UNSEEN : bt == EntityType.COW ? Expect.SEEN : Expect.HAND_SEEN,
+                                false).stays = true;
+                    }
+                }
                 case OTHER_KINDS -> { // 0.23.4: a Villager with the gun; a Pillager standing by
                     add(walker(ow, EntityType.VILLAGER, START_A, gun(), true), "a Villager: walks behind the wall, fires", GUN, START_A, via(CORNER, SPOT), true,
                             Expect.HAND_SEEN, true);
@@ -539,6 +612,7 @@ final class Scenes {
             if (fireAt >= 0 && tFired < 0 && t >= fireAt) {
                 for (Actor a : actors) if (a.fires) shooter = a.mob;
                 fire(ow, shooter);
+                firedAt = shooter.position();
                 tFired = ow.getGameTime();
                 endAt = t + 60;
             }
@@ -663,6 +737,13 @@ final class Scenes {
             p.addProperty("watched_s", r.watch() / 20.0);
             if (r.kind() != Kind.FOLLOWS) p.addProperty("walk_blocks_per_s", WALK * 20);
             if (r.kind() == Kind.FOLLOWS) p.addProperty("rate", r.variant().startsWith("3 of 4") ? 0.75 : 0.25);
+            if (r.cs() != null) {
+                JsonObject c = new JsonObject();
+                c.addProperty("shooter_dist", r.cs()[0]);
+                c.addProperty("shooter_bearing_deg", r.cs()[1]);
+                c.addProperty("by_dist_from_shooter", Math.round(Math.hypot(r.cs()[2], r.cs()[3]) * 100) / 100.0);
+                p.add("case", c);
+            }
             if (r.kind() == Kind.NOT_WATCHING) {
                 p.addProperty("away_s", AWAY_TICKS / 20.0);
                 p.addProperty("away", walksOff ? "walks " + WALK_OFF + " blocks west, waits, walks back" : "turns west");
@@ -691,6 +772,9 @@ final class Scenes {
                     o.add("path", path);
                 }
                 o.add("end", vec(a.mob.position()));
+                o.addProperty("dist", Math.round(Math.hypot(a.mob.getX() - home.x, a.mob.getZ() - home.z) * 100) / 100.0);
+                if (shooter != null && a.mob != shooter && firedAt != null)
+                    o.addProperty("to_shooter", Math.round(Math.hypot(a.mob.getX() - firedAt.x, a.mob.getZ() - firedAt.z) * 100) / 100.0);
                 o.addProperty("fires", a.fires);
                 as.add(o);
             }

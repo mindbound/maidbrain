@@ -1305,16 +1305,23 @@ PC can't build.
   - 12: the walker hides behind other covers: a pillar 2 or 3 wide, a wall 15 wide, the wall at 8 or at 24 blocks.
   - 13: a Villager with the pistol walks behind the wall and fires; a Pillager with a crossbow or empty hands stands by
     in her sight (10 blocks off, its hand within her reach), or no one.
+  - 14 (labelled cases, after 0.23.4): one fires in her sight with nothing between, a Pillager, a Villager or a Husk with
+    the pistol, 7 to 10 blocks off; standing by 1.5 to 6 blocks from it, within her reach for hands: nobody, a Pillager
+    with a gun that doesn't fire, a Pillager with a crossbow, a Husk with a sword, an empty-handed Villager or a Cow (72
+    rounds); and 12 far rounds, the one who fires 14 to 16 blocks off, nobody or the armed Pillager by it, no hand made
+    out. Places drawn per round (with the seed, or a fixed one of its own).
 
-  Rounds come in pairs with the same condition (Planner tunes on odd rounds and reports even ones), 266 rounds in all,
-  about a minute. The place and the first look vary: without a seed in a fixed cycle (shift 0, 1, -1 blocks in z; 1.5 to
+  Rounds come in pairs with the same condition (Planner tunes on odd rounds and reports even ones), 350 rounds in all,
+  about a minute and a half. The place and the first look vary: without a seed in a fixed cycle (shift 0, 1, -1 blocks in z; 1.5 to
   2.5 s); with `-PscenesSeed=n` drawn (shift -2 to 2, 1.5 to 2.5 s, the starts moved by up to half a block). Starts
   where she should make out a hand are kept within 11.3 blocks of her. Each round writes her recording
   (`run-scenes/logs/maidbrain-senses/<stamp>-S<scene>-R<round>.jsonl`) and a line in
   `run-scenes/logs/maidbrain-scenes-<stamp>.jsonl`:
   - scene, round, run, the mod's version, the parameters (with `seed`), the file;
   - her id and place, the covers, the spots;
-  - every actor: id, type, what it held, its part, where it started, its path, where it ended, whether it fires;
+  - every actor: id, type, what it held, its part, where it started, its path, where it ended, how far from her, how
+    far from the one who fired as it fired (`to_shooter`), whether it fires; scene 14 also `params.case` (the one who
+    fires: distance, bearing; the bystander's distance from it);
   - the shooter's id, each shot (time, id, gun, place) or sound;
   - the times (start, went, behind, away, back, fired, stop);
   - `check`: whether her recording shows what the round did. One gunshot heard with the shooter in `truth.src`; each

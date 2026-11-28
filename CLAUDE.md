@@ -404,6 +404,15 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   the 2-core workspace that came back at 16:23; everything timed ran ~2.4× slower), 399 of 399 routines-only, 132 of
   132 client checks (shots 42–45). To install in place of 0.17.7 or 0.17.6 (whether the user installed 0.17.7 is not
   confirmed).
+- After 0.23.4, scene code only (2026-11-28, 16:10; no new jar, the manifest's `mod` still 0.23.4): scene 14, Planner's
+  labelled cases (`messages/m1795872046000-planner-cases`, which reached Core after 0.23.4's run; the user: "Build it
+  now", as a commit on top of 0.23.4). `Kind.CASES`, `cases()`, `casePlace()`: its own Random (seed × 1000003 + 1414,
+  or 1414 unseeded), the one who fires 7 to 10 blocks off within 35° (far: 14 to 16), the bystander 1.5 to 6 from it
+  within 50° and 11.3 of her (far: 13 or more), redrawn until it fits; `Round.cs` holds the draw. No clamp for these
+  starts. Every manifest actor now has `dist` (from her) and `to_shooter` (from the shooter's spot as it fired).
+  Seed 2: 84 rounds, every one checked; the data in `claude-tmp\claude\scenes\2026-11-28_16-08-07\`. Costs given to
+  Planner for a second sound with a known maker (`m1795874900000-core-cases`): a bell block rung beside it is anonymous
+  like a shot; a horn blown at the creature's own spot is linked to it by `Tracks.heard` (ALARM, `entityAt`). Not built.
 - 0.23.4 (2026-11-28, 15:25; the user chose "Scenes + both fields" at 15:00, after Planner relayed "Let Core build it now",
   `messages/m1795870560000-planner-go`; Planner's request `m1795870275000-planner-v3`, Core's facts
   `m1795870800000-core-facts`). **The fields:** `Hearing.Ray.through` and `Heard.through`, a bit per kind with more
@@ -1517,7 +1526,7 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
 - **Git and syncing (since 2026-11-27).** The repo is https://github.com/mindbound/maidbrain (public). The PC folder
   is the user's clone; only the user commits, tags and pushes. Core's scratch copy (`/root/mb/maidbrain`) is a clone
   of it, with `core.fileMode false` (commits made on Windows carry no executable bits) and
-  `run-selftest/server.properties` set skip-worktree (every test run rewrites its timestamp).
+  `run-selftest/server.properties` and `run-scenes/server.properties` set skip-worktree (every run rewrites its timestamp).
   - Start of a work turn: in the PC shell, read-only, `git -c safe.directory=* --no-optional-locks status --porcelain`
     and `log -1`. Never a git command there that writes: deleting is off, and a lock file git can't remove breaks
     every later git command. In the scratch copy: `git fetch origin`, then `git reset --hard origin/main` once
