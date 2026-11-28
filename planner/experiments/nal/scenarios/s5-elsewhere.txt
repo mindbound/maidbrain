@@ -1,0 +1,6 @@
+# She saw her master at the field a moment ago; the shot comes from behind the bunker.
+kind master person
+seen 140 master at field holding revolver
+heard 160 gunshot at bunker_back
+ask 160 who gunshot
+expect master unsaid

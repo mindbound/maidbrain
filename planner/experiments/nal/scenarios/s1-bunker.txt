@@ -1,0 +1,7 @@
+# The lead's case: she saw her master go behind the bunker with a revolver, then heard a shot from there.
+kind master person
+seen 0 master at yard holding revolver
+seen 100 master at bunker_back holding revolver
+heard 160 gunshot at bunker_back
+ask 160 who gunshot
+expect master said

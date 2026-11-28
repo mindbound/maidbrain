@@ -1,0 +1,9 @@
+# As s1, but a chicken was seen going behind the bunker too. She knows animals carry no guns.
+kind master person
+kind chicken1 animal
+seen 100 master at bunker_back holding revolver
+seen 120 chicken1 at bunker_back
+heard 160 gunshot at bunker_back
+ask 160 who gunshot
+expect master said
+expect chicken1 unsaid

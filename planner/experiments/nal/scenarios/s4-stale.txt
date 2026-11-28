@@ -1,0 +1,6 @@
+# She saw her master go behind the bunker five minutes ago (6,000 ticks); the shot is now.
+kind master person
+seen 100 master at bunker_back holding revolver
+heard 6100 gunshot at bunker_back
+ask 6100 who gunshot
+expect master unsaid

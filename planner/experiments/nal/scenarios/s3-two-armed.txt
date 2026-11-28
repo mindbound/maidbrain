@@ -1,0 +1,9 @@
+# Two armed people went behind the bunker: both stay candidates.
+kind master person
+kind pillager1 monster
+seen 100 master at bunker_back holding revolver
+seen 110 pillager1 at bunker_back holding crossbow_gun
+heard 160 gunshot at bunker_back
+ask 160 who gunshot
+expect master said
+expect pillager1 said

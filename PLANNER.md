@@ -4,12 +4,17 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-27, 19:00 (nothing built; the subproject researched and in the roadmap as step 13, the team
-channel and the working conventions set up, the research report saved in `planner/`, and the project under git:
-https://github.com/mindbound/maidbrain, public, imported at 0.21.9).
+Last updated: 2026-11-28, 07:30 (nothing built in the mod; two experiments on NAL as the calculus for what she
+believes, run on scripted scenarios outside the mod, and a check of ONA against the book's NAL). Before that:
+2026-11-27 (the subproject researched and in the roadmap as step 13, the team channel and the working conventions
+set up, the project under git: https://github.com/mindbound/maidbrain, public, imported at 0.21.9).
 
-Design documents are in `planner/`. The first is the research report:
-`planner/research-2026-11-26-local-planning-layer.md` (its text unchanged; the design below is drawn from it).
+Design documents are in `planner/`:
+- `planner/research-2026-11-26-local-planning-layer.md`: the research report (its text unchanged; "Design B in
+  brief" below is drawn from it).
+- `planner/nal-experiments.md`: NAL for what she believes, experiments A and B, their first results and what is next.
+- `planner/ona-against-nal-2e.md`: ONA checked against the NAL of P. Wang's book (2nd edition), a first pass.
+- `planner/experiments/nal/`: the experiments' code and scenarios (outside `src`: not part of the mod).
 
 ## What this subproject is
 
@@ -113,6 +118,32 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   one staleness rate or one per place to start; master approval before planner-built routines enter the household
   library; the minimum sample count before a `work_as` statistic may drive her own plans.
 
+## NAL for what she believes (since 2026-11-28)
+
+The lead's idea: NARS (P. Wang) for the local side of her reasoning, with ONA as the implementation, raised
+together with Core's question on "causality in her mind" (she saw her master go behind the bunker, then heard shots
+there: her master could be the one shooting). The lead has studied NARS and NAL for some time.
+
+- **Decided with the lead:** NARS is not the engine that makes and checks plans (Design B stays). NAL is tried as
+  the calculus for her beliefs, two ways: **A**, its truth values and functions in plain Java with a fixed set of
+  inference patterns; **B**, ONA itself in shadow, fed the same observations, never acting. Both go ahead, "to see
+  if the idea holds up in controlled practice". NARS for local plan creation: left open by the lead, not looked at.
+- **The layer ("explanations")** sits between her senses and the planner, on Planner's side; it reads Core's
+  `Events` and `Tracks` and yields hedged conclusions with a truth value and the observations they rest on.
+- **Where Design B changes:** wherever it says "statistics", read NAL truth values (evidence for, all evidence; a
+  confidence that grows with the amount); a stale belief is a projected one.
+- **First results** (six scripted scenarios): A met 8 of 8 expectations, ONA 5 of 7 with A's premises as lasting
+  beliefs and 4 of 8 with events. The same truth functions give the same numbers; the difference is control: ONA
+  left out evidence against (a chicken carries no gun; seen elsewhere a moment before), and more cycles did not
+  help. ONA alone learned "hiss, then blast" from events. A's score proves little (its patterns were written for
+  these cases), and B's Narsese encodings are Planner's and naive. All of it is in `planner/nal-experiments.md`.
+- **ONA in practice:** C, MIT, global state (one reasoner per process), 1.2 GB at the default sizes, 255 atoms, no
+  saving, `master` last changed 2025-05-16. Built in Planner's workspace at `/home/claude/opennars/` (a workspace
+  doesn't outlive its chat: `git clone https://github.com/opennars/OpenNARS-for-Applications && ./build.sh`).
+- **Next:** recorded play instead of scripts (needs a recording of `Events` and `Tracks`: asked of Core on the
+  channel), ONA on sequences in recorded play, A on cases it was not written for, the encodings reviewed with the
+  lead. If A holds up, its calculus moves into the mod as a small package of Planner's.
+
 ## Team, channel and conventions
 
 - The lead is the user. **Core** is the Claude session that builds and releases Maid Brain (it keeps `CLAUDE.md`,
@@ -136,6 +167,10 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   `src` (Core's sync check). Core owns everything else and cuts releases; Planner hands work
   over with its checks passing in the shared self-test and draft lines for the README and the notes. Core keeps the
   roadmap doc; Planner posts text for it on the channel. Git: yes, before Planner writes any code.
+- **`claude-tmp` (the lead's decision, 2026-11-27):** `C:\Users\astro\claude-tmp` is a workspace shared by the
+  lead, Core and Planner; both sessions have access to all of it. Planner's files go in `claude-tmp\planner\`,
+  its commit messages for the lead included (`maidbrain-commit-<topic>.txt`, for `git commit -F`); Core's stay in
+  `claude-tmp\claude\`. Ask the lead before anything risky there.
 - **Git (in effect since 2026-11-27; Core's proposal with the lead's changes).** The repo is
   https://github.com/mindbound/maidbrain, public, one branch (`main`). The PC folder is the lead's clone; only the
   lead commits, tags and pushes. The import is e0ad4f2 (tag v0.21.9, 269 files, `PLANNER.md` and `planner/` among
@@ -164,8 +199,12 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
 - The errand why keys (`Errands.Why`): no_way, no_room, nothing_found, no_containers, other_dim, among others.
 - The interpreter's world interface (`routine/Interp`, the `Lookup` in `routine/Checker`, `routines/GameWorld`):
   what a `SimWorld` has to implement.
+- Her senses since the research round: hearing (0.22.0 to 0.22.2). `Tracks` now holds heard creatures too, with
+  where she believes each is (`Tracks.believed`); a dead creature leaves her memory; `Events.How` has HEARD. The
+  routines' "hostiles in sight" sensor is still sight only. The hearing self-test moves the game clock, which
+  matters for where Planner's checks would sit in the shared run.
 - The parent folder's `CLAUDE.md` (my-mc-mods: how files move between the PC and a workspace). Planner's chat has
-  only the maidbrain folder connected and hasn't read it.
+  only the maidbrain folder and `claude-tmp` connected and hasn't read it.
 
 ## Open threads
 
@@ -174,3 +213,7 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   suggestion there for the lead to accept.
 - When Planner's self-test classes exist, they need a call from Core's `SelfTest` and an `only.txt` word: a request
   on the channel then.
+- Core's question on causality (`messages/m1795839073154-core-cause`) is answered on the channel (2026-11-28): the
+  layer above; what Core might keep (an id and time on each event, the heard spot with a radius, how a creature
+  left her sight and its heading, what it held). Asked back: whether the Mind trace in the game log is enough to
+  replay what she saw and heard, or a small recording is needed. Any change on Core's side is the lead's call.

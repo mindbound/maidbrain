@@ -1,0 +1,11 @@
+# Learned from repetition: three times a hiss was followed by a blast; once a hiss came alone. Then a hiss.
+event 100 hiss
+event 130 blast
+event 2000 hiss
+event 2030 blast
+event 4000 hiss
+event 4025 blast
+event 6000 hiss
+event 8000 hiss
+ask 8000 next hiss
+expect blast said
