@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 21:37 (the NARS experiment is closed, by the lead's verdict; what is kept and what it means for the planner; see "Open threads").
+Last updated: 2026-11-28, 22:20 (a post-mortem of the NARS experiment, for the lead's review: the weaknesses found, and the reasoner that would have fitted; see "Open threads").
+Before that: 2026-11-28, 21:37 (the NARS experiment is closed, by the lead's verdict; what is kept and what it means for the planner; see "Open threads").
 Before that: 2026-11-28, 21:18 (step 2 run: the bell case by case, told sentences; steps 1 to 3 done, the decision is next; see "Open threads").
 Before that: 2026-11-28, 21:12 (steps 1 and 3 of the plan run on the seed-3 run: the pure choice rule, and the language model alone; see "Open threads").
 Before that: 2026-11-28, 20:54 (the plan from here, agreed by the lead: four steps to the decision on NARS; see "Open threads").
@@ -410,6 +411,36 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
+  Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No
+  new round was read. New beside it: a worked example on one count, `planner/experiments/nal/mixture_example.py`.
+  - **The weaknesses found, ten, by where they sit.** In NAL itself, so in any NARS: one line of evidence an
+    answer; nothing between one cue and the same cases counted several times; rivals not weighed; no
+    quantities. In ONA: lasting beliefs lose evidence; a rule's frequency is not a share without our setting;
+    which rules exist depends on the order of events, and none can be about what never happens. In the control
+    of every implementation run: order and cycles decide the answer. In how a told thing can enter: one form.
+    In the software.
+  - **They are not the main reason it failed by its goal.** Repaired in full, which is what the scripts are, a
+    NAL engine is level with naive Bayes and with the model, and as far behind v3 as before. v3 is ahead by
+    structure it did not have to estimate from 135 cases (what her senses mean, that things stay where they
+    went, one cause an event); the bell says the same from the other side (which cue carries over is a fact
+    about the world).
+  - **The reasoner that would have fitted** (hypothetical; not proposed for building): a small exact model a
+    question, explicit alternatives with "someone unseen" among them, quantities, counts at more than one
+    level mixed by record, structure from a seed, from what she is told and from a bounded search, and the
+    bounded effort spent on which models to build. Found on the way: NAL's expectation with k = 1 is the
+    Krichevsky-Trofimov estimator, so the counting half of "beliefs with evidence" is ordinary Bayesian
+    counting; what is NAL's own is the step from several counts to one answer.
+  - **Expected, not tested:** that such a reasoner comes close to v3 on shots, and that on a new kind of
+    sound it starts where the choice rule does and climbs with the first cases. One script on spent rounds
+    would test the second. Not run; the lead's to say.
+  - **For the planner:** statistics that mix levels by record in place of "about 10 samples"; a test bench
+    that holds what counting cannot do; and one question to settle first: whether the lead's "hand-written
+    rules are completely pointless outside testing" (21:51) covers the planner's step models, on which
+    Design B rests. Planner's reading, put to the lead: it does not (they restate what the mod's own code
+    does), but it is the lead's to say.
+  - **ONA-MB is archived on GitHub** (the lead, 21:51). The status line drafted for its `mb/README.md` was
+    not committed (its head stays 338bdbd); the archive says it.
 - **The NARS experiment is closed (the lead, 2026-11-28, 21:35).** The lead's words: its goal was "to test if
   we could use one of the few proposed general learning and decision systems ... instead of having the LLM's
   uninterpretable black box" do her reasoning, and by that goal "that was a failure, even though maybe one I

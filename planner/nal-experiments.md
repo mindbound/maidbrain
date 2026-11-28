@@ -535,6 +535,9 @@ with NAL's truth values and judged by its choice rule in a script with no reason
 to a new sound and knew when to say nothing. `PLANNER.md`, "The NARS experiment is closed", says what is
 kept, dropped and shelved. The section below is what was proposed before that and was not done.
 
+A post-mortem, written the same evening at the lead's request (which weaknesses of NARS the day showed, and
+what kind of reasoner would have fitted), is `planner/nal-post-mortem.md`.
+
 ## Next
 
 Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work").
