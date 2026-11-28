@@ -182,8 +182,9 @@ final class HearingSelfTest {
             hibiki.stopSleeping();
             hibiki.moveTo(o.getX() + 0.5, o.getY(), o.getZ() + 0.5, -90, 0);
             Hearing.clear(hibiki);
-            check("hearing: asleep she hears only loud sounds (a quiet note 12 blocks off no, a loud one 8 off yes) and stays asleep",
-                    awake != null && awake.heard() && asleepQuiet == null && asleepLoud != null && asleepLoud.heard() && still,
+            check("hearing: asleep she hears only loud sounds (a quiet note 12 blocks off no, a loud one 8 off yes) and stays asleep; "
+                            + "(0.23.1) what reaches her she hears clearly",
+                    awake != null && awake.heard() && asleepQuiet == null && asleepLoud != null && asleepLoud.heard() && asleepLoud.clear() && still,
                     d(awake) + " | " + d(asleepQuiet) + " | " + d(asleepLoud) + " | still asleep " + still);
 
             // --- where, in her words -----------------------------------------------------------------------------------
@@ -483,6 +484,21 @@ final class HearingSelfTest {
             Hearing.flush(server);
             Tracks.forgetDied();
             boolean forgotCried = Tracks.of(hibiki).get(crier.getUUID()) == null;
+            // 0.23.1: a body still making sounds after it died (its steps as it falls; MCA's villagers scream as they die)
+            Husk body = mob(ow, EntityType.HUSK, o.offset(-8, 0, 0));
+            Hearing.clearRays();
+            hear(server, hibiki, body.position(), SoundEvents.HUSK_AMBIENT, 1f);
+            boolean knewBody = Tracks.of(hibiki).get(body.getUUID()) != null;
+            body.hurt(ow.damageSources().generic(), 1000); // silent: no cry; unseen: she doesn't know yet
+            Tracks.forgetDied();
+            boolean stillThought = Tracks.of(hibiki).get(body.getUUID()) != null;
+            Hearing.clearRays();
+            hear(server, hibiki, body.position(), SoundEvents.HUSK_STEP, 1f);
+            Tracks.forgetDied();
+            boolean bodyForgotten = Tracks.of(hibiki).get(body.getUUID()) == null;
+            check("hearing (0.23.1): a body still making sounds after it died (a falling body's steps; MCA's villagers scream as they die) "
+                            + "leaves her memory instead of coming back as a creature heard there",
+                    knewBody && stillThought && bodyForgotten, knewBody + " " + stillThought + " " + bodyForgotten);
             for (BlockPos p : List.copyOf(BUILT)) if (p.getY() >= 199 && p.getX() == o.getX() - 3) ow.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
             Husk seenOne = mob(ow, EntityType.HUSK, o.offset(5, 0, 0));
             Sight.glance(hibiki, -90, 0, true, null);

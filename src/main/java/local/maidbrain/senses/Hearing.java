@@ -598,6 +598,15 @@ public final class Hearing {
     }
 
     /**
+     * 0.23.1, the user's option 1: how loud a sound must be for her to tell what it was: {@link #CLEAR} times her waking
+     * threshold, asleep too. Sleep decides what reaches her; what does is loud, and she knows what it was. Before, asleep
+     * it was 3 times her sleeping threshold (0.4), above any loudness, so a shot 6 blocks off was only "a sharp crack".
+     */
+    static double clearAt(Ears ears) {
+        return SightTuning.get(SightTuning.Key.HEAR_THRESHOLD) * ears.mask * CLEAR;
+    }
+
+    /**
      * 0.22.2: her weather is read again for masking after this long (ticks): reading it asks Create: Atmospherics for a
      * forecast too, which is dear in the pack; rain doesn't start and stop by the second (it was every 5 s).
      */
@@ -639,7 +648,7 @@ public final class Hearing {
             }
             double loud = c.base() * r.factor();
             boolean isHeard = loud >= threshold;
-            boolean clear = isHeard && loud >= threshold * CLEAR;
+            boolean clear = isHeard && loud >= clearAt(ears);
             long p1 = System.nanoTime();
             boolean used = isHeard && used(ears, n, loud, c.distance(), r.factor(), now);
             Heard h = heard(maid, n, ear, c, r.factor(), r.blocked(), isHeard, clear, used, false, now);
@@ -890,9 +899,11 @@ public final class Hearing {
     // ---- what comes of it -------------------------------------------------------------------------------------------
 
     static void effects(EntityMaid maid, Ears ears, Noise n, Heard h, long now) {
-        if (n.kind == Audible.Kind.CREATURE && "dying".equals(n.verb) && n.source instanceof LivingEntity le) {
+        if (n.source instanceof LivingEntity le && le != maid && (le.isDeadOrDying() || n.kind == Audible.Kind.CREATURE && "dying".equals(n.verb))) {
             // 0.22.2: a death cry plays just before the death: not a creature still there, but one she knows has died (muffled
-            // too: it's the one she heard there, and a cry is unmistakable)
+            // too: it's the one she heard there, and a cry is unmistakable). 0.23.1: so does any sound of one that's dead or
+            // dying: MCA's villagers scream as they die (not "dying" to us), and a falling body's steps put Úlfar back in her
+            // memory a moment after he died (the user's first recording, 2026-11-28)
             Tracks.died(maid, le.getUUID());
         } else if (n.source instanceof LivingEntity le && le != maid
                 && (n.kind == Audible.Kind.CREATURE || n.kind == Audible.Kind.STEPS || n.kind == Audible.Kind.ALARM)) {
@@ -978,7 +989,7 @@ public final class Hearing {
         Ray r = muffle(maid.level(), at, ear, null, 0, now);
         double loud = base * r.factor();
         boolean isHeard = loud >= threshold;
-        return heard(maid, n, ear, new Cand(n, d, base), r.factor(), r.blocked(), isHeard, isHeard && loud >= threshold * CLEAR, false, false, now);
+        return heard(maid, n, ear, new Cand(n, d, base), r.factor(), r.blocked(), isHeard, isHeard && loud >= clearAt(ears), false, false, now);
     }
 
     /** Her latest heard sounds, oldest first (tests). */

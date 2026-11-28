@@ -203,7 +203,7 @@ final class RecordSelfTest {
             JsonObject self0 = lines.size() > 1 ? lines.get(1) : null;
             check("record: the first line says what the file is (start, v 1, the mod's version, her name and UUID, the settings in force, the "
                             + "switches), then herself",
-                    start != null && "start".equals(s(start, "kind")) && start.get("v").getAsInt() == 1 && "0.23.0".equals(s(start, "mod"))
+                    start != null && "start".equals(s(start, "kind")) && start.get("v").getAsInt() == 1 && s(start, "mod") != null && s(start, "mod").matches("\\d+\\.\\d+\\.\\d+")
                             && "Aya".equals(s(start, "maid")) && aya.getUUID().toString().equals(s(start, "uuid")) && settings != null
                             && settings.get("hand").getAsDouble() == 12 && start.getAsJsonObject("switches").get("hearing").getAsBoolean()
                             && start.get("t").getAsLong() == t0 && self0 != null && "self".equals(s(self0, "kind")) && self0.has("dim"),
