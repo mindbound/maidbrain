@@ -113,7 +113,7 @@ guns twice out of her sight. It is kept at `claude-tmp\planner\recordings\` on t
 
 | Episode | What she had perceived | A, "near" | A, "place" | ONA |
 |---|---|---|---|---|
-| 1: 5 shots, 6 blocks off, in the open | her master last seen 131 s before, never with a gun | nobody | nobody | nobody |
+| 1: 5 shots, 6 blocks off, in the open, **while she slept** | her master last seen 131 s before, never with a gun | nobody | nobody | nobody |
 | 2: 15 shots, 12 blocks off, behind a wall | her master went out of sight 3.4 s before, 10 blocks from the spot, heading towards it, a spawn egg in his hand | a villager (0.60); her master 0.49 | nobody | her master (0.67), two animals (0.64), a villager (0.60) |
 
 The real source was her master both times. **A named him in neither episode, and one wrong creature. ONA
@@ -140,7 +140,9 @@ What the recording teaches:
 3. **ONA does not count evidence against.** As with the chicken in scenario s2, animals that she knows
    cannot shoot come out as likely as her master. That is `planner/ona-against-nal-2e.md`'s point about
    comparison with negative evidence, now on real input.
-4. **Nothing she perceived pointed at her master in episode 1,** and "someone she didn't see" is the honest
+4. **Nothing she perceived pointed at her master in episode 1.** She was asleep from 13 s to 173 s (seen
+   only afterwards, in the `self` lines: the first version of this note missed it), so her ears gave her "a
+   sharp crack" and nothing more, and "someone she didn't see" is the honest
    answer. A lasting belief ("my master has guns") would change it. She had the material: her ears named
    his gun in episode 2. Beliefs that outlast an episode are the layer's memory, which neither experiment
    has.

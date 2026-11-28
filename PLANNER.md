@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 12:30 (both reasoners run on the lead's first recording, `replay.py`; see "Open
+Last updated: 2026-11-28, 12:30 (ONA-MB: a speed-up of its slowest function with the same output; a correction to
+the first recording's notes). Before that: 2026-11-28, 12:00 (both reasoners run on the lead's first recording, `replay.py`; see "Open
 threads" and `planner/nal-experiments.md`). Before that: 2026-11-28, 08:55 (ONA-MB: a build profile for Maid Brain, a checker, a fix, and three findings from
 measuring it; see "NAL for what she believes"). Before that: 2026-11-28, 07:30 (the lead forked ONA as ONA-MB, a
 second repo of Planner's; a recording of what she sees and hears decided, Core's to build). Before that:
@@ -184,9 +185,17 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       the share of times it held: a rule that held once in four rounds gets 0.95 at the default, and raising the
       setting pulls every rule to 0.5. ONA adds the evidence against at every anticipation, also the ones that
       come true.
-  - Order of work from here (proposed to the lead, 2026-11-28): (1) evidence against a rule only when its
-    anticipation has failed, behind a switch; (2) `Decision_Anticipate` through the inverted atom index; (3) the
-    flood of derived compounds, judged on recorded play. Held until recorded play shows what matters: question
+  - **A speed-up with the same output (handed over 2026-11-28, 12:30):** in `Decision_Anticipate` the age of a
+    concept's belief is checked before the costly per-concept work, and constants before unifying. ONA's long
+    example takes 3.5 s instead of 40.5 s; two subjects a property 1.7 ms a step instead of 45 ms; four still 39
+    ms, eight 205 ms, because the pass still visits every concept for every rule. Proven by the checker: the same
+    output on all 57 examples, for upstream's sizes and the profile's. The lesson for the next one: the profiler's
+    function names were wrong under link-time optimisation (the hot call was the variable check, not
+    unification); count calls before believing a name.
+  - Order of work from here (agreed with the lead, 2026-11-28): (1) evidence against a rule only when its
+    anticipation has failed, behind a switch; (2) the rest of `Decision_Anticipate`: go through the concepts with
+    a fresh belief only (needs a list that stays right while the function adds beliefs); (3) the flood of derived
+    compounds, judged on recorded play. Held until recorded play shows what matters: question
     derivation, instance state, saving, reclaiming names, a store for implications that takes memory only for
     what is used. See `planner/ona-against-nal-2e.md`, "If we ever fork it".
   - Working there: Planner's clone is `/home/claude/mindbound/ONA-MB` (`git clone`, add `upstream`, `git switch
@@ -296,14 +305,17 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   that stays put every 3 seconds. To weigh in the results: her memory tells individuals apart perfectly, and a
   clearly heard creature is linked to its track by identity. **Next here: the converter, then both experiments on
   the lead's first recordings.**
-- **First recorded play (2026-11-28, 12:30):** `planner/experiments/nal/replay.py` runs both reasoners on a
+- **First recorded play (2026-11-28, 12:00):** `planner/experiments/nal/replay.py` runs both reasoners on a
   recording (no separate converter: it reads the recording directly). On the lead's first recording (Skadi, 366 s,
   two episodes of gunshots, both fired by the lead out of her sight) A named the real source in neither episode
   and ONA in one, with three wrong ones. What it taught is in `planner/nal-experiments.md`, "First recorded
   play": what a player held seconds ago says little about what he can do now; "could have got there" is too
   weak for "was there"; ONA does not count evidence against; beliefs that outlast an episode are missing. The
   recording is at `claude-tmp\planner\recordings\` (not in git: it has the lead's base coordinates; ask
-  before committing one). **Next: A's evidence rules rebuilt from this, and more recordings to judge them on.**
+  before committing one). **Next: A's evidence rules rebuilt from this, and more recordings to judge them on**
+  (the lead will record more, 2026-11-28). Before trusting a recording: read Core's note on it on the channel
+  (the first one: she was asleep for 160 s, which Planner missed at first; 291 of 508 sounds were one unexplained
+  noise; a dead villager's body was still heard and linked for a moment).
 - ONA-MB: `mb` is at 97b0a70 (the line endings); a fix and the build profile are handed over (2026-11-28,
   08:50). Not yet thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
