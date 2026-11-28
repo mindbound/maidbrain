@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 20:54 (the plan from here, agreed by the lead: four steps to the decision on NARS; see "Open threads").
+Last updated: 2026-11-28, 21:12 (steps 1 and 3 of the plan run on the seed-3 run: the pure choice rule, and the language model alone; see "Open threads").
+Before that: 2026-11-28, 20:54 (the plan from here, agreed by the lead: four steps to the decision on NARS; see "Open threads").
 Before that: 2026-11-28, 20:37 (degrees in place of steps: naive Bayes beaten on the shots, not on the bell; a bell learned from 25 cases with no new code; NARS-GPT read; see "Open threads").
 Before that: 2026-11-28, 20:16 (who made a sound, learned from Core's labelled cases with no code for the question: equal to v3 on its own ground, the bar missed by one round in transfer; see "Open threads").
 Before that: 2026-11-28, 16:45 (the second run scored: v3 unchanged meets every bar; OpenNARS 3 and 4 run; the lead's guidelines for the NARS and NAL work; a plan for learning from Core's labelled cases; see "Open threads").
@@ -50,6 +51,8 @@ Design documents are in `planner/`:
   Bayes" means, the amendment after rehearsal, the bell; with what came of each.
 - `planner/research-2026-11-28-nars-gpt.md`: what NARS-GPT shows about a language model and a NARS in one
   system.
+- `planner/nal-step1-step3-plan.md`: steps 1 and 3 of the plan from here (the pure choice rule with
+  comparisons; the language model alone), with what came of them.
 
 A second repo belongs to this subproject: https://github.com/mindbound/ONA-MB, the lead's fork of OpenNARS for
 Applications (see "NAL for what she believes").
@@ -400,6 +403,22 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **Steps 1 and 3 run (2026-11-28, 21:12).** `planner/nal-step1-step3-plan.md` (expectations, then what
+  came of it). Core's run with seed 3 (`2026-11-28_20-58-33`, scenes 1 to 7 and 9 to 16, 370 rounds; a copy
+  in `claude-tmp\planner\scenes\`; S16 R40's check is not ok, a horn round, unused so far).
+  - **Its 135 even shot rounds are spent** for all judges and the model. **Unread:** its odd rounds, its
+    bell (the model has been run on the bell's even rounds, the judges have not) and its horn.
+  - **Step 1:** the ties were my encoding (none with "nearer the sound than any other" as a plain
+    property), but the pure choice rule comes first only as often as "the nearest" (105 of 113 against the
+    pooled judge's 111): partly mine, partly the choice rule's limit. It also overfits in rehearsal.
+  - **Step 3:** `deepseek-flash` alone, no cases: first 110 of 113, errors 0.09 a round, silent 14 of 18,
+    Brier 0.098. Level with the learned judges, well behind v3 (0.01; 0.056). On the bell it names 6 of 25.
+  - **The key:** `claude-tmp\planner\llm-key.txt` on the PC, read by `llm_baseline.py` there; the model's
+    answers are in `claude-tmp\planner\llm\`. `deepseek-flash` on `api.deepseek.com/chat/completions`;
+    it thinks first, so `max_tokens` must be large (800 gave empty answers). A device shell call ends
+    after 3 minutes: the script saves as it goes and is run again to finish.
+  - **Next: step 2** (the learning curve on the bell; told beliefs right and wrong; what the model knows
+    as what she is told), on the seed-3 bell rounds.
 - **The plan from here (the lead, 2026-11-28, 20:53: "Yes, the plan is sound").** Each step with its
   expectations written before a round is read.
   1. **Magnitudes as comparisons, the pure choice rule, no pooling.** My degree of "at the sound" was a

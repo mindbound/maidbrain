@@ -482,10 +482,36 @@ round was read, in the plan's section "The bell"). Its 25 even rounds, each test
 - **Naive Bayes is not beaten on the bell:** first in 22 and 23 of 23, Brier 0.102 and 0.112 against 0.111.
   One test each way so far.
 
+## Comparisons in place of degrees, and the language model alone (2026-11-28, 21:12)
+
+Steps 1 and 3 of the plan from here; plan, expectations and the full table:
+`planner/nal-step1-step3-plan.md`. The 135 even shot rounds of Core's run with seed 3, which no judge had
+seen in any draw.
+
+| | First, of 113 | Errors a round | Silent rightly, of 18 | Brier |
+|---|---|---|---|---|
+| v3 as held (hand-written) | 110 | 0.01 | 18 | 0.056 |
+| Learned, revision over rules ("pool two") | 111 | 0.13 | 18 | 0.074 |
+| Learned, the pure choice rule with comparisons ("plain two") | 105 | 0.09 | 18 | 0.095 |
+| Naive Bayes, Gaussian | 110 | 0.13 | 9 | 0.075 |
+| `deepseek-flash` alone, no cases | 110 | 0.09 | 14 | 0.098 |
+
+- **The ties were my encoding; the rest is the choice rule.** With "nearer the sound than any other" as a
+  plain property the pure choice rule has no ties and fewer errors than the pooled judge, but it comes
+  first only as often as "the one nearest the sound" does: one rule decides.
+- **The model alone is level with the learned judges on shots** and well behind v3. On the bell it names
+  the one who rang in 6 of 25 rounds, where 25 cases of her own taught the learned judge to name every one
+  (on another draw).
+- **So far:** hand-written rules are best where we write them; the model knows what is common to the world
+  outside; her cases teach what is particular to hers.
+
 ## Next
 
 Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work").
-The lead said to go on with the learned form (20:25). Proposals, none decided:
+The lead agreed to a plan of four steps at 20:53 (`PLANNER.md`, "The plan from here"); its steps 1 and 3
+are run (the section above). Its step 2 is next: the learning curve on the bell, with told beliefs right and
+wrong, and with what the model knows as what she is told. The list below is what was proposed before that
+plan and is kept for the record:
 
 1. **Cases that say which kind of sound they were:** one concept of "the maker" for each kind of sound,
    and above them what holds for every sound (its place, in sight with a muffled sound), so that a new
@@ -522,6 +548,7 @@ python3 cases.py /path/to/scene-14-run --dry --show                 # learning f
 python3 cases.py /path/to/scene-14-run --transfer /path/to/second-run --learned learned.json --nar /path/to/NAR   # the report
 python3 degrees.py --cases /path/to/scene-14-run:14 --cases /path/to/second-run:1-7,9-13 --learned learned.json           # degrees: a rehearsal on the cases
 python3 degrees.py --cases ... --cases ... --learned learned.json --test /path/to/another-run                          # its even rounds, judged
+PYTHONDONTWRITEBYTECODE=1 python3 llm_baseline.py --run /path/to/run:1-7,9-14 --key KEY_FILE --answers answers.json   # the model alone
 ```
 
 A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who> at <place> [holding <item>]`,

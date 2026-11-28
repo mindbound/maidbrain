@@ -37,7 +37,9 @@ import score_scenes
 PLAIN = ("kind", "hand", "sight", "moving")
 FAMILIES = ("her", "hand", "kind", "moving", "place", "sight", "sound")  # in the order sorted keys come in
 GROUPS = [(f,) for f in FAMILIES] + [(a, b) for i, a in enumerate(FAMILIES) for b in FAMILIES[i + 1:]]
-JUDGES = ("pool two", "pool once", "pool", "two", "one rule", "bayes steps", "bayes gauss")
+JUDGES = ("plain two", "bayes plain", "pool two", "pool once", "pool", "two", "one rule", "bayes steps", "bayes gauss")
+# Step 1 of the plan from here (planner/nal-step1-step3-plan.md): no formula and no degree, plain properties only.
+PLAIN9 = ("kind", "hand", "sight", "moving", "sound", "from the sound", "from her", "nearest", "out of sight")
 
 
 def pick(spec):
@@ -90,7 +92,12 @@ def beliefs(one, walk):
         mine[("her", "far from her")] = (1 - near, replay.SEEN)
         held[track["id"]] = mine
         numbers[track["id"]] = (from_sound / (give + gone), from_her)
-        steps[track["id"]] = dict(props, sound=sound)
+        away = None if track["left"] is None else track["ago"] / 20.0
+        steps[track["id"]] = dict(props, sound=sound, **{
+            "out of sight": "in sight" if away is None else "under 5 s" if away < 5 else "under 30 s" if away < 30 else "longer"})
+    order = sorted(one["known"], key=lambda t: math.dist(t["at"], shot["spot"]))
+    for k, track in enumerate(order):
+        steps[track["id"]]["nearest"] = "the only one" if len(order) == 1 else "the nearest" if k == 0 else "not the nearest"
     return held, numbers, steps
 
 
@@ -226,10 +233,34 @@ class Stepped(cases.Counts):
             self.others += sign
 
 
+class Plain(cases.Counts):
+    """Counts over the nine plain properties and their pairs; judged by NAL's choice rule alone."""
+
+    @staticmethod
+    def keys(props):
+        singles = [(family, props[family]) for family in PLAIN9]
+        return singles, [(singles[i], singles[j]) for i in range(len(singles)) for j in range(i + 1, len(singles))]
+
+    def judge(self, props):
+        best = (0.5, 0.0)
+        singles, pairs = self.keys(props)
+        for table, keys in ((self.single, singles), (self.pair, pairs)):
+            for key in keys:
+                rule = self.rule(table, key)
+                if rule is not None and cases.conclude(rule)[1] > best[1]:
+                    best = cases.conclude(rule)
+        return best
+
+
+class PlainBayes(Stepped):
+    FAMILIES = PLAIN9
+
+
 class Learner:
     def __init__(self, walk):
         self.walk = walk
         self.graded, self.gauss, self.stepped = Graded(), Gauss(), Stepped()
+        self.plain, self.plain_bayes = Plain(), PlainBayes()
         self.once = Graded()  # every creature evidence for one group of rules only
 
     def add_round(self, one, sign=1):
@@ -240,10 +271,14 @@ class Learner:
             self.once.add(held[i], is_maker, sign, zlib.crc32((one["line"]["file"] + i).encode()))
             self.gauss.add(steps[i], numbers[i], is_maker, sign)
             self.stepped.add_step(steps[i], is_maker, sign)
+            self.plain.add(steps[i], is_maker, sign)
+            self.plain_bayes.add_step(steps[i], is_maker, sign)
 
     def values(self, one):
         held, numbers, steps = beliefs(one, self.walk)
         return {
+            "plain two": {i: replay.e(self.plain.judge(steps[i])) for i in held},
+            "bayes plain": {i: self.plain_bayes.chance(steps[i]) for i in held},
             "pool two": {i: replay.e(self.graded.pool(held[i], True)) for i in held},
             "pool once": {i: replay.e(self.once.pool(held[i], True)) for i in held},
             "pool": {i: replay.e(self.graded.pool(held[i], False)) for i in held},
