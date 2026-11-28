@@ -179,11 +179,78 @@ on cases it was not written from: the lead's next recordings, and scripted scene
 Core (`messages/m1795862302000-planner-scenes`: eight kinds of scene, repeated, with known truth). Only
 then is there something to tune against, and a count of how often a stated "could be" was right.
 
+## The scripted scenes: first full run (2026-11-28)
+
+Core's `./gradlew runScenes` (0.23.3): 190 rounds on the dev server with mob actors, one recording and one
+manifest line a round. Scored by `score_scenes.py` as `planner/nal-scoring-plan.md` set down beforehand:
+the rules v2 held as committed, the even rounds as the report (the odd ones give the same picture; the
+conditions are balanced between them).
+
+**Scenes 1 to 7, the even rounds (55 rounds, 69 creatures in her memory):**
+
+| Measure | A, v2 | The bar | ONA, given v2's evidence | A, the first rules |
+|---|---|---|---|---|
+| The one who fired comes first (of the 37 rounds where it is in her memory) | 36 | at least 80 %: **met** (97 %) | 35 | 29 |
+| Named wrong, a round | 0.38 | at most 0.25 to hold, over 0.5 fails: **between** | 0.42 | 0.40 |
+| Silent rightly when the one who fired was never seen: scene 4 | 1 of 6 | at least 90 %: **missed** | 0 of 6 | 0 of 6 |
+| the same, scene 5 (a mob with a crossbow or sword went behind the wall) | 8 of 8 | | 7 of 8 | 8 of 8 |
+| A "could be" (0.6 to 0.75) was the source | 60 % of 52 | 30 to 75 %: **met** | 55 % of 51 | 54 % of 37 |
+| Brier score | 0.23 | 0.15 to be used as probabilities: **missed** | 0.26 | 0.24 |
+
+By the plan's own words v2 neither holds nor fails: it is to be revised, on the odd rounds. What it does
+well is rank: the one who fired comes first in 36 of 37 rounds, where the first rules manage 29. What it does
+badly is stop: it names too many.
+
+**The three weaknesses expected were all there:** the villager whose hand she could not make out is named
+when the one who fired was never seen (5 of 6 rounds of scene 4); the walker who went away is named beside
+the one who went behind the wall (6 of 6 in scene 6, 0.65 against 0.68); and with the shooter in her sight at
+the spot she says "could be" (0.72 to 0.73; one creature in 69 reaches 0.75).
+
+**The values expected were close:** scene 1 with the hand seen 0.71, 0.70, 0.64 at 2, 10, 60 s (expected
+0.74, 0.71, 0.64); hand out of reach 0.60, 0.57, 0.52 (0.63, 0.57, 0.52); the cow 0.47 (0.47); the mob with a
+crossbow 0.47 (0.47); scene 7 0.73 (0.73).
+
+**One expectation was wrong.** In scene 3 with two walls the gunner at the other wall was expected to stay
+unnamed at 2 s (0.58). It is named in every round (0.61 to 0.69). The plan assumed a spot radius of 6; behind
+a wall at 16 blocks her ears give 9, and the walls stand 16 apart. She cannot hear which wall it was.
+
+**One bar was badly set.** "Named wrong" counts every other creature said. In half of scene 3's rounds both
+gunners stand behind the same wall, and nothing she perceives can tell them apart: saying both is the right
+answer there, and the bar counts it against. Without those rounds v2 names 0.33 wrongly a round, still over
+the bar. The bar stays as set for this report; the next plan should count a wrong name only where the
+evidence could have told.
+
+**Other things the scenes showed:**
+
+- At 300 s the one who fired is no longer among the creatures considered (the script's own horizon for her
+  memory, 6,000 ticks). She then says nothing, which is what v2's value (0.56 expected) would have given too.
+- ONA never goes under 0.5: evidence against lowers nobody. In scene 5 it has the mob with the crossbow at
+  0.58 (A: 0.47) and names it once.
+- Core's scenes found a bug in her sight before the first round was scored (a walker "seen" for up to 3 s
+  behind a wall, its last place the true hidden one). It also touches the first recording from play, where
+  `left.at` and `left.last` may be late for slow walkers.
+
+**Scene 8, what follows what** (a door, then a note block 2 s later in 15 of 20 rounds, and in 5 of 20):
+
+| Rounds | Share | ONA, upstream's way | ONA-MB, waiting |
+|---|---|---|---|
+| 15 of 20, even | 0.75 | 0.97 | 0.75 |
+| 15 of 20, odd | 0.75 | 0.97 | 0.75 |
+| 5 of 20, odd (the note first follows in round 2) | 0.25 | 0.94 | 0.26 |
+| 5 of 20, even (the note first follows in round 9) | 0.25 | 0.96 | 0.42 |
+
+The setting does what it was made for, with the limit its notes name: rounds before the rule was first
+formed are not counted against it. In the even rounds the note first follows in round 9, and from then on it
+follows in 5 of 12: 0.42. So for a rare rule the frequency starts too high and comes down only as more
+rounds come in. A remedy to consider in the fork: when a rule is first formed, count against it the times its
+condition was met before without the consequence, as far as she remembers them.
+
 ## Next
 
-1. **More recorded play.** One recording with two episodes so far. Wanted: more episodes with someone armed
-   going out of her sight, some where the one firing is not her master (a pillager with a gun, unseen), and
-   long quiet stretches for "what follows what".
+1. **The rules revised on the odd rounds** (the remedies of `planner/nal-scoring-plan.md`, in its order: the
+   words set by the scores' record; the blocked sound and defaults by kind; a strong rule for what she sees
+   at the spot; the motion learned from her sightings), **reported on the even rounds.** And more recorded
+   play, where the one firing is not always her master.
 2. **B where it is strong:** sequences in recorded play. What regularities does ONA find that pattern 2 does not,
    and how many of them are superstitions?
 3. **A's evidence rules rebuilt from what the first recording taught** (how fast a belief fades by kind of
@@ -199,6 +266,8 @@ cd planner/experiments/nal
 java a/NalA.java scenarios/*.txt
 python3 b/run_ona.py --nar /path/to/OpenNARS-for-Applications/NAR scenarios/*.txt
 python3 replay.py /path/to/recording.jsonl --nar /path/to/NAR      # both, on a recording
+python3 score_scenes.py /path/to/scenes-run --nar /path/to/NAR      # the scripted scenes; even rounds
+python3 score_scenes.py /path/to/scenes-run --rounds odd --detail  # the rounds to look at, by condition
 ```
 
 A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who> at <place> [holding <item>]`,

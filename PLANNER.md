@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 13:25 (remedies added to the scoring plan). Before that: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
+Last updated: 2026-11-28, 14:30 (Core's scenes scored: v2 ranks well and names too many; see "Open threads").
+Before that: 2026-11-28, 13:25 (remedies added to the scoring plan). Before that: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
 staleness). Before that: 2026-11-28, 13:10 (the flood of derived concepts doesn't push out what was observed; no rules
 are to be switched off). Before that: 2026-11-28, 13:05 (ONA-MB: the slow function goes through recent concepts only; a first look at the
 flood of derived concepts). Before that: 2026-11-28, 12:50 (the evidence rules rebuilt, v2; scripted scenes asked
@@ -356,6 +357,18 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The scenes exist and are scored (2026-11-28, 14:30).** Core's `./gradlew runScenes` (0.23.3, 6dcb4f5): 190
+  rounds, in `claude-tmp\claude\scenes\<run>\` (Core's folder: read only; Planner's copy of the first run is
+  `claude-tmp\planner\scenes\2026-11-28_14-10-10.tgz`). `planner/experiments/nal/score_scenes.py` scores a run;
+  the result is in `planner/nal-experiments.md`, "The scripted scenes: first full run". In short, on the even
+  rounds: the one who fired comes first in 36 of 37 rounds (the first rules: 29), but v2 names 0.38 others a
+  round (bar 0.25), stays silent in only 1 of 6 rounds when the shooter was never seen, and its values are not
+  probabilities (Brier 0.23). All three weaknesses expected are there. So: **revise on the odd rounds, report
+  on the even ones**, in the order of the plan's remedies. Two lessons for the next plan: her ears' spot behind
+  a wall is 9 blocks wide, not 6; and a wrong name should only count where the evidence could have told.
+  For the fork: with `*anticipationfailureconfidence` a rare rule starts too high, because rounds before it
+  was first formed are not counted (5 of 20 gave 0.42 when the first success came in round 9); a remedy is to
+  count the remembered earlier times against it when it is formed.
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
