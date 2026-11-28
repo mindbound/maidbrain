@@ -4,9 +4,10 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 07:30 (the lead forked ONA as ONA-MB, a second repo of Planner's, with its first commit
-handed over; a recording of what she sees and hears decided, Core's to build; see "NAL for what she believes").
-Before that: 2026-11-28, 07:00 (nothing built in the mod; two experiments on NAL as the calculus for what she
+Last updated: 2026-11-28, 08:55 (ONA-MB: a build profile for Maid Brain, a checker, a fix, and three findings from
+measuring it; see "NAL for what she believes"). Before that: 2026-11-28, 07:30 (the lead forked ONA as ONA-MB, a
+second repo of Planner's; a recording of what she sees and hears decided, Core's to build). Before that:
+2026-11-28, 07:00 (nothing built in the mod; two experiments on NAL as the calculus for what she
 believes, run on scripted scenarios outside the mod, and a check of ONA against the book's NAL). Before that:
 2026-11-27 (the subproject researched and in the roadmap as step 13, the team channel and the working conventions
 set up, the project under git: https://github.com/mindbound/maidbrain, public, imported at 0.21.9).
@@ -163,14 +164,38 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   - Checked before the handover, on a copy cloned the way the lead's Git does: the commit changes line endings only
     (`git show --ignore-cr-at-eol --stat` lists only `.gitattributes`), `mb` builds, and experiment B's six
     scenarios give the same answers on it as on upstream.
-  - Order of work: first a build profile for our use (smaller tables to bring the 1.2 GB down, wider atoms) and a
-    setting for how much a failed anticipation weighs. Held until recorded play shows what matters: question
-    derivation, instance state, saving. See `planner/ona-against-nal-2e.md`, "If we ever fork it".
+  - **The fork's own notes are `mb/README.md` in the fork** (what differs from upstream, the profile, the
+    measurements, what comes next). Read it before working there. In short, as of the second handover
+    (2026-11-28, 08:50; a fix and the profile, two commits):
+    - A build profile, `sh build.sh -DNAR_PROFILE_MB` (`src/ConfigMB.h`): 65,535 atoms of two bytes, 2
+      operations, tables of 20. 108 MB at its peak where upstream's sizes take 1,184 MB. `./NAR sizes` tells what
+      a binary was built with. The values are first guesses, to be tuned on recorded play.
+    - `mb/check.py` runs ONA's own tests and its 57 examples and compares two builds. The default build of `mb`
+      gives upstream's output on 57 of 57; the profile's sizes (with 10 operations, which the tests need) meet
+      all 101 strict expectations.
+    - A fix: the last atom read and wrote one element past two arrays (upstream's bug at a full table of names).
+    - **Three findings that decide the next steps.** (1) Names are never given back: the feeding side must reuse
+      them, or the reasoner must learn to reclaim them. (2) A step gets slow when statements share terms: 400
+      statements with two subjects a property take 45 ms a step, with four more than 150 ms, and the concepts
+      fill up with derived compounds; 97 % of the time is `Decision_Anticipate` trying every rule against every
+      concept in every cycle. Maid Brain's observations share terms by nature. (3) The setting for how much a
+      failed anticipation weighs exists (`*anticipationconfidence`), but no value of it makes a rule's frequency
+      the share of times it held: a rule that held once in four rounds gets 0.95 at the default, and raising the
+      setting pulls every rule to 0.5. ONA adds the evidence against at every anticipation, also the ones that
+      come true.
+  - Order of work from here (proposed to the lead, 2026-11-28): (1) evidence against a rule only when its
+    anticipation has failed, behind a switch; (2) `Decision_Anticipate` through the inverted atom index; (3) the
+    flood of derived compounds, judged on recorded play. Held until recorded play shows what matters: question
+    derivation, instance state, saving, reclaiming names, a store for implications that takes memory only for
+    what is used. See `planner/ona-against-nal-2e.md`, "If we ever fork it".
+  - Working there: Planner's clone is `/home/claude/mindbound/ONA-MB` (`git clone`, add `upstream`, `git switch
+    mb`). A build takes 20 s; the checker 90 s for a build of upstream's sizes. Before a handover: the default
+    build must give upstream's output (`mb/check.py --like`), and each commit must build on its own.
 - **Recorded play (the lead's decision, 2026-11-28):** the Mind trace in the game log can't be replayed (Core's
   answer, `messages/m1795843148229-core-replay`: written only when her AI is asked something, clock minutes, places
   in words, a filtered selection). The lead chose a recording file: `/maidbrain record start|stop [maid]` writing
-  `logs/maidbrain-senses-<time>.jsonl`, one JSON object per change. Core builds it when the lead schedules it.
-  Planner's field list is `messages/m1795843530000-planner-fields` (open until Core answers): game time; `start` and
+  `logs/maidbrain-senses-<time>.jsonl`, one JSON object per change. Core built it the same morning, as 0.23.0 (see "Open threads").
+  Planner's field list is `messages/m1795843530000-planner-fields` (settled the same morning, see "Open threads"): game time; `start` and
   `stop` lines; `self` once a second with her head's yaw; `seen` with `madeOut`, the Track's kind flags and the hand
   as three values (an item, seen empty, not made out); `left` with how; `heard` with a `truth` object (the real
   source, for scoring only; the converter strips it before a reasoner sees the line); `event`; place names; a
@@ -259,7 +284,18 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   too: no, and the lead chose a recording file (above). Open: the recording's fields
   (`messages/m1795843530000-planner-fields`), with two questions to Core: at what distance she makes out a hand's
   item, and whether her hearing knows every sound's source. When the recording exists: the converter.
-- ONA-MB: the first commit on `mb` is handed over (2026-11-28, 07:30); Planner's workspace clone of the fork
-  follows once it is pushed. Not yet thought about: how the mod would ever run a C reasoner (a process beside the
+- **The recording exists: 0.23.0 (f69bfcb, 2026-11-28).** `/maidbrain record start|stop [maid|all]`, or
+  `senses.recordOnLoad`; files in `logs/maidbrain-senses/<date_time>-<maid>.jsonl`. Its format is in the README,
+  "Recording what she perceives" (the lines start, self, seen, left, heard, event, pause, resume, stop; everything
+  outside a line's `truth` is what she perceived). Both of Planner's late additions are in (`left.last`,
+  `heard.track`). To know when writing the converter (Core's `messages/m1795846064217-core-0230`): a sound's kind
+  is in `sound` (`kind` names the line); lines are in writing order, not strictly by `t` (a `left` is written a
+  second after its `t`); strip `track` as well as `truth` for a blind run; a door bang can carry a `track` with no
+  `truth.src`. With it, her sight reads a hand within about 12 blocks in good light, and looks again at a creature
+  that stays put every 3 seconds. To weigh in the results: her memory tells individuals apart perfectly, and a
+  clearly heard creature is linked to its track by identity. **Next here: the converter, then both experiments on
+  the lead's first recordings.**
+- ONA-MB: `mb` is at 97b0a70 (the line endings); a fix and the build profile are handed over (2026-11-28,
+  08:50). Not yet thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
   it runs in shadow in the workspace.
