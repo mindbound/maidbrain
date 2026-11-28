@@ -40,6 +40,8 @@ GROUPS = [(f,) for f in FAMILIES] + [(a, b) for i, a in enumerate(FAMILIES) for 
 JUDGES = ("plain two", "bayes plain", "pool two", "pool once", "pool", "two", "one rule", "bayes steps", "bayes gauss")
 # Step 1 of the plan from here (planner/nal-step1-step3-plan.md): no formula and no degree, plain properties only.
 PLAIN9 = ("kind", "hand", "sight", "moving", "sound", "from the sound", "from her", "nearest", "out of sight")
+# Step 2 (planner/nal-step2-plan.md): with WHAT on, a case also says what her ears called the sound.
+WHAT = False
 
 
 def pick(spec):
@@ -76,6 +78,7 @@ def beliefs(one, walk):
     reach = replay.view_of(rows)["range"]
     give = max(shot["radius"], replay.SPOT)
     sound = "muffled" if shot["blocked"] else "clear"
+    what = {"bell": "alarm", "horn": "alarm"}.get(one["line"].get("kind"), "gunshot")  # her ears' kind of sound
     held, numbers, steps = {}, {}, {}
     for track in one["known"]:
         props = one["props"][track["id"]]
@@ -86,6 +89,8 @@ def beliefs(one, walk):
         near = max(0.0, 1 - from_her / reach)
         mine = {(family, props[family]): (1.0, replay.SEEN) for family in PLAIN}
         mine[("sound", sound)] = (1.0, replay.SEEN)
+        if WHAT:
+            mine[("what", what)] = (1.0, replay.SEEN)
         mine[("place", "at the sound")] = (at, sure)
         mine[("place", "not at the sound")] = (1 - at, sure)
         mine[("her", "near her")] = (near, replay.SEEN)
@@ -93,7 +98,7 @@ def beliefs(one, walk):
         held[track["id"]] = mine
         numbers[track["id"]] = (from_sound / (give + gone), from_her)
         away = None if track["left"] is None else track["ago"] / 20.0
-        steps[track["id"]] = dict(props, sound=sound, **{
+        steps[track["id"]] = dict(props, sound=sound, what=what, **{
             "out of sight": "in sight" if away is None else "under 5 s" if away < 5 else "under 30 s" if away < 30 else "longer"})
     order = sorted(one["known"], key=lambda t: math.dist(t["at"], shot["spot"]))
     for k, track in enumerate(order):
@@ -238,7 +243,7 @@ class Plain(cases.Counts):
 
     @staticmethod
     def keys(props):
-        singles = [(family, props[family]) for family in PLAIN9]
+        singles = [(family, props[family]) for family in PLAIN9 + (("what",) if WHAT else ())]
         return singles, [(singles[i], singles[j]) for i in range(len(singles)) for j in range(i + 1, len(singles))]
 
     def judge(self, props):

@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 21:12 (steps 1 and 3 of the plan run on the seed-3 run: the pure choice rule, and the language model alone; see "Open threads").
+Last updated: 2026-11-28, 21:18 (step 2 run: the bell case by case, told sentences; steps 1 to 3 done, the decision is next; see "Open threads").
+Before that: 2026-11-28, 21:12 (steps 1 and 3 of the plan run on the seed-3 run: the pure choice rule, and the language model alone; see "Open threads").
 Before that: 2026-11-28, 20:54 (the plan from here, agreed by the lead: four steps to the decision on NARS; see "Open threads").
 Before that: 2026-11-28, 20:37 (degrees in place of steps: naive Bayes beaten on the shots, not on the bell; a bell learned from 25 cases with no new code; NARS-GPT read; see "Open threads").
 Before that: 2026-11-28, 20:16 (who made a sound, learned from Core's labelled cases with no code for the question: equal to v3 on its own ground, the bar missed by one round in transfer; see "Open threads").
@@ -53,6 +54,8 @@ Design documents are in `planner/`:
   system.
 - `planner/nal-step1-step3-plan.md`: steps 1 and 3 of the plan from here (the pure choice rule with
   comparisons; the language model alone), with what came of them.
+- `planner/nal-step2-plan.md`: step 2 (the bell learned case by case; told sentences right and wrong), with
+  what came of it.
 
 A second repo belongs to this subproject: https://github.com/mindbound/ONA-MB, the lead's fork of OpenNARS for
 Applications (see "NAL for what she believes").
@@ -403,6 +406,25 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **Where the four steps leave us (2026-11-28, 21:18; step 4, the decision, is the lead's).**
+  - **Step 2 run** (`planner/nal-step2-plan.md`, `planner/experiments/nal/bell_curve.py`): from her cases of
+    shots, with no bell case, the pure choice rule names the one who rang in 16 of 25 and puts it first in
+    22 of 23; 22 named with 5 cases. The pooled judge names 0, and needs about 25 cases. The model alone
+    names 6. A kind of sound of its own is not needed for the choice rule. A told sentence entered as nine
+    cases on one rule hardly counts, right or wrong. **Spent now:** seed 3's bell rounds, odd and even.
+  - **Shots** (seed 3, 135 even rounds; first of 113, errors a round, silent of 18, Brier): v3 110, 0.01, 18,
+    0.056; pooled 111, 0.13, 18, 0.074; pure choice 105, 0.09, 18, 0.095; the model alone 110, 0.09, 14,
+    0.098.
+  - **What each is good for, on this evidence:** hand-written rules where we know the matter (best on
+    shots, nothing on bells); the model for what is common to the world outside (good on shots, poor on
+    bells, a quarter of a minute an answer); her own cases under NAL's choice rule for what is particular
+    to her world (the bell from none to five cases), and it knows when to say nothing. The pooled judge
+    wins on who fired by one round and loses on carrying over; it is also the one that is not NAL.
+  - **Open:** how what she is told should enter (and so how the model's knowledge would); the choice rule
+    naming a Cow once in three; whether "the nearest" should stay a single property or a relation between
+    two creatures; ONA's part (only temporal learning from the raw stream is left as its case, untested
+    beyond scene 8); recorded play.
+  - **Unread still:** the horn (both seeds), the player's rounds, seed 3's odd shot rounds.
 - **Steps 1 and 3 run (2026-11-28, 21:12).** `planner/nal-step1-step3-plan.md` (expectations, then what
   came of it). Core's run with seed 3 (`2026-11-28_20-58-33`, scenes 1 to 7 and 9 to 16, 370 rounds; a copy
   in `claude-tmp\planner\scenes\`; S16 R40's check is not ok, a horn round, unused so far).

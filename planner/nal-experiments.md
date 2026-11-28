@@ -505,13 +505,33 @@ seen in any draw.
 - **So far:** hand-written rules are best where we write them; the model knows what is common to the world
   outside; her cases teach what is particular to hers.
 
+## The bell, case by case, and what she is told (2026-11-28, 21:18)
+
+Step 2 of the plan from here; plan, expectations and the table: `planner/nal-step2-plan.md`; script:
+`planner/experiments/nal/bell_curve.py`. She starts from her 135 cases of shots; bell cases are added a few
+at a time; the 25 even bell rounds of seed 3 are judged each time.
+
+- **The pure choice rule carries over with no bell case at all:** the one who rang is named in 16 of 25 and
+  first in 22 of 23; with 5 bell cases, named in 22. The pooled judge names 0, then 6 to 10 with 5 cases,
+  and needs about 25. The language model alone names 6.
+- **Why:** one confident rule about the place decides, and what shots taught about hands has no say. The
+  choice rule's limit on shots is its strength on a new kind of sound.
+- **Saying what kind of sound a case was** (one more plain property) makes no difference to the choice rule
+  and saves the pooled judge about a third of the cases. A concept of "the maker" for each kind of sound is
+  not needed on this evidence.
+- **A told sentence** ("when the sound is an alarm, one with empty hands made it", as nine cases' worth on
+  that rule) is worth two or three rounds with cases and nothing without them; a wrong one ("a Cow made
+  it") changed no number at all. Entered like this a told sentence hardly counts either way. How it
+  should enter is open.
+- **Most of what I expected was wrong** (four of five), in both directions.
+
 ## Next
 
 Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work").
 The lead agreed to a plan of four steps at 20:53 (`PLANNER.md`, "The plan from here"); its steps 1 and 3
-are run (the section above). Its step 2 is next: the learning curve on the bell, with told beliefs right and
-wrong, and with what the model knows as what she is told. The list below is what was proposed before that
-plan and is kept for the record:
+and 2 are run (the sections above). What is left is step 4, the decision, and it is the lead's. What bears
+on it is gathered in `PLANNER.md`, "Where the four steps leave us". The list below is what was proposed
+before that plan and is kept for the record:
 
 1. **Cases that say which kind of sound they were:** one concept of "the maker" for each kind of sound,
    and above them what holds for every sound (its place, in sight with a muffled sound), so that a new
@@ -549,6 +569,7 @@ python3 cases.py /path/to/scene-14-run --transfer /path/to/second-run --learned 
 python3 degrees.py --cases /path/to/scene-14-run:14 --cases /path/to/second-run:1-7,9-13 --learned learned.json           # degrees: a rehearsal on the cases
 python3 degrees.py --cases ... --cases ... --learned learned.json --test /path/to/another-run                          # its even rounds, judged
 PYTHONDONTWRITEBYTECODE=1 python3 llm_baseline.py --run /path/to/run:1-7,9-14 --key KEY_FILE --answers answers.json   # the model alone
+python3 bell_curve.py --shots ... --shots ... --bell /path/to/run:15 --bell ... --test /path/to/run:15 --learned learned.json   # the bell, case by case
 ```
 
 A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who> at <place> [holding <item>]`,
