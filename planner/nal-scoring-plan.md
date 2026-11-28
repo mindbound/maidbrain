@@ -154,3 +154,64 @@ first full run" and "The rules revised").
   it comes out elsewhere; covers of other sizes; the kinds in other roles (a villager seen with a gun,
   pillagers with empty hands standing by).
 - **Expectations are written down beforehand again,** scene by scene, as here.
+
+## The second run (written 2026-11-28, before any of its rounds exists)
+
+The lead's word (14:54): Core builds it now. It is built differently from the first, with a seed, and holds
+scenes for what the first could not judge.
+
+**What is held:** `replay.py` (the rule "v3") and `learned-2026-11-28_14-10-10-odd.json` as committed in
+9bde90e. Her experience stays the first run's odd rounds: the second run teaches the rules nothing before it
+is scored. The even rounds are the report; the odd ones stay to be looked at afterwards.
+
+**The bars,** with what the first plan got wrong put right:
+
+- The one who fired comes first in at least 80 % of the rounds where it is in her memory.
+- At most 0.25 wrong names a round, counted where the evidence could tell. Where it could not (marked
+  below), a "could be" for the wrong one is no error and a "probably" is.
+- Silent in at least 90 % of the rounds where the one who fired was never seen and nothing she perceived
+  points to anyone.
+- A "could be" is right 30 to 75 % of the time, and a "probably" at least 75 %: that is what the words say.
+- Brier score of the chances at most 0.15.
+
+**What v3 will say** (`experiments/nal/expect.py`: made-up rounds in the first run's geometry, her ears as
+the first run's odd rounds showed them, put through the rules as committed):
+
+| Scene | v3's value | She says | Expected to be |
+|---|---|---|---|
+| A. Two in her sight 1.5 blocks apart, a clear shot, both with guns | 0.65 to 0.88, the other 0.53 to 0.77 | whoever her ears put it nearer; "could be" of both when between | right mostly; **the other named when her ears are far off** (cannot be told) |
+| A. The other holds a crossbow | 0.88, the other 0.47 to 0.51 | probably the one who fired | right |
+| A. The other a villager, hand empty or not made out | 0.65 to 0.88, the villager 0.48 to 0.70 | the one who fired; "could be the villager" when her ears are far off | right mostly |
+| A. The other, with a gun, 4 blocks off | 0.88, the other under 0.56 | probably the one who fired | right |
+| B. The one who fires behind glass, in her sight | 0.51 to 0.56 | nothing | **wrong: the known gap** |
+| C. She has her back to it while it is hidden; a shot from behind the wall after 2 s / 10 s / 60 s | 0.69 to 0.79 / 0.70 to 0.77 / 0.67 to 0.70 | could be or probably; could be at 60 s | the same to her whether the walker fired or left unseen and another fired (cannot be told): **each "probably" an overclaim** |
+| C. The same, turned back 2 s before the shot | as above | as above | as above |
+| C. On turning back she sees the walker in the open; someone unseen fires | 0.47 to 0.50 | nothing | right |
+| D. A pillar for a wall | 0.74 to 0.81 | could be or probably | right |
+| D. A wall 15 wide, the shot 10 blocks along from where it went behind | 0.67 to 0.80 | could be, at times probably | right, weaker |
+| D. The wall at 8 blocks, a villager in sight beside it | 0.74 to 0.80, the villager 0.47 to 0.48 | the walker | right |
+| D. The wall at 24 blocks, no hand made out, a villager beside it | 0.71 to 0.79, the villager 0.47 to 0.50 | the walker | right |
+| E. A villager seen with a gun goes behind the wall and fires, 2 s to 60 s | 0.72 to 0.81 | could be or probably | right |
+| E. The same after 150 s | not in her memory | nothing | silent: she keeps a villager 2,400 ticks |
+| E. Someone unseen fires; a pillager in her sight by the spot, with a crossbow, empty hands, or its hand not made out | 0.46 / 0.46 / 0.49 to 0.54 | nothing | right |
+| E. A pillager, hand not made out, goes behind the wall; someone unseen fires | 0.72 to 0.79 | could be or probably | cannot be told; **"probably" an overclaim**, from what she learned of pillagers in the first run |
+| E. A villager, hand not made out, goes behind the wall; someone unseen fires | 0.69 to 0.77 | could be or probably | cannot be told; **"probably" an overclaim** |
+
+So five weaknesses are expected before a round is run:
+
+- **Glass.** The muffled-sound rule speaks against the one she watches firing. The one miss expected where the
+  evidence could tell.
+- **A "probably" where she cannot know.** The curve was learned in scenes where an armed creature that went
+  behind the wall was nearly always the one who fired. Where the second run makes it one time in two, v3
+  will still say "probably" in part of the rounds. The values may be right and the word too strong.
+- **An unseen hand behind cover.** With no reading of the hand, place and cover carry it over the mark,
+  the villager included: nothing she has seen speaks against a villager with a gun.
+- **Two at the spot.** Her ears decide, more sharply than they can: within their give or take the nearer
+  one is preferred.
+- **The chances carry the first run's mix of scenes.** In a run with another mix they will be off even
+  where the values rank rightly, so the Brier score will be worse than the 0.056 of the twin rounds. Whether
+  it stays under 0.15 is open.
+
+If the run shows these and nothing else, the evidence rules are sound where she can know, and what is
+missing is: the word for "I cannot know", a rule for what muffles and does not hide, and chances learned
+from more than one mix of scenes. If it shows other things, those are the findings.

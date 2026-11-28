@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 14:50 (the rules revised, v3: every bar of the scoring plan met on the even rounds; see "Open threads").
+Last updated: 2026-11-28, 14:58 (the second run asked for with the lead's word; what v3 will say of it written down first).
+Before that: 2026-11-28, 14:50 (the rules revised, v3: every bar of the scoring plan met on the even rounds; see "Open threads").
 Before that: 2026-11-28, 14:30 (Core's scenes scored: v2 ranks well and names too many).
 Before that: 2026-11-28, 13:25 (remedies added to the scoring plan). Before that: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
 staleness). Before that: 2026-11-28, 13:10 (the flood of derived concepts doesn't push out what was observed; no rules
@@ -358,6 +359,13 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The second run (2026-11-28, 14:58).** The lead: "Let Core build it now." The request is on the channel
+  (`m1795870275000-planner-v3`: a seed, and scenes A to E for what the first run could not judge). What v3 will
+  say of each, the bars and five expected weaknesses are in `planner/nal-scoring-plan.md`, "The second run",
+  written before any round exists (`experiments/nal/expect.py` works them out from the rules as committed in
+  9bde90e). When the run is in: score the even rounds once with `score_scenes.py --learned` and the first
+  run's learned file, change nothing first, report against that section. `score_scenes.py` will need the new
+  scenes' "cannot be told" marks (`tellable`) and a count of what a "probably" was worth.
 - **The rules revised: v3 (2026-11-28, 14:50), with the lead's go.** The plan's remedies in its order, worked out on
   the odd rounds, scored once on the even ones (`planner/nal-experiments.md`, "The rules revised"; in
   `replay.py` the rule "v3", with "v2" kept; what it learned in `experiments/nal/learned-<run>-odd.json`):
