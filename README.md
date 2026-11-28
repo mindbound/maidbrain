@@ -1312,7 +1312,7 @@ PC can't build.
     out. Places drawn per round (with the seed, or a fixed one of its own).
   - 15 and 16 (0.23.5): a second kind of sound with a known maker. 15, a bell rung by the one standing beside it (the
     bell's own sound: no creature at its spot, so it reaches her anonymously, like a shot; with raiders within 48 blocks
-    it resonates about 2 s later, as in play, a second "bell ringing"). 16, a goat horn blown by the one holding it
+    it resonates 4 ticks later, as in play, a second "bell ringing"). 16, a goat horn blown by the one holding it
     (the creature's own sound: her ears give it to the creature and link it to its track). Each: in her sight as in 14
     (a Pillager, a Villager or a Husk; standing by, 1.5 to 6 blocks off, nobody, a Pillager with a gun or a horn, an
     empty-handed Villager or a Cow; 24 rounds) and hidden as in 1 (a Pillager walks behind the wall, rings or blows

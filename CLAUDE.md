@@ -404,14 +404,14 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   the 2-core workspace that came back at 16:23; everything timed ran ~2.4× slower), 399 of 399 routines-only, 132 of
   132 client checks (shots 42–45). To install in place of 0.17.7 or 0.17.6 (whether the user installed 0.17.7 is not
   confirmed).
-- 0.23.5 (2026-11-28, 20:15; the user: "We can build the bell and the horn scenes, yes, and do the player side as well").
+- 0.23.5 (2026-11-28, 20:15, committed 92edc8a; the user: "We can build the bell and the horn scenes, yes, and do the player side as well").
   **The fix:** `Hearing.words` for ALARM: an id with "horn" in its path is "a horn sounding" / "a far-off horn"
   (the data map's words still first); before, every alarm without words was "a bell ringing". HearingSelfTest: 1
   check. **Scenes 15 and 16** (`sounds()`): in-sight rounds drawn as scene 14 (`casePlace`, own Random per scene),
   hidden rounds by `pairs()` (`scene()` now numbers on from a start). The bell: `BellBlock.attemptToRing(maker, level,
   pos, WEST)` on a floor bell 1.3 blocks beyond the maker from her (a bystander drawn into its block moves 1.5); its
   sound is at the bell, `entityAt` finds no one, so no `truth.src` and no `track`. With raiders within 48 blocks the
-  bell resonates (`block.bell.resonate`) about 2 s later: 12 such lines in the seed-2 run, left as in play. The horn:
+  bell resonates (`block.bell.resonate`) 4 ticks later (measured in every round; "about 2 s" in the 0.23.5 commit message and in Core's post was wrong, Planner saw it): 12 such lines in the seed-2 run, left as in play. The horn:
   `level.playSound(null, maker, GOAT_HORN_SOUND_VARIANTS[0], RECORDS, 16, 1)` plus `GameEvent.INSTRUMENT_PLAY`
   (`PlayLevelSoundEvent.AtEntity`: truth "named", `Tracks.heard` links it). **The player side**
   (`maidbrain.scenes.player`): `ScenesClient` (client only: `pauseOnLostFocus` off, `mc.stop()` when
