@@ -4,8 +4,9 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 12:50 (the evidence rules rebuilt, v2; scripted scenes asked of Core; ONA-MB counts
-failed anticipations like successes, behind a setting). Before that:
+Last updated: 2026-11-28, 13:05 (ONA-MB: the slow function goes through recent concepts only; a first look at the
+flood of derived concepts). Before that: 2026-11-28, 12:50 (the evidence rules rebuilt, v2; scripted scenes asked
+of Core; ONA-MB counts failed anticipations like successes, behind a setting). Before that:
 2026-11-28, 12:30 (ONA-MB: a speed-up of its slowest function with the same output; a correction to
 the first recording's notes). Before that: 2026-11-28, 12:00 (both reasoners run on the lead's first recording, `replay.py`; see "Open
 threads" and `planner/nal-experiments.md`). Before that: 2026-11-28, 08:55 (ONA-MB: a build profile for Maid Brain, a checker, a fix, and three findings from
@@ -200,7 +201,17 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     of 57). On for everything, 98 of ONA's 101 strict expectations hold; one of the three is a different action
     taken, so it is a setting for a reasoner that observes. The profile leaves it off until it has been through
     recorded play.
-  - Order of work from here (agreed with the lead, 2026-11-28): (1) done, see above; (2) the rest of
+  - **The rest of the speed-up (handed over 2026-11-28, 13:05):** the declarative pass goes through the concepts
+    with a recent belief only (a list made again whenever something was derived, so the same pairs in the same
+    order), and compares a rule's constants from a list made once per rule. Same output on 57 of 57, both sizes.
+    ONA's long example: 1.7 s (40.5 s at the start); two subjects a property 0.4 ms a step, four 2.2 ms, eight 12
+    ms. Left: an index from a constant to the recent concepts that hold it (only worth it after the flood).
+  - **The flood, a first look:** 40 statements (ten properties, four subjects each) become 2,040 concepts: sets of
+    the subjects sharing a property, conjunctions of the statements, inheritance and similarity between subjects
+    and sets. Only the similarity between two subjects is what "who made that sound" uses. Next there: switches
+    for groups of rules in `NAL.h` (the rule table is generated from it), each measured on ONA's examples
+    (`mb/check.py`) and on `mb/measure_steps.py`, then judged on recorded play.
+  - Order of work from here (agreed with the lead, 2026-11-28): (1) done, see above; (2) done, see above; was:
     `Decision_Anticipate`: go through the concepts with
     a fresh belief only (needs a list that stays right while the function adds beliefs); (3) the flood of derived
     compounds, judged on recorded play. Held until recorded play shows what matters: question
@@ -334,7 +345,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
   ahead of the clock. Planner's `ts` must stay above its last one, 1795862302000.
-- ONA-MB: `mb` is at 047b423 (the speed-up of `Decision_Anticipate`), the anticipation setting handed over on top.
-  Not yet thought about: how the mod would ever run a C reasoner (a process beside the
+- ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
+  thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
   it runs in shadow in the workspace.
