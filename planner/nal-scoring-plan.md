@@ -85,3 +85,50 @@ other things, those are the findings.
 B follows A in 3 of 4 rounds, and in 1 of 4, over 20 rounds or more. Expected: ONA-MB with the setting
 gives the share within 0.05; upstream's way gives 0.94 or more for both; A's second pattern (counting) gives
 the share. The setting is judged by this and by nothing else here.
+
+## Remedies considered, should the three be confirmed
+
+Written the same day, before any data, after the lead asked for the reasoning. They are on paper only; the
+scenes decide which are needed, and none is built before the first full run is reported.
+
+**Under all three:** each creature is judged alone, with no notion that one sound has one source, and
+several constants stand where something could be learned from what she perceives.
+
+**1. The bystander with an unseen hand.** With no reading of the hand, "can it fire" drops out and the
+place decides alone: in sight 3 blocks from a spot of radius 6 that is frequency 0.88 at confidence 0.9,
+which comes out at 0.64. "Unknown" is treated as "no objection", and one piece of evidence for is enough
+to speak.
+- A default by kind, learned from the hands she has seen: twenty villagers' hands and no gun is a belief
+  against, its confidence from the count. "An animal cannot fire" is the same thing, set by hand today.
+  (In NAL it goes through a negated term: deduction from a premise of frequency 0 gives confidence 0.)
+- What the recording already says: a sound that came from behind something cannot come from a creature
+  she has a clear line to. v2 does not read `blocked`.
+- "Someone she did not see" as a candidate of its own, weighed by how much of the spot she could not see,
+  so that silence is an answer that competes and not only what is left under 0.6.
+
+**2. Which way it went.** Where it may be is a disc whose radius grows with speed times time: the set it
+could reach, not where it likely is. After 10 s at 2 blocks a second the disc covers both walkers, the
+place's confidence is 0.21 for both, and the gun decides. "It may have turned" is fair; but things mostly
+stay where they went.
+- A walk that keeps its heading for a time τ: the spread then grows with the square root of time (about 11
+  blocks at 10 s for τ = 2 s, where v2 has 20) and there is a drift along the heading. Better, still
+  modest.
+- Learned from her own sightings: whenever a creature leaves her sight and is seen again, that is a
+  displacement for that gap, that kind and that way of leaving. The recordings hold these pairs in number
+  and need no truth for them. (Those seen again are the ones that came back: a bias to keep in mind.)
+- Not seeing as evidence: if she watched the ground between and nothing crossed it, the one who walked away
+  is still away. The strongest and the most work.
+
+**3. "Probably" out of reach.** Comparison is a weak inference: one shared property is at most 0.81 units
+of evidence, a confidence of 0.45; two give 0.62; analogy multiplies by 0.9. So the value ends at 0.78 with
+perfect evidence, and at 0.70 from the place alone.
+- A strong rule for the strong case. An armed creature seen at the very spot as the shot sounds does not
+  resemble the source, it is the source: deduction from "the only creature within a sound's spot made it",
+  a rule whose frequency she can learn, and deduction can reach 0.9.
+- The words set by the scores' record: "could be" and "probably" at the values where, in the odd rounds,
+  names were right often enough, in place of 0.6 and 0.75 by decree.
+
+**Order, if all three are confirmed:** the words calibrated; then the blocked sound and the defaults by
+kind; then the strong rule; then the motion learned from her sightings. That one sound has one source,
+"someone unseen" included, lies under all of them, and it would be ours to add: NAL's choice rule picks the
+best answer among rivals and does not weigh them against each other.

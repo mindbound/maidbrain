@@ -4,7 +4,7 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
+Last updated: 2026-11-28, 13:25 (remedies added to the scoring plan). Before that: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
 staleness). Before that: 2026-11-28, 13:10 (the flood of derived concepts doesn't push out what was observed; no rules
 are to be switched off). Before that: 2026-11-28, 13:05 (ONA-MB: the slow function goes through recent concepts only; a first look at the
 flood of derived concepts). Before that: 2026-11-28, 12:50 (the evidence rules rebuilt, v2; scripted scenes asked
@@ -26,7 +26,8 @@ Design documents are in `planner/`:
 - `planner/ona-against-nal-2e.md`: ONA checked against the NAL of P. Wang's book (2nd edition), a first pass.
 - `planner/experiments/nal/`: the experiments' code and scenarios (outside `src`: not part of the mod).
 - `planner/nal-scoring-plan.md`: how Core's scripted scenes will be scored, written before any exists: what
-  is held, the measures, the bars, the tuning discipline, and what v2 is expected to say for each scene.
+  is held, the measures, the bars, the tuning discipline, what v2 is expected to say for each scene, and the
+  remedies considered for the three weaknesses expected (the lead agreed to them on paper, 2026-11-28).
 - `planner/nal-staleness.md`: what gets old in her beliefs (the lead's "TTL" idea in NAL's terms): a horizon
   carried by the belief, learned from what she perceives. A design note; nothing built.
 

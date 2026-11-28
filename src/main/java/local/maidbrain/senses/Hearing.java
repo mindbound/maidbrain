@@ -268,6 +268,10 @@ public final class Hearing {
         if (kind == Audible.Kind.IGNORE) return;
         int alarm = data != null && data.alarm() >= 0 ? data.alarm() : kind.alarm;
         if (kind == Audible.Kind.CREATURE && alarm == 0 && source instanceof Enemy) alarm = threatMod(source) ? 2 : 1;
+        if (kind == Audible.Kind.GUNSHOT) { // 0.23.2: a gun's own sound (a mob's or a maid's shot sends no shot event)
+            gunSound(level, at, id, source, named);
+            return;
+        }
         Noise n = new Noise(kind, at, volume, range, alarm, id);
         n.source = source;
         n.truth = source;
@@ -277,6 +281,40 @@ public final class Hearing {
         n.escalation = kind == Audible.Kind.CREATURE && source instanceof Enemy && n.verb != null
                 && (n.verb.equals("attacking") || n.verb.contains("door")); // 0.22.1
         if (kind == Audible.Kind.DOOR || kind == Audible.Kind.CONTAINER) n.open = id.getPath().endsWith("open");
+        add(level, n);
+    }
+
+    /**
+     * 0.23.2: a gun's fire sound as a shot, the same noise as the game's shot event makes (so a player's shot, which
+     * sends both, merges into one: {@link #merge} keys shots by who fired). The shooter is whoever stands at the sound's
+     * spot (the guns play it there), else the nearest one with a gun within 2 blocks (her ears' guess, not the game's
+     * word, so no truth then).
+     */
+    static void gunSound(ServerLevel level, Vec3 at, ResourceLocation id, @Nullable Entity source, boolean named) {
+        boolean silenced = Audible.silencedSound(id);
+        double range = silenced ? 16 : 64;
+        if (!anyMaidNear(level, at, range)) return;
+        LivingEntity shooter = source instanceof LivingEntity le ? le : null;
+        boolean guessed = false;
+        if (shooter == null) {
+            double best = 4;
+            for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(2), e -> e.isAlive() && guns.apply(e) != null)) {
+                double d = le.position().distanceToSqr(at);
+                if (d < best) {
+                    best = d;
+                    shooter = le;
+                }
+            }
+            guessed = shooter != null;
+        }
+        Noise n = new Noise(Audible.Kind.GUNSHOT, at, silenced ? 1 : 4, range, 2, id);
+        n.cause = shooter;
+        n.gun = shooter == null ? null : guns.apply(shooter);
+        n.silenced = silenced;
+        if (shooter != null && !guessed) {
+            n.truth = shooter;
+            n.truthHow = named ? "named" : "spot";
+        }
         add(level, n);
     }
 

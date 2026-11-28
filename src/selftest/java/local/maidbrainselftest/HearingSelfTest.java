@@ -549,6 +549,46 @@ final class HearingSelfTest {
             check("hearing (0.22.2, the user's choice): single shots minutes apart: in her journal once per direction in 10 minutes (each an event still)",
                     js.equals(List.of(1, 1, 1, 2)) && events(hibiki).size() >= 1, js + " | " + events(hibiki));
 
+            // --- 0.23.2: a gun's own fire sound (a mob's or a maid's Scorched Guns shot sends no shot event) -------------------------
+            Events.clear(hibiki);
+            Hearing.clear(hibiki);
+            Skeleton fireGunner = mob(ow, EntityType.SKELETON, o.offset(0, 0, 10)); // south, behind her (she faces east): unseen; within a silenced shot's 16
+            Hearing.guns = e -> e == fireGunner ? "Minksy" : null;
+            Holder<SoundEvent> fireSnd = Holder.direct(SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("scguns:item.minksy.fire")));
+            Holder<SoundEvent> quietSnd = Holder.direct(SoundEvent.createVariableRangeEvent(net.minecraft.resources.ResourceLocation.parse("scguns:item.pistol.silenced_fire")));
+            Hearing.clearRays();
+            ow.playSeededSound(null, fireGunner.getX(), fireGunner.getY(), fireGunner.getZ(), fireSnd, SoundSource.HOSTILE, 4f, 1f, 0L);
+            Hearing.flush(server);
+            List<Hearing.Heard> fireR1 = List.copyOf(Hearing.recent(hibiki));
+            List<String> fireEv = events(hibiki);
+            Hearing.clear(hibiki);
+            Hearing.clearRays();
+            ow.playSeededSound(null, fireGunner.getX(), fireGunner.getY(), fireGunner.getZ(), quietSnd, SoundSource.HOSTILE, 1f, 1f, 0L);
+            Hearing.flush(server);
+            List<Hearing.Heard> fireR2 = List.copyOf(Hearing.recent(hibiki));
+            Hearing.clear(hibiki);
+            Hearing.clearRays();
+            ow.gameEvent(fireGunner, GameEvent.PROJECTILE_SHOOT, fireGunner.position()); // a player's gun sends both: one shot
+            ow.playSeededSound(null, fireGunner.getX(), fireGunner.getY(), fireGunner.getZ(), fireSnd, SoundSource.HOSTILE, 4f, 1f, 0L);
+            Hearing.flush(server);
+            List<Hearing.Heard> fireR3 = List.copyOf(Hearing.recent(hibiki));
+            Hearing.guns = guns;
+            fireGunner.discard();
+            boolean fireKinds = local.maidbrain.senses.Audible.classify(net.minecraft.resources.ResourceLocation.parse("scguns:item.heavy_rifle_2.fire"), null) == local.maidbrain.senses.Audible.Kind.GUNSHOT
+                    && local.maidbrain.senses.Audible.classify(net.minecraft.resources.ResourceLocation.parse("scguns:item.laser.fire_2"), null) == local.maidbrain.senses.Audible.Kind.GUNSHOT
+                    && local.maidbrain.senses.Audible.classify(net.minecraft.resources.ResourceLocation.parse("scguns:item.pistol.enchanted_fire"), null) == local.maidbrain.senses.Audible.Kind.GUNSHOT
+                    && local.maidbrain.senses.Audible.classify(net.minecraft.resources.ResourceLocation.parse("scguns:item.gauss.pre_fire"), null) != local.maidbrain.senses.Audible.Kind.GUNSHOT
+                    && local.maidbrain.senses.Audible.classify(net.minecraft.resources.ResourceLocation.parse("scguns:item.jetpack.fire"), null) != local.maidbrain.senses.Audible.Kind.GUNSHOT
+                    && local.maidbrain.senses.Audible.classify(net.minecraft.resources.ResourceLocation.parse("minecraft:block.fire.ambient"), null) != local.maidbrain.senses.Audible.Kind.GUNSHOT;
+            check("hearing (0.23.2): a mob's Scorched Guns shot (its fire sound only, no shot event) is a gunshot with the gun named and an event, "
+                            + "not the shooter making a noise; silenced: a muffled shot; a shot event and its sound together: one shot; charge-ups and "
+                            + "jetpacks aren't shots",
+                    fireR1.size() == 1 && fireR1.getFirst().kind() == local.maidbrain.senses.Audible.Kind.GUNSHOT && fireR1.getFirst().what().equals("a gunshot")
+                            && fireEv.size() == 1 && fireEv.getFirst().contains("gunshot") && fireEv.getFirst().contains("Minksy")
+                            && fireR2.size() == 1 && fireR2.getFirst().what().equals("a muffled shot")
+                            && fireR3.size() == 1 && fireR3.getFirst().kind() == local.maidbrain.senses.Audible.Kind.GUNSHOT && fireKinds,
+                    fireR1 + " | " + fireEv + " | " + fireR2 + " | " + fireR3 + " | fireKinds " + fireKinds);
+
             // --- 0.22.2: the log's "asked": its start and its end ----------------------------------------------------------------
             String longAsk = "<context>" + "x".repeat(900) + "</context> Say one short line about what you heard.";
             String diag = local.maidbrain.mind.MindTrace.diagnostics(hibiki, "self-talk",

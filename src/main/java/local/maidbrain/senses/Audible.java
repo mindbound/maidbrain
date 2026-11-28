@@ -107,6 +107,28 @@ public record Audible(Kind kind, int alarm, Optional<String> words, Optional<Flo
     static final java.util.Map<ResourceLocation, Kind[]> KINDS = new java.util.concurrent.ConcurrentHashMap<>();
     static final java.util.Map<String, String> VERBS = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /**
+     * 0.23.2: Scorched Guns' fire sounds ({@code item.<gun>.fire}, {@code fire_2}, {@code enchanted_fire},
+     * {@code silenced_fire}): a gunshot. A player's shot also sends the game's shot event, but a mob's or a maid's
+     * (Scorched Guns' AI shooters, its maid layer) sends only this sound, which her ears took for the shooter making a
+     * noise ("a Pillager making noise"; found answering Planner's scene request, 2026-11-28). A charge-up
+     * ({@code pre_fire}) or a jetpack's thrust is a noise, not a shot. Null: not one of them.
+     */
+    @Nullable
+    static Kind gunSound(ResourceLocation id) {
+        if (!id.getNamespace().equals("scguns")) return null;
+        String p = id.getPath().toLowerCase(Locale.ROOT);
+        if (!p.startsWith("item.")) return null;
+        String last = p.substring(p.lastIndexOf('.') + 1);
+        if (last.equals("pre_fire") || p.startsWith("item.jetpack.")) return Kind.OTHER;
+        return last.equals("fire") || last.matches("fire_\\d+") || last.equals("enchanted_fire") || last.equals("silenced_fire") ? Kind.GUNSHOT : null;
+    }
+
+    /** 0.23.2: a Scorched Guns fire sound of a silenced gun. */
+    static boolean silencedSound(ResourceLocation id) {
+        return id.getNamespace().equals("scguns") && id.getPath().endsWith(".silenced_fire");
+    }
+
     /** What a sound is, from its name and who made it (null: a sound at a spot). */
     public static Kind classify(ResourceLocation id, @Nullable Entity source) {
         int i = source instanceof LivingEntity ? 0 : 1;
@@ -117,6 +139,8 @@ public record Audible(Kind kind, int alarm, Optional<String> words, Optional<Flo
 
     static Kind classifyNow(ResourceLocation id, @Nullable Entity source) {
         String p = id.getPath().toLowerCase(Locale.ROOT);
+        Kind gun = gunSound(id);
+        if (gun != null) return gun;
         if (p.startsWith("ambient.") || p.startsWith("music") || p.startsWith("weather.") || p.startsWith("ui.")) return Kind.IGNORE;
         if (p.contains("explode") || p.contains("explosion") || p.contains("detonat") || p.contains("blast")) return Kind.EXPLOSION;
         if (p.equals("entity.lightning_bolt.thunder") || p.contains("thunder")) return Kind.THUNDER;
