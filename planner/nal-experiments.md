@@ -351,21 +351,46 @@ the source now and gets 0.70. The strong rule was not given to it.
 episode v3 gives her master 0.72 (a chance of 0.61: "could be your master") and everyone else 0.50; in the
 first, where she was asleep, it names nobody.
 
+## The second run (2026-11-28): v3 unchanged on scenes it was not worked out on
+
+Core's run `2026-11-28_15-21-19` (0.23.4, seed 2): scenes 1 to 8 drawn afresh and five new ones (two side by
+side in her sight; behind glass; she is not watching; other covers; other kinds). Scored once on the even
+rounds with the rules and the learned file as committed, against expectations written before the run
+existed. The full account is in `planner/nal-scoring-plan.md`, "What came of the second run".
+
+| Even rounds, 93 | First, of 71 | Wrong names a round | Silent rightly, of 18 | "Could be" right | "Probably" right | Brier, chances |
+|---|---|---|---|---|---|---|
+| v3 | 70 | 0.13 (0.05 where the evidence could tell) | 18 | 62 % of 32 | 49 of 49 | 0.073 |
+| v2 | 70 | 0.29 | 13 | 69 % of 86 | 9 of 9 | 0.160 |
+| The first rules ("near") | 62 | 0.31 | 12 | 70 % of 97 | none said | 0.187 |
+| ONA, given v3's evidence | 64 | 0.37 | 7 | 67 % of 104 | none said | 0.204 |
+| ONA, given v2's evidence | 69 | 0.46 | 4 | 62 % of 112 | none said | 0.214 |
+
+- **Every bar is met, with nothing changed.** What v3 learned in the first run's odd rounds (what each kind
+  holds, the strong rule's record, the walk, the words) carried over.
+- **Of the four weaknesses expected,** one showed in a mild form (two with guns side by side: "could be" of
+  both where her ears cannot part them), one a little (the chances: 0.073 against 0.056), one did not show
+  though the margin was thin (no "probably" where she was not watching: 0.70 to 0.73 against the mark of
+  0.75), and one the run did not test (an unseen hand behind cover when someone else fires).
+- **Not expected:** two who fired were not named, one behind glass and one behind the 15-wide wall; their
+  odd twins were. For the wall, v3 guesses the cover's width; the recording now gives it.
+- **Still untested:** her ears putting a shot nearer the wrong one of two; a door with a window; play.
+
 ## Next
 
-1. **v3 on scenes it was not worked out near:** a second run of Core's, built differently (other walls and
-   paths, other kinds in other roles), with scenes for what the first run cannot judge (see "What this run
-   cannot say"), its expectations written down beforehand as for the first. And more recorded play, where the
-   one firing is not always her master.
-2. **B where it is strong:** one reasoner for a whole run or recording, her perceptions as events in time.
-   What regularities does ONA find that pattern 2 does not, how many of them are superstitions, and does
-   what it learns from labelled cases agree with counting? Why it did badly as used so far, and why this
-   use is the fair one: `planner/research-2026-11-28-what-holds-nars-back.md`.
-3. **A's evidence rules rebuilt from what the first recording taught** (how fast a belief fades by kind of
-   thing; "was there" from how and which way it left), then judged on recordings they were not written from.
-4. **Encodings for B** reviewed with the lead.
-5. If A holds up: its calculus moves into the mod as a small package of Planner's with exact self-tests, announced on
-   the channel first. If B earns it: see `planner/ona-against-nal-2e.md`, section 9.
+Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work"):
+
+1. **Who made a sound, learned from cases, with no code for that question:** `planner/nal-cases-plan.md`,
+   on Core's scene 14 (84 labelled rounds of a shot in her sight). Plain counting with NAL's functions under
+   four ways of judging, and ONA in its own regime (one reasoner for the run, events), set against v3. The
+   plan is written and waits for the lead's review; no round of scene 14 has been read.
+2. **v3 reading what she now perceives** (what a sound came through, what hid a creature and how wide it
+   is) in place of two of its guesses, worked out on odd rounds and reported on even ones.
+3. **More recorded play,** where the one firing is not always her master, and a second kind of question
+   ("where is my master now?", "who opened that door?") to see how much carries over.
+4. **The baseline of the language model** on the same rounds: needs the lead's go and a key.
+5. If the calculus holds up: it moves into the mod as a small package of Planner's with exact self-tests,
+   announced on the channel first. What becomes of the fork is decided after point 1.
 
 ## How to run
 

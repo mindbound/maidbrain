@@ -224,3 +224,82 @@ expectation is 0.88 and "probably". The gap that is left is the other way round 
 with a window, which blocks the sound and not her sight (there v3 gives 0.51 to 0.56 and says nothing).
 Also from Core: one who stands by with a hand she can read is 10 blocks from her and 5.5 from the spot, not 3
 (her hand-reading ends at 12 blocks); the expectation is the same, "nothing" (0.46 to 0.47).
+
+## What came of the second run (2026-11-28, 16:35)
+
+Core's run `2026-11-28_15-21-19` (0.23.4, seed 2, 266 rounds; `messages/m1795874661698-core-run2`): scenes 1 to 8
+drawn afresh (walls and covers shifted up to 2 blocks, her first look 1.5 to 2.5 s, starts moved up to half a
+block) and five new ones, 9 to 13. Scored once on the even rounds, 93 of them without scene 8, with `replay.py`
+and the learned file as committed in 9bde90e (checked against the commit before the run). Before scoring,
+`score_scenes.py` got the marks this section's plan called for, from how a scene is built and what she heard,
+never from an answer: scene 11 "cannot be told" in every round; scene 9 with both armed "cannot be told" where
+her ears put the shot nearer the one who did not fire (no such round came up); the silence bar counted where
+nothing points to anyone; a count of "probably" where it cannot be told.
+
+**Every bar is met:**
+
+| Bar | v3, even rounds |
+|---|---|
+| The one who fired first, at least 80 % | 70 of 71 |
+| At most 0.25 wrong names a round where the evidence could tell; a wrong "probably" where it could not is an error | 4 wrong names in 81 rounds, 0.05; no wrong "probably"; 4 errors in 93 rounds, 0.04 |
+| Silent in at least 90 % where the one who fired was never seen and nothing points to anyone | 18 of 18 |
+| "Could be" right 30 to 75 % | 62 % of 32 |
+| "Probably" right at least 75 % | 49 of 49 |
+| Brier score of the chances at most 0.15 | 0.073 |
+
+**Against what was expected, scene by scene** (even rounds; the odd ones were looked at afterwards and say
+the same unless noted):
+
+| Scene | Expected | Came |
+|---|---|---|
+| 1 to 7, drawn afresh | as in the first run | as in the first run: 37 named of 37 in memory, first in 36, silent 18 of 18; wrong names 5, all in scene 3 (4 behind one wall, 1 behind two) |
+| 9. Two side by side in her sight, both armed | whoever her ears put it nearer; "could be" of both when between | the one who fired named and first in 4 of 4; the other named too in 3 of 4. On the odd rounds: where only one is within her ears' give or take, "probably" by the strong rule, right both times; where both are, "could be" of both at 0.71 and 0.70 |
+| 9. The other empty-handed | probably the one who fired | so, 2 of 2 (0.88; the other 0.47) |
+| 10. Behind glass | 0.88, probably | 7 of 8; one round ("walks behind the glass", 2 s) not named at about 0.60. On the odd rounds 8 of 8 at 0.88 |
+| 11. She is not watching; it stays and fires, or leaves and one unseen fires | 0.69 to 0.79, "could be" or "probably", each "probably" an overclaim | 0.70 to 0.73 in all 8, "could be" in all 8, right in 4: no "probably" |
+| 12. Pillars 2 and 3 wide | 0.74 to 0.81 | 0.77 to 0.81, named 4 of 4 |
+| 12. A wall 15 wide | 0.67 to 0.80, right but weaker | 0.64 and 0.69, named 1 of 2 (0.74 on the odd rounds) |
+| 12. The wall at 8 blocks and at 24 | the walker | 0.77 to 0.80, named 4 of 4 |
+| 13. A villager with a gun goes behind the wall and fires; a pillager with a crossbow or empty hands stands by | 0.72 to 0.81; the one standing by not named | 0.77 on average, named 6 of 6; the one standing by 0.46, never named |
+
+**The four expected weaknesses:**
+
+1. *A "probably" where she cannot know:* not seen. None was said in the 12 rounds where it cannot be told. In
+   scene 11 the values came out at the low end of what was expected: she is away 30 s, so by the shot the
+   walker has been out of her sight 35 to 44 s and the learned walk has widened where it may be (my made-up
+   rounds counted 2, 10 and 60 s). The margin is thin, 0.73 against the mark of 0.75; the weakness is not
+   ruled out, only not shown.
+2. *An unseen hand behind cover:* not tested. The run has no round where a walker whose hand she could not
+   read goes behind cover and someone else fires.
+3. *Two at the spot:* seen, milder than feared. She says "could be" of both where her ears cannot part them
+   (3 of the 4 wrong names where the evidence could tell). Her ears were nearer the one who fired in all 8
+   rounds of the scene, so the feared case, a "probably" for the wrong one, did not come up and stays open.
+4. *The chances carry the first run's mix:* a little, as expected: Brier 0.073 against 0.056 on the first
+   run's twin rounds.
+
+**Beyond what was expected:** two of the 71 who fired and were in her memory were not named (one behind
+glass, one behind the wide wall). The even rounds are not for looking into; the odd twins of both were named.
+For the wide wall the width v3 guesses (6 blocks, `COVER`) is the likely part: since 0.23.4 the recording
+says how wide the cover is (`left.cover.width`, 15.0 there), which v3 as held does not read.
+
+**The other reasoners, same rounds, same words learned in the first run:**
+
+| | First, of 71 | Wrong names a round | Silent rightly, of 18 | Brier, chances |
+|---|---|---|---|---|
+| v3 | 70 | 0.13 | 18 | 0.073 |
+| v2 | 70 | 0.29 | 13 | 0.160 |
+| The first rules ("near") | 62 | 0.31 | 12 | 0.187 |
+| ONA, given v3's evidence | 64 | 0.37 | 7 | 0.204 |
+| ONA, given v2's evidence | 69 | 0.46 | 4 | 0.214 |
+
+Scene 8, even rounds: the note followed the door in 5 of 20 and 15 of 20 rounds. ONA's rule says 0.25 and 0.83
+with ONA-MB's setting that counts a failed anticipation in full (`*anticipationfailureconfidence=0.9`), and
+0.94 and 0.97 upstream's way. As in the first run.
+
+**What this says, and what it does not.** The rules and what they learned in the first run carried over
+unchanged to scenes drawn afresh and to five kinds of scene they were not worked out on. That is the test
+the first run could not be. It is still one author's scenes in one flat test world, built on one layout (she
+at one place facing east, cover 8 to 24 blocks ahead, pistols), with one or two even rounds a condition; and
+three things stay untested (2 and 3 above, and a door with a window). Nothing in v3 was changed after this
+run. The two fields Core added (what a sound came through, what hid a creature and how wide it is) are in the
+recordings and unused so far.

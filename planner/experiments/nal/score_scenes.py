@@ -6,7 +6,7 @@
                             [--creatures]
 
 SCENES_FOLDER holds one run of Core's `./gradlew runScenes`: the manifest `maidbrain-scenes-<run>.jsonl`
-(one line a round) and one recording a round. For scenes 1 to 7 every round is one question, who fired,
+(one line a round) and one recording a round. For every scene but 8 a round is one question, who fired,
 answered by replay.py's rules from what she perceived; the manifest says who did. For scene 8 the rounds
 of a rate are given to ONA in order as what she heard, and it is asked how often the second sound follows
 the first.
@@ -49,9 +49,27 @@ def condition(line):
     return "S%d %s%s" % (line["scene"], (variant + ", ") if variant else "", "%g s" % params["delay_s"])
 
 
-def tellable(line):
-    """False where nothing she perceives can tell the one who fired from another: two gunners behind one wall."""
-    return not (line["params"].get("variant") or "").startswith("same wall")
+def tellable(line, folder=None):
+    """False where nothing she perceives can tell the one who fired from another. Marked before the rounds
+    were scored, from how a scene is built and what she heard, never from what a rule answered:
+
+    - two with guns behind one wall (scene 3, "same wall");
+    - she was not watching while one with a gun was behind the wall (scene 11): to her it is the same
+      whether that one stayed and fired or left unseen and another fired;
+    - two with guns side by side in her sight (scene 9, "both armed"), in the rounds where her ears put
+      the shot nearer the one who did not fire."""
+    variant = line["params"].get("variant") or ""
+    if variant.startswith("same wall") or line.get("kind") == "not_watching":
+        return False
+    if line.get("kind") == "two_at_spot" and variant.startswith("both armed") and folder:
+        _, shot = the_shot(folder, line)
+        if shot is None:
+            return True
+        flat = lambda a, b: math.hypot(a[0] - b[0], a[2] - b[2])
+        ends = {a["id"]: a["end"] for a in line["actors"]}
+        mine = flat(shot["spot"], ends[line["shooter"]])
+        return all(mine <= flat(shot["spot"], end) for i, end in ends.items() if i != line["shooter"])
+    return True
 
 
 def the_shot(folder, line):
@@ -104,6 +122,12 @@ class Tally:
         self.first = 0
         self.unseen = 0
         self.silent = 0
+        self.unseen_nothing = 0  # never seen, and nothing she perceived points to anyone
+        self.silent_nothing = 0
+        self.rounds_untellable = 0
+        self.probably_untellable = 0
+        self.probably_untellable_source = 0
+        self.overclaims = 0  # a "probably" for the wrong one where it cannot be told
         self.pairs = []  # (value, is the source)
         self.source_values = []
         self.other_best = []
@@ -116,6 +140,12 @@ class Tally:
         if can_tell:
             self.rounds_tellable += 1
             self.wrong_tellable += wrong
+        else:
+            self.rounds_untellable += 1
+            sure = [i for i, word in said.items() if word == "probably"]
+            self.probably_untellable += len(sure)
+            self.probably_untellable_source += len([i for i in sure if i == source])
+            self.overclaims += len([i for i in sure if i != source])
         ids = [t["id"] for t in known]
         if source in ids:
             self.in_memory += 1
@@ -127,6 +157,9 @@ class Tally:
         else:
             self.unseen += 1
             self.silent += 1 if not said else 0
+            if can_tell:
+                self.unseen_nothing += 1
+                self.silent_nothing += 1 if not said else 0
         others = [v for i, v in values.items() if i != source]
         if others:
             self.other_best.append(max(others))
@@ -340,6 +373,7 @@ def main():
             notes.append("S%d R%d: %s" % (line["scene"], line["round"], note))
         if values is None:
             continue
+        can_tell = tellable(line, args.folder)
         if args.creatures:
             chances, said = learned.chances("v3", values["v3"]), learned.said("v3", values["v3"])
             print("    %s, round %d%s" % (condition(line), line["round"], "" if source in parts else "  (the one who fired is not in her memory)"))
@@ -349,7 +383,7 @@ def main():
         for n in names:
             mine = values.get(n, {})
             for tally in (per_scene[n][line["scene"]], per_condition[n][condition(line)], total[n]):
-                tally.add(mine, knowns.get(n, []), source, learned.said(n, mine), learned.chances(n, mine), tellable(line))
+                tally.add(mine, knowns.get(n, []), source, learned.said(n, mine), learned.chances(n, mine), can_tell)
     for n in names:
         record = learned.words.get(n)
         print("\n%s (%s)" % (LABELS[n], "speaks from the chances learned for its values" if record else "speaks from the values 0.60 and 0.75"))
@@ -360,6 +394,9 @@ def main():
         if t.rounds:
             print("    named wrong a round: %.2f; where the evidence could tell (%d rounds): %.2f" % (
                 t.named_wrong / t.rounds, t.rounds_tellable, t.wrong_tellable / t.rounds_tellable if t.rounds_tellable else float("nan")))
+            print("    where it cannot be told (%d rounds): \"probably\" said %d times, %d of them of the one who fired; errors as the second plan counts them (a wrong name where it could be told, a wrong \"probably\" where it could not): %d, %.2f a round" % (
+                t.rounds_untellable, t.probably_untellable, t.probably_untellable_source, t.wrong_tellable + t.overclaims, (t.wrong_tellable + t.overclaims) / t.rounds))
+            print("    silent where the one who fired was never seen and nothing points to anyone: %d of %d" % (t.silent_nothing, t.unseen_nothing))
         for text in worth(t.pairs, bool(record)):
             print(text)
         if record:

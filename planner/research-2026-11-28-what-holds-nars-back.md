@@ -45,10 +45,10 @@ own authors call unfinished, and every implementation has a different one.
 - **Literature:** the ONA paper, P. Wang on control, on "case-by-case problem solving" and on the choice
   rule, comparisons of ONA with Q-learning, the recent uses of ONA beside language models.
 
-**Not done:** the two other implementations were not run. The workspace refused to build or run code
-fetched from the net that the lead had not asked for, so what is said of them is from their source and
-is marked so. The book's text was not read again in this round; its rules are cited from Wang's public
-lecture notes and papers and from `planner/ona-against-nal-2e.md`.
+**Run later the same day, on the lead's word (16:20):** the two other implementations, on the same tests.
+The results are in "OpenNARS 3 and OpenNARS 4, run" below, and they correct one thing this note first
+said from their source alone (marked where it stood). The book's text was not read again in this round;
+its rules are cited from Wang's public lecture notes and papers and from `planner/ona-against-nal-2e.md`.
 
 ## 1. In ONA, told as lasting beliefs, evidence is lost before it is counted
 
@@ -109,11 +109,13 @@ probe and not a design: with the limit lifted some questions had no answer withi
 is commented out in `Decision.c`). It derived "c is c" at frequency 0.07 from a record that holds the same
 inputs twice. Small in effect here; a defect by NAL's own rule.
 
-**Not only ONA** (from source, not run): OpenNARS 3 and OpenNARS 4 keep a table of beliefs for a statement,
-ranked by confidence, but as premise they too take the first, the most confident, and where it shares
-evidence with the task nothing is derived by the weak rules (`Concept.getBelief`, `RuleTables` and
-`DerivationContext` in OpenNARS 3; `Concept.get_belief` and `GeneralEngine.match` in OpenNARS 4). So the
-told judgment is kept there, and, as read, not used in this situation either.
+**Only ONA, as the run showed. Corrected 2026-11-28, 16:45.** From their source I first wrote here that
+OpenNARS 3 and OpenNARS 4 would lose this evidence too: they keep a table of beliefs for a statement, but
+take the most confident as premise and derive nothing by the weak rules where it shares evidence with the
+task. The reading of the code stands; the conclusion was wrong. Run, OpenNARS 3 counts both properties
+in 113 of 120 orders and every one of 40 cases (below): with a table, the two derived likenesses lie side
+by side with distinct evidence and are added up, which ONA's single slot cannot do. So this loss is ONA's
+own.
 
 ## 2. In NAL itself, the answer keeps one line of evidence
 
@@ -123,7 +125,9 @@ none. The reason is in the logic:
 - Every way from the evidence to "c has p" uses "the source has p". Two conclusions that share a premise
   may not be added up (NAL's rule against counting evidence twice: premises must have distinct bases).
 - So the choice rule decides, and for one statement it takes the higher confidence (Wang's lecture notes;
-  ONA, OpenNARS 3 and OpenNARS 4 all implement it so).
+  ONA, OpenNARS 3 and OpenNARS 4 all implement it so). Run, OpenNARS 3 shows it step by step: it first
+  answers from all the evidence, (0.50; 0.28), in 51 of 120 orders, and by 3,000 cycles has replaced that
+  answer with a more confident one from part of the evidence in every one of them.
 - The conclusion from all the evidence is the less confident one. From the property for alone: (1.00;
   0.40). From both, through the likeness: (0.50; 0.28), because an analogy's confidence shrinks with the
   likeness, and mixed evidence makes for less likeness. And there are single-property ways that never pass
@@ -184,13 +188,16 @@ Three things soften this:
 |---|---|---|---|
 | The specifics of what we test | The largest, with the last row | Sections 3 and 4 | Yes: a reasoner that lives through a run, events, cases to learn from |
 | NARS the wrong tool | For the question as posed: yes. For the purpose: no | Wang's own criterion; section 3 | By using each where it fits |
-| Weaknesses of NARS as in the book | Moderate, in one place: the choice among dependent lines of evidence | Section 2; 0 of 120 with ONA repaired | Not in NARS. Avoided by a fixed order for the question (experiment A) |
-| ONA's architecture | Large for lasting beliefs; two real defects | Section 1; the experimental build | Yes, in the fork, if we want lasting beliefs in ONA at all |
+| Weaknesses of NARS as in the book | Moderate, in one place: the choice among dependent lines of evidence | Section 2; 0 of 120 with ONA repaired, and 0 of 120 as OpenNARS 3's last answer | Not in NARS. Avoided by a fixed order for the question (experiment A) |
+| ONA's architecture | Large for lasting beliefs; two real defects | Section 1; the experimental build; OpenNARS 3 does not have the loss | Yes, in the fork, if we want lasting beliefs in ONA at all |
 | Something else: our feeding, and control as the open part of NARS | With the first row | Section 4; Wang and others 2020: the logic and its semantics are fairly stable, the control mechanism is still under study | The first, yes. The second is research |
 
 ## What follows for us
 
-Proposals; none decided.
+**The lead agreed to these as written (2026-11-28, 16:20):** "we can turn this into our new guidelines and
+basis for further R&D". They are the guidelines in `PLANNER.md` now. On point 3 the lead expects we may want
+lasting beliefs in the long run and leaves it open on purpose: "let's arrive at that conclusion or its
+refutation naturally". The first step under them is `planner/nal-cases-plan.md`.
 
 1. **Each where it fits.** The plain calculus judges a question: fixed order, every piece of evidence,
    rivals weighed. That is no retreat from NARS: it is NAL's truth functions under a control we supply,
@@ -208,11 +215,75 @@ Proposals; none decided.
 5. **Still missing everywhere:** explaining a surprise by asking what came before it (the book's 11.6). ONA
    has no part of it; experiment A does it for one kind of question.
 
+## OpenNARS 3 and OpenNARS 4, run (added 2026-11-28, 16:45)
+
+The same tests, with `mb/compare_opennars.py` in the fork. OpenNARS 3 is the Java system at 4d1bdb0
+(compiled with javac: its parent POM no longer resolves), default settings. OpenNARS 4 is the Python system
+at 7209145 ("v0.0.2 pre-alpha" by its own banner), with its default engine (Kanren) and with its older
+`GeneralEngine`. Both derive while a question waits, so they answer more than once; the first and the last
+answer are counted. OpenNARS 3 got 3,000 cycles after the questions, OpenNARS 4 1,000 (Kanren) and 400
+(`GeneralEngine`, on 24 of the 120 orders: it is slow).
+
+**Five statements, one property for and one against** (NAL from all the evidence: the likeness (0.50; 0.62),
+"c has p" (0.50; 0.28)):
+
+| | The likeness counts both properties | "c has p" from all the evidence, first answer | The same, last answer |
+|---|---|---|---|
+| ONA-MB | 16 of 120 | 0 of 120 (it answers once) | 0 of 120 |
+| ONA-MB, the experimental build | 120 of 120 | 0 of 120 | 0 of 120 |
+| OpenNARS 3 | 113 of 120 | 51 of 120 | 0 of 120 |
+| OpenNARS 4, Kanren | no answer in 119 of 120 | 0; no answer in 92 | 0; no answer in 92 |
+| OpenNARS 4, `GeneralEngine` | 12 of 24 | 0 of 24 | 0 of 24 |
+
+**Both properties for** (NAL: the likeness (1.00; 0.62), "c has p" (1.00; 0.56)): ONA-MB 0 of 120 for the
+likeness; OpenNARS 3 98 of 120, and its last answer on p is the one from all the evidence in 89 of 120 (here
+that one is also the most confident, so the choice rule keeps it); OpenNARS 4 with Kanren no answer in 117,
+with `GeneralEngine` 13 of 24 and 7 of 24.
+
+**Labelled cases told as lasting beliefs** (the rule "what has it is a maker"; as many cases as its
+confidence stands for):
+
+| Cases told | 1 | 2 | 5 | 10 | 20 | 40 |
+|---|---|---|---|---|---|---|
+| ONA-MB counts | 1 | 1 | 1 | 2 | 5 | 12 |
+| OpenNARS 3 counts, 100 cycles after each case | 1.0 | 2.0 | 4.9 | 10.0 | 19.3 | 39.9 |
+| OpenNARS 3 counts, 5 cycles after each case | 1.0 | 2.0 | 6.0 | 12.5 | 19.3 | 39.9 |
+
+OpenNARS 3 learns the rule as NAL says. Applying it is another matter: asked whether a new one with the
+property is a maker, it answered within 3,000 cycles up to 5 or 10 cases and not at all at 20 and 40 (for
+the one without the property, up to 2 or 5). The rule was there; attention did not bring the question and
+the rule together in the time given. ONA answers at once, from the less it has kept.
+
+What the runs say:
+
+- **The loss of evidence is ONA's own** (factor 2 stands, and sharper): a system with a table of beliefs
+  counts what ONA drops. It does not follow that OpenNARS 3 is the better engine for us: it pays with
+  questions that go unanswered as memory grows, which is the problem ONA was built to remove.
+- **The choice rule is NAL's** (factor 3 stands): the best-built of the three still ends on an answer from
+  part of the evidence wherever that answer is the more confident one. OpenNARS 3 even holds the right answer
+  for a while. How long a question is left open then decides what is answered, which is one more thing a
+  fixed order takes out of the game.
+- **OpenNARS 4 cannot be judged from this.** Its default engine raised an error in about 10 cycles of
+  every 1,100 (an empty compound term; my driver counts and skips them) and left most questions
+  unanswered; its `GeneralEngine` answered, counted both properties in half the orders, and gave some
+  answers with a confidence of 0. Of the labelled cases, in the cycles given, its rule stood for 1, 2, 1, 4,
+  5.9 and 3 cases (Kanren) and 1, 2, 1, 2, 1 and 1 (`GeneralEngine`), and the questions about the new ones
+  went unanswered. It is a pre-alpha by its own word, and this says nothing about its design.
+- Not traced: with 5 cycles between cases OpenNARS 3 counts 5 cases as 6 and 10 as 12.5, more than the
+  cases alone give by the route I worked out. Whether that is another valid route or evidence counted twice
+  I have not looked into; with 100 cycles between cases the counts are exact.
+- Worth knowing for later: OpenNARS 4's `GeneralEngine` turned the told "c has not p2" (0.00; 0.90) into
+  (0.07; 0.91). That is no fault: it revised what it was told with what it inferred by analogy from the
+  other property (c is like the source, the source has p2), which rests on different evidence. A NARS
+  lets an inference shift a told fact a little; where an observation should stand as observed, that has
+  to be arranged.
+
 ## Limits of this round
 
 - Small, made-up inputs: five statements, up to 40 cases. The mechanisms are traced and confirmed by the
   experimental build; how often they bite in play is not known.
-- OpenNARS 3 and 4 were read, not run. A run could show control paths the reading missed.
+- OpenNARS 3 and 4 were first read, not run; a run could show what the reading missed, and it did (the
+  correction in section 1). OpenNARS 4 could not be compared fairly: see the next section.
 - "By NAL" in the tables is worked out by hand from the truth functions for one sensible order of steps.
   NAL allows other valid routes (see the case without the property in section 3).
 - The second and fourth conclusions lean on Wang's general statements about NARS; he has not written about
@@ -226,6 +297,7 @@ In ONA-MB (`mb/README.md`, finding 4):
 python3 mb/measure_against.py [--both-for] [--show]     # five statements, 120 orders
 python3 mb/measure_cases.py [--events]                  # N cases, lasting beliefs or events
 patch -p1 < mb/experiments/told-slot.diff               # the experimental build (not to be committed)
+python3 mb/compare_opennars.py against|bothfor|cases on3|on4|on4g   # the same tests on OpenNARS 3 and 4
 ```
 
 ## Sources

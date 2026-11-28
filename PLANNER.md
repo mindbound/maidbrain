@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 15:57 (a design note on keeping knowledge out of code, and a research round on what holds NARS back; see "Open threads").
+Last updated: 2026-11-28, 16:45 (the second run scored: v3 unchanged meets every bar; OpenNARS 3 and 4 run; the lead's guidelines for the NARS and NAL work; a plan for learning from Core's labelled cases; see "Open threads").
+Before that: 2026-11-28, 15:57 (a design note on keeping knowledge out of code, and a research round on what holds NARS back).
 Before that: 2026-11-28, 15:05 (the second run asked for with the lead's word; what v3 will say of it written down first, amended once on Core's facts).
 Before that: 2026-11-28, 14:50 (the rules revised, v3: every bar of the scoring plan met on the even rounds; see "Open threads").
 Before that: 2026-11-28, 14:30 (Core's scenes scored: v2 ranks well and names too many).
@@ -38,7 +39,10 @@ Design documents are in `planner/`:
   hand-written piece belongs, a concept that learns its properties from labelled cases, the discipline and
   the transfer test. A design note; nothing built.
 - `planner/research-2026-11-28-what-holds-nars-back.md`: what keeps us from NARS's potential, weighed from
-  experiments on ONA-MB, source read of two other implementations, and the literature.
+  experiments on ONA-MB, the source and runs of two other implementations, and the literature. Its
+  conclusions are the guidelines under "NAL for what she believes".
+- `planner/nal-cases-plan.md`: the plan for learning who made a sound from labelled cases (Core's scene
+  14), written before any of its rounds was read. Waits for the lead's review.
 
 A second repo belongs to this subproject: https://github.com/mindbound/ONA-MB, the lead's fork of OpenNARS for
 Applications (see "NAL for what she believes").
@@ -256,6 +260,30 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - **Next:** recorded play instead of scripts (when Core's recording exists), ONA on sequences in recorded play, A on
   cases it was not written for, the encodings reviewed with the lead. Meanwhile: the fork's first changes, on
   scripted scenarios. If A holds up, its calculus moves into the mod as a small package of Planner's.
+- **Guidelines for the NARS and NAL work (the lead agreed, 2026-11-28, 16:20, to the research round's proposals
+  "as written": "we can turn this into our new guidelines and basis for further R&D").** The reasons and the
+  measurements are in `planner/research-2026-11-28-what-holds-nars-back.md`.
+  1. **The regime decides the tool.** A NARS assumes too little knowledge and too few resources (AIKR), and
+     for learning in real time from an open stream it gives up being predictable, repeatable and the best
+     its knowledge allows. The lead: the trade is "both inevitable and acceptable; we shouldn't try to force a
+     system into regimes it won't perform well in and instead use it in ways that take the fullest advantage
+     of its strengths." Where knowledge and resources are enough for an algorithm, we write the algorithm.
+  2. **Who does what.** The plain calculus (NAL's truth values and functions under a control we fix) judges
+     a question about one thing. It is handed rules that were learned and does not learn them itself. A
+     NARS is tried as the learner: one reasoner a maid for a whole run, her perceptions as events in time.
+  3. **A NARS is judged in its own regime only.** No more one-shot questions from mixed evidence told at
+     once, to ONA or to any other: NAL's choice rule keeps one line of evidence there, in every
+     implementation (measured in ONA-MB and in OpenNARS 3).
+  4. **The scoring fits the regime.** For a learner: what it has learned after how much experience, set
+     against plain counting, how many of its rules are superstitions, and the spread over orders and runs
+     (measured, not demanded to be zero). For the fixed-control calculus: right, wrong, silent, and what its
+     words were worth, as in the scoring plan.
+  5. **Lasting beliefs are not decided beforehand.** The lead expects we may want them in the long run, and:
+     "let's arrive at that conclusion or its refutation naturally". So the fork is not changed for them
+     until an experiment asks for it; `mb/experiments/told-slot.diff` stays an unapplied patch.
+  6. **Knowledge, not code** (`planner/nal-knowledge-not-code.md`): a new question means new cases and never
+     new rules; a rule enters only as a told belief with a truth value and a record; every report counts
+     what is constant, what was told and what was learned.
 
 ## Team, channel and conventions
 
@@ -365,6 +393,31 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The second run is scored, OpenNARS 3 and 4 are run, the cases are built (2026-11-28, 16:45).**
+  - **The second run** (Core's `2026-11-28_15-21-19`, 0.23.4, seed 2, 266 rounds; a copy in
+    `claude-tmp\planner\scenes\`): v3 and the first run's learned file unchanged, even rounds, once. Every
+    bar met: first 70 of 71, wrong names 0.13 a round (0.05 where the evidence could tell), silent 18 of 18,
+    "could be" right 62 % of 32, "probably" 49 of 49, Brier 0.073. Of the four expected weaknesses one
+    showed mildly (two with guns side by side), one a little (the chances), one not (a "probably" while she
+    was not watching: 0.73 against the mark 0.75, thin), one was not tested. `planner/nal-scoring-plan.md`,
+    "What came of the second run"; `score_scenes.py` got the marks for what cannot be told. **v3 is not to
+    be changed without a new odd/even round;** the next change waiting is to read Core's two new fields.
+  - **Core's two fields exist (0.23.4, the lead chose them):** `heard.through` (what a sound came through)
+    and `left.cover` on `hidden` lines (the block, its distance, width and edge yaws; short for a wall seen
+    at a slant). Unused by v3 so far.
+  - **OpenNARS 3 and 4 run** (the lead, 16:20: "feel free"): `mb/compare_opennars.py` in the fork; results in
+    the research note, "OpenNARS 3 and OpenNARS 4, run". OpenNARS 3 does not lose the evidence ONA loses
+    (113 of 120 orders; every case counted), so that loss is ONA's own; it shows NAL's choice rule exactly
+    as said (the answer from all the evidence comes first in 51 of 120 orders and is replaced in all); and
+    it leaves questions unanswered as memory grows. OpenNARS 4 is a pre-alpha and could not be judged. One
+    thing the note had said from source alone was wrong and is corrected there.
+  - **The labelled cases exist:** Core's scene 14, run `2026-11-28_16-08-07`, 84 rounds (a copy in
+    `claude-tmp\planner\scenes\`). **Not read yet, on purpose.** `planner/nal-cases-plan.md` says what
+    will be done with them and what is expected, and waits for the lead's review (the property list, where
+    labels come from, the judges, ONA's encoding).
+  - **A second kind of sound** (asked of Core as a question only): a bell a creature stands beside would be
+    anonymous like a shot and cheap to build (kind `alarm`; truth names the bell, the manifest the ringer); a
+    goat horn would reach her already tied to the creature. Neither is built; the lead has not decided.
 - **Knowledge, not code, and what holds NARS back (2026-11-28, 15:57).** The lead: the expert-system trap is
   "*the* exact thing I'd want to avoid". Two notes:
   - `planner/nal-knowledge-not-code.md` (design; nothing built): where each hand-written piece of v3 belongs
@@ -383,9 +436,9 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     order, which is experiment A; (4) wrong tool only for the question as posed. **Proposed, not decided:**
     the plain calculus judges questions and is handed what was learned; ONA is tried in its own regime
     (one reasoner a run, events) before it is judged again; fork changes for lasting beliefs only if that
-    is still wanted after. **Not done:** running OpenNARS 3 or 4 (the workspace refused to build or run
-    fetched code the lead had not asked for; the lead may say so or run them on the PC).
-- **The second run (2026-11-28, 14:58).** The lead: "Let Core build it now." The request is on the channel
+    is still wanted after. **The lead agreed to all of it at 16:20** (the guidelines above, under "NAL for
+    what she believes"); OpenNARS 3 and 4 were run after that (the thread above).
+- **The second run asked for (2026-11-28, 14:58; scored since, see the first thread above).** The lead: "Let Core build it now." The request is on the channel
   (`m1795870275000-planner-v3`: a seed, and scenes A to E for what the first run could not judge). What v3 will
   say of each, the bars and five expected weaknesses are in `planner/nal-scoring-plan.md`, "The second run",
   written before any round exists (`experiments/nal/expect.py` works them out from the rules as committed in
