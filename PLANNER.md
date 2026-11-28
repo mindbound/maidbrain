@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 16:45 (the second run scored: v3 unchanged meets every bar; OpenNARS 3 and 4 run; the lead's guidelines for the NARS and NAL work; a plan for learning from Core's labelled cases; see "Open threads").
+Last updated: 2026-11-28, 20:16 (who made a sound, learned from Core's labelled cases with no code for the question: equal to v3 on its own ground, the bar missed by one round in transfer; see "Open threads").
+Before that: 2026-11-28, 16:45 (the second run scored: v3 unchanged meets every bar; OpenNARS 3 and 4 run; the lead's guidelines for the NARS and NAL work; a plan for learning from Core's labelled cases; see "Open threads").
 Before that: 2026-11-28, 15:57 (a design note on keeping knowledge out of code, and a research round on what holds NARS back).
 Before that: 2026-11-28, 15:05 (the second run asked for with the lead's word; what v3 will say of it written down first, amended once on Core's facts).
 Before that: 2026-11-28, 14:50 (the rules revised, v3: every bar of the scoring plan met on the even rounds; see "Open threads").
@@ -42,7 +43,7 @@ Design documents are in `planner/`:
   experiments on ONA-MB, the source and runs of two other implementations, and the literature. Its
   conclusions are the guidelines under "NAL for what she believes".
 - `planner/nal-cases-plan.md`: the plan for learning who made a sound from labelled cases (Core's scene
-  14), written before any of its rounds was read. Waits for the lead's review.
+  14), written before any of its rounds was read, with the lead's review and what came of it.
 
 A second repo belongs to this subproject: https://github.com/mindbound/ONA-MB, the lead's fork of OpenNARS for
 Applications (see "NAL for what she believes").
@@ -393,6 +394,25 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **Learning from cases, run (2026-11-28, 20:16).** The lead reviewed `planner/nal-cases-plan.md` at 19:51
+  (the property list right "for test purposes anyway", ONA's encoding right, labels in play "from me, from
+  her direct observations, and possibly from the LLM") and is asking Core for the bell and horn scenes.
+  `planner/experiments/nal/cases.py` (new) learns by counting over six generic properties and judges four
+  ways; the account is in `planner/nal-experiments.md`, "Who made a sound, learned from cases".
+  - **On scene 14's even rounds** every learned judge equals v3 (first 42 of 42) and names more surely.
+  - **The bar is missed by one round:** in transfer (a) (the second run's scenes 7, 9, 10) 16 of 19 against
+    v3's 19. All three are ties between two with pistols side by side: the distance to the sound was given
+    in steps. A degree is missing, not a rule. **Going on with the learned form is the lead's call.**
+  - **Hidden makers** (transfer (b)): the order mostly held (25 to 28 of 28), the naming and the chances
+    did not (21 or 22 named against 27; Brier 0.21 to 0.23 against 0.056). The cases hold no maker that was
+    hidden or had moved.
+  - **ONA in its own regime** learned the two rules that matter close to the counted shares, no
+    superstition, first in 40.6 of 42 on average (37 to 41 over 10 orders). Rules about kinds are missing
+    or too high (not traced; likely a rule pushed out of its table loses the evidence against it).
+  - **Three of my six expectations were wrong** (the table in the plan's last section). Even rounds of scene
+    14 and of the second run are spent for these judges: any change is tested on rounds not yet read.
+  - Proposed next, none decided: the distances as degrees; the bell as a sound nobody wrote a rule for;
+    cases or principles for what is hidden; tracing ONA's lost rules.
 - **The second run is scored, OpenNARS 3 and 4 are run, the cases are built (2026-11-28, 16:45).**
   - **The second run** (Core's `2026-11-28_15-21-19`, 0.23.4, seed 2, 266 rounds; a copy in
     `claude-tmp\planner\scenes\`): v3 and the first run's learned file unchanged, even rounds, once. Every
@@ -412,12 +432,10 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     it leaves questions unanswered as memory grows. OpenNARS 4 is a pre-alpha and could not be judged. One
     thing the note had said from source alone was wrong and is corrected there.
   - **The labelled cases exist:** Core's scene 14, run `2026-11-28_16-08-07`, 84 rounds (a copy in
-    `claude-tmp\planner\scenes\`). **Not read yet, on purpose.** `planner/nal-cases-plan.md` says what
-    will be done with them and what is expected, and waits for the lead's review (the property list, where
-    labels come from, the judges, ONA's encoding).
+    `claude-tmp\planner\scenes\`). Read and used since: the thread above.
   - **A second kind of sound** (asked of Core as a question only): a bell a creature stands beside would be
     anonymous like a shot and cheap to build (kind `alarm`; truth names the bell, the manifest the ringer); a
-    goat horn would reach her already tied to the creature. Neither is built; the lead has not decided.
+    goat horn would reach her already tied to the creature. The lead is asking Core to build both (19:51).
 - **Knowledge, not code, and what holds NARS back (2026-11-28, 15:57).** The lead: the expert-system trap is
   "*the* exact thing I'd want to avoid". Two notes:
   - `planner/nal-knowledge-not-code.md` (design; nothing built): where each hand-written piece of v3 belongs

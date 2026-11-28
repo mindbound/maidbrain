@@ -376,21 +376,85 @@ existed. The full account is in `planner/nal-scoring-plan.md`, "What came of the
   odd twins were. For the wall, v3 guesses the cover's width; the recording now gives it.
 - **Still untested:** her ears putting a shot nearer the wrong one of two; a door with a window; play.
 
+## Who made a sound, learned from cases (2026-11-28, 20:15)
+
+The first step of `planner/nal-knowledge-not-code.md`: the same question with **no code written for it**.
+Plan and expectations, written before a round was read: `planner/nal-cases-plan.md` (the lead reviewed the
+property list and ONA's encoding). Material: Core's scene 14, 84 labelled rounds of a shot in her sight; the
+odd rounds are her cases (42 rounds, 75 creatures), the even rounds the test, and the second run's even
+rounds serve as transfer. Script: `planner/experiments/nal/cases.py`.
+
+**What she is given:** six properties of a creature when a sound is heard, taken from her senses' fields as
+they are (kind, what the hand holds, in sight or how it left, moving or still, distance from her in steps
+of 4 blocks, distance from where the sound was placed in steps of the sound's own give or take), and in the
+cases who made the sound. **What is learned:** for every property and every pair, how often one that had
+it was the maker (NAL's induction; 21 and 117 counts). By themselves the counts say what v3 was told by
+hand: within the sound's give or take 42 of 45, holding the pistol 36 of 42, both 36 of 36, a Cow 0 of 6.
+
+| Even rounds | Scene 14 (42) | (a) In her sight, another layout (19) | (b) The one who fired is hidden (28 in memory) |
+|---|---|---|---|
+| One rule (NAL's choice) | first 42, named 42, Brier 0.005 | first 16, named 18, Brier 0.102 | first 25, named 21, Brier 0.226 |
+| One rule, pairs too | 42, 42, 0.006 | 16, 18, 0.103 | 26, 21, 0.230 |
+| Likeness (v3's shape) | 42, 42, 0.057 | 16, 18, 0.112 | 26, 1, 0.684 |
+| Naive Bayes (not NAL) | 42, 42, 0.003 | 16, 18, 0.101 | 28, 22, 0.214 |
+| v3 as held | 42, 40, 0.026 | 19, 18, 0.061 | 28, 27, 0.056 |
+| The one nearest the sound | first 42 | first 19 | first 25 |
+| ONA, 10 orders | first 40.6 (37 to 41) | first 15.3 (14 to 16) | first 26.2 (26 to 27) |
+
+- **On its own ground the learned form does what v3 does, and names more surely:** every "probably" of the
+  rule judges was right (42 of 42; in transfer 15 of 15 and 20 of 20).
+- **The bar set beforehand is missed by one round.** In transfer (a) the learned judges are 3 rounds behind
+  v3, where 2 were allowed. All three are rounds with two pistols side by side, and in none did a judge put
+  the other one first: it gave both the same value, because both fall into the same step of distance. v3
+  and "nearest" use the distance itself. So what was missing is a degree, not a rule: a magnitude she
+  perceives should enter as how far the property holds (NAL's frequency), not as a step.
+- **Where the cases end:** no maker in the cases was hidden or had moved. For a hidden one the order still
+  held, which I had not expected (the rule about the sound's place applies to it all the same). The naming
+  and the chances did not: a walker last seen two give-or-takes from the sound reads as "never the maker"
+  (0 of 13 in the cases). What v3 has there, that something out of sight may have moved and that a muffled
+  sound fits one behind cover, is knowledge these cases do not hold.
+- **The judges:** NAL's choice rule (one confident rule decides) did as well as naive Bayes wherever the
+  cases reach. The "likeness" shape, which is v3's, did worst with learned properties. So v3 is good by
+  what was put into it, not by its shape.
+- **The planted superstition** (distance from her) did no harm, and was hardly tested: the rule about it
+  was never the most confident one, and no test round had the one who fired outside the steps the cases
+  had. A maker standing next to her (0 of 4 in the cases) would test it.
+- **ONA in its own regime** (one reasoner through the cases as events, then one test round): it learned the
+  two rules that carry the answer close to the counted shares (at the sound 0.89 for 0.93; holds the pistol
+  0.84 for 0.86), held about 10 rules of this kind an order, none of them a superstition, and put the one
+  who fired first nearly as often as plain counting, with a spread over orders (37 to 41 of 42). What it
+  lacks: the rules about kinds are missing in 7 or 8 of 10 orders and too high where present (a Pillager
+  0.83 for 0.48), and it holds nothing about what never fires (a rule needs one success to be formed). With
+  upstream's larger rule tables the kind rules are there in 6 to 8 orders and still too high. Not traced;
+  the likely cause is that a rule pushed out of the table loses the evidence against it and is formed anew
+  from successes.
+- **Counted, per judge.** Learned judges: 9 constants (K, the confidence of seeing, the floor on a sound's
+  give or take, the step of 4 blocks, the three edges of the steps from the sound, the two marks for the
+  words); told: nothing; learned: the counts and two numbers for the words. v3: 13 constants (five of them
+  the same); told by hand: three properties with a rule of evidence each, the strong rule, and that a
+  `scguns` item is a gun; learned: what two kinds hold, the strong rule's record, the walk, two numbers for
+  the words. ONA: its build's sizes, the setting for failed anticipations, 3 cycles from sight to sound
+  and 30 between rounds; told: nothing.
+
 ## Next
 
-Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work"):
+Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work").
+Proposals; the bar for going on with the learned form was missed by one round, so going on is the lead's
+call.
 
-1. **Who made a sound, learned from cases, with no code for that question:** `planner/nal-cases-plan.md`,
-   on Core's scene 14 (84 labelled rounds of a shot in her sight). Plain counting with NAL's functions under
-   four ways of judging, and ONA in its own regime (one reasoner for the run, events), set against v3. The
-   plan is written and waits for the lead's review; no round of scene 14 has been read.
-2. **v3 reading what she now perceives** (what a sound came through, what hid a creature and how wide it
-   is) in place of two of its guesses, worked out on odd rounds and reported on even ones.
-3. **More recorded play,** where the one firing is not always her master, and a second kind of question
-   ("where is my master now?", "who opened that door?") to see how much carries over.
-4. **The baseline of the language model** on the same rounds: needs the lead's go and a key.
-5. If the calculus holds up: it moves into the mod as a small package of Planner's with exact self-tests,
-   announced on the channel first. What becomes of the fork is decided after point 1.
+1. **Magnitudes as degrees, not steps:** the two distances enter as how far "at the sound" and "near her"
+   hold. Written down first, then tested on rounds not yet read: Core's bell and horn scenes when they
+   exist.
+2. **A sound nobody wrote a rule for** (the bell): the same learner, no new code. First what the shots
+   taught, carried over; then learned from the bell's own odd rounds.
+3. **Cases for what is hidden:** muffled sounds whose maker she learns afterwards (from the lead, from what
+   she then sees, possibly from the language model). Or the two principles behind v3's rules (a thing out
+   of sight is still somewhere; it may have moved) given as properties with a degree.
+4. **ONA:** why rules about kinds are lost or too high, traced on these cases, before it is given more to
+   learn.
+5. **v3 reading what she now perceives** (what a sound came through, what hid a creature and how wide it
+   is), **more recorded play**, and **the baseline of the language model** (needs the lead's go and a key):
+   as before.
 
 ## How to run
 
@@ -404,6 +468,8 @@ python3 score_scenes.py /path/to/scenes-run --rounds even --learned learned.json
 python3 score_scenes.py /path/to/scenes-run --rounds odd --learned learned.json --creatures          # v3's evidence, creature by creature
 python3 score_scenes.py /path/to/scenes-run --nar /path/to/NAR      # as first reported: v2 held, the even rounds
 python3 replay.py /path/to/recording.jsonl --learned learned.json   # v3 on a recording, with what it learned
+python3 cases.py /path/to/scene-14-run --dry --show                 # learning from cases: a rehearsal on the odd rounds alone
+python3 cases.py /path/to/scene-14-run --transfer /path/to/second-run --learned learned.json --nar /path/to/NAR   # the report
 ```
 
 A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who> at <place> [holding <item>]`,

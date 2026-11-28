@@ -95,12 +95,19 @@ properties from the cases where she knows the maker.
 - **A second kind of event with a known maker,** for the transfer test: not asked for; Core was asked only
   what it would cost.
 
-## Steps, none decided
+## Steps
 
 1. After the second run: a version of "who made that sound" with no code for that question. The concept is
    learned from the labelled cases of the odd rounds, the three principles are built in, and it is scored
    beside v3 on the same even rounds.
+   **Run on 2026-11-28** (`planner/nal-cases-plan.md`; `planner/nal-experiments.md`, "Who made a sound,
+   learned from cases"). Built in were: a thing set against the place of an event; one sound has one source
+   (in how the words are made from the values); and that she keeps in mind what has left her sight, at the
+   place she last saw it. It equals v3 where the cases reach and is one round short of the bar in another
+   layout, for want of a degree where it was given steps. For hidden makers it lacked what v3 has beyond
+   that: that a thing out of sight may have moved, and that a muffled sound fits one behind cover.
 2. Beside it, ONA in its own regime: one reasoner for the whole run, her perceptions as events in time.
    Does what it learns agree with what counting gives?
-3. The transfer test.
-4. The told beliefs as a file, each with its record.
+   **Run with it:** for the two rules that carry the answer, yes; for rules about kinds, no.
+3. The transfer test. Waits for Core's bell and horn scenes.
+4. The told beliefs as a file, each with its record. Not started.

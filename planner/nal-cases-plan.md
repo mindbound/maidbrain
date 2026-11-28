@@ -3,8 +3,8 @@
 Planner's note, written 2026-11-28, 16:35, **before any round of Core's scene 14 was read** (only Core's
 description of how it is built, `messages/m1795876500000-core-cases-built`). It is the first step of
 `planner/nal-knowledge-not-code.md` and follows the guidelines in `PLANNER.md` ("Guidelines for the NARS and
-NAL work"). Nothing here is built. The lead reviews it first: the property list, where a label comes from,
-the judges and ONA's encoding are choices the result depends on.
+NAL work"). The lead reviewed it at 19:51 (the last section) and the experiment was run after that; what came of
+it is in `planner/nal-experiments.md`.
 
 ## The question
 
@@ -101,12 +101,35 @@ judge is within 2 rounds of v3. If so, the hand-picking in v3 bought nothing the
 replaces it for sounds made in her sight. If not, the note says which piece of knowledge was missing and
 where it should come from.
 
-## For the lead to decide or correct
+## Decided by the lead (2026-11-28, 19:51), before any round was read
 
-1. The property list, above all the two distances.
-2. ONA's encoding: properties as events on a creature's own name, the label as `[fired]`, misses through
-   failed anticipations. A different encoding, or temporal order between sight and sound, would be yours to
-   say.
-3. Whether the naive Bayes yardstick is wanted.
-4. Where labels would come from in play (told by the master; seen for certain; a later sighting). Not
-   needed to run this, needed before anything of it goes into the mod.
+1. **The property list:** right, "for test purposes anyway (in actual situations the distance would vary,
+   of course)". So the distance from her stays in as the planted superstition, and what is learned about it
+   here says nothing about play.
+2. **ONA's encoding:** right as proposed.
+3. **Where labels come from in play:** from the lead, from her direct observations, and possibly from the
+   language model.
+4. The naive Bayes yardstick: not objected to; it is run.
+
+## What came of it (2026-11-28, 20:15)
+
+Run once as planned, with `planner/experiments/nal/cases.py`; the code was rehearsed on the odd rounds alone
+(`--dry`) before an even round was read. The account is in `planner/nal-experiments.md`, "Who made a sound,
+learned from cases". Against what was expected:
+
+| Expected | Came | |
+|---|---|---|
+| Holds the pistol about 0.86; within the sound's give or take 0.85 to 0.95; a Cow 0; other kinds 0.5 to 0.67 | 36/42 = 0.86; 42/45 = 0.93; 0/6; 0.48, 0.70, 0.70 | as expected |
+| 4 to 8 and 8 to 12 blocks from her about 0.7 to 0.8 (the superstition) | 7/19 = 0.37 and 29/43 = 0.67 | weaker: those standing by were often the nearer to her |
+| Scene 14, even rounds: every judge first in at least 85 %; the rounds with a second pistol part the judges | every judge, v3 and "nearest" first in 42 of 42 | easier than expected; nothing parted them |
+| Transfer (a): judges 1 and 2 hold; 3 and 4 lose rounds in scene 10 to the superstition | all four first in 16 of 19; the three lost are ties in scene 9 (two with pistols side by side); none lost to the superstition | wrong on both counts. 11 blocks lies in the same step as the cases' 8 to 12, so scene 10 never tested the superstition |
+| Transfer (b): fails for every learned judge | first in 25, 26, 26 and 28 of 28; named 21, 21, 1 and 22 of 28 (v3: 27); Brier 0.23, 0.23, 0.68, 0.21 (v3: 0.056) | wrong for three of four: the order held, the naming and the chances did not. Only "likeness" failed as said |
+| ONA: single-property rules within 0.1 of the counted share where a property came up 10 times or more | the two that carry the answer, yes (0.89 for 0.93; 0.84 for 0.86); the three kinds, no (no rule in 7 or 8 of 10 orders, too high where there is one) | half |
+| ONA first within 2 rounds of judge 1; some superstitions; a visible spread | 40.6 of 42 against 42 (37 to 41 over the orders); 15.3 of 19 against 16; 26.2 of 28 against 25; no superstition; the spread is there | as expected but for the superstitions |
+
+**The bar:** on scene 14's even rounds the best learned judge equals v3 (42 of 42, and names 42 where v3 names
+40). In transfer (a) it is 3 rounds behind (16 against 19), one more than the bar allows. **Not met as
+written, by one round.** In none of the three did a learned judge put another above the one who fired: it
+gave both the same value. What was missing is not a rule: my property list cut the distance to the sound
+into four steps, and two creatures in one step cannot be told apart, where v3 and "nearest" use the
+distance itself.
