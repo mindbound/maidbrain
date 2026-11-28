@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 08:55 (ONA-MB: a build profile for Maid Brain, a checker, a fix, and three findings from
+Last updated: 2026-11-28, 12:30 (both reasoners run on the lead's first recording, `replay.py`; see "Open
+threads" and `planner/nal-experiments.md`). Before that: 2026-11-28, 08:55 (ONA-MB: a build profile for Maid Brain, a checker, a fix, and three findings from
 measuring it; see "NAL for what she believes"). Before that: 2026-11-28, 07:30 (the lead forked ONA as ONA-MB, a
 second repo of Planner's; a recording of what she sees and hears decided, Core's to build). Before that:
 2026-11-28, 07:00 (nothing built in the mod; two experiments on NAL as the calculus for what she
@@ -295,6 +296,14 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   that stays put every 3 seconds. To weigh in the results: her memory tells individuals apart perfectly, and a
   clearly heard creature is linked to its track by identity. **Next here: the converter, then both experiments on
   the lead's first recordings.**
+- **First recorded play (2026-11-28, 12:30):** `planner/experiments/nal/replay.py` runs both reasoners on a
+  recording (no separate converter: it reads the recording directly). On the lead's first recording (Skadi, 366 s,
+  two episodes of gunshots, both fired by the lead out of her sight) A named the real source in neither episode
+  and ONA in one, with three wrong ones. What it taught is in `planner/nal-experiments.md`, "First recorded
+  play": what a player held seconds ago says little about what he can do now; "could have got there" is too
+  weak for "was there"; ONA does not count evidence against; beliefs that outlast an episode are missing. The
+  recording is at `claude-tmp\planner\recordings\` (not in git: it has the lead's base coordinates; ask
+  before committing one). **Next: A's evidence rules rebuilt from this, and more recordings to judge them on.**
 - ONA-MB: `mb` is at 97b0a70 (the line endings); a fix and the build profile are handed over (2026-11-28,
   08:50). Not yet thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

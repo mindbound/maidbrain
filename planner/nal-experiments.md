@@ -102,14 +102,65 @@ What this shows, and what it does not:
 - **B's encodings are Planner's, and naive.** A better Narsese encoding may do better; the lead knows NARS well and
   should look at `run_ona.py`.
 
+## First recorded play (2026-11-28, one recording of the lead's)
+
+`replay.py` reads a recording made with `/maidbrain record` (0.23.0), takes sounds of one kind that follow
+each other closely as one episode, collects what she knew about every creature in her memory from the
+perceived fields only, and asks both reasoners who made the sound. Then it reads `truth`.
+
+The recording: Skadi, 366 s, 1,065 lines (108 sightings, 50 leavings, 508 sounds, 31 events). The lead fired
+guns twice out of her sight. It is kept at `claude-tmp\planner\recordings\` on the lead's PC, not in git.
+
+| Episode | What she had perceived | A, "near" | A, "place" | ONA |
+|---|---|---|---|---|
+| 1: 5 shots, 6 blocks off, in the open | her master last seen 131 s before, never with a gun | nobody | nobody | nobody |
+| 2: 15 shots, 12 blocks off, behind a wall | her master went out of sight 3.4 s before, 10 blocks from the spot, heading towards it, a spawn egg in his hand | a villager (0.60); her master 0.49 | nobody | her master (0.67), two animals (0.64), a villager (0.60) |
+
+The real source was her master both times. **A named him in neither episode, and one wrong creature. ONA
+named him once, and three wrong ones.** Two episodes are an anecdote, not a score, but both failures are
+instructive, and neither is the calculus's: they are in how sightings are turned into evidence (A, which is
+mine) and in what the reasoner does with evidence against (ONA).
+
+A, "place", is the scripted rule as it was: the named place of her last sighting against the named place of
+the sound. Named places are too coarse for this: her master vanished in "her home area" and the shots came
+from "bunker", 10 blocks apart. A, "near", replaces it by "it could have got from where she last saw it to
+the sound's estimated spot in the time since, at a sprint" (new, not tuned).
+
+What the recording teaches:
+
+1. **What someone held is weak evidence about what he can do seconds later, if he is a player.** A counted
+   the spawn egg, seen 8 s before, as evidence against "armed", fading over a minute (the constant written
+   for the scripted scenarios). That alone took her master out. In this recording his hand changed in 6 of
+   20 consecutive readings, about 3.5 s apart; the pillagers' never did. How fast a belief fades has to
+   depend on how fast that property changes for that kind of thing, and the recording itself can tell.
+2. **"Could have got there" is too weak a test for "was there".** After 17 s at a sprint everyone within 95
+   blocks could have. The villager A named had not moved in six minutes. What separates her master from her
+   is in the recording and unused: how he left her sight (hidden, not far), his velocity then (2.4 blocks a
+   second towards the spot), and that the more places a creature could be by now, the less likely any one.
+3. **ONA does not count evidence against.** As with the chicken in scenario s2, animals that she knows
+   cannot shoot come out as likely as her master. That is `planner/ona-against-nal-2e.md`'s point about
+   comparison with negative evidence, now on real input.
+4. **Nothing she perceived pointed at her master in episode 1,** and "someone she didn't see" is the honest
+   answer. A lasting belief ("my master has guns") would change it. She had the material: her ears named
+   his gun in episode 2. Beliefs that outlast an episode are the layer's memory, which neither experiment
+   has.
+5. **The scripted scenarios flattered A,** as their caveat said: 8 of 8 there, 0 of 2 here.
+6. Cost: ONA took 1.0 to 1.6 s for 100 cycles over 10 to 12 statements (the Maid Brain profile). Only four
+   or five creatures were in her memory, so the slowdown measured on synthetic input (ONA-MB's
+   `mb/README.md`) did not show.
+
+Two things to know about the data: MCA's villagers are not flagged as persons in a `seen` line (the script
+goes by their type), and a creature's `id` gives identity for free.
+
 ## Next
 
-1. **Recorded play instead of scripts.** Replay what she really saw and heard through both. This needs a recording
-   of `Events` and `Tracks` from the game: asked of Core on the channel (whether the Mind trace in the game log is
-   enough, or a small dump is needed; a change on Core's side is the lead's call).
+1. **More recorded play.** One recording with two episodes so far. Wanted: more episodes with someone armed
+   going out of her sight, some where the one firing is not her master (a pillager with a gun, unseen), and
+   long quiet stretches for "what follows what".
 2. **B where it is strong:** sequences in recorded play. What regularities does ONA find that pattern 2 does not,
    and how many of them are superstitions?
-3. **A on cases it was not written for**, and its two thresholds tuned on them.
+3. **A's evidence rules rebuilt from what the first recording taught** (how fast a belief fades by kind of
+   thing; "was there" from how and which way it left), then judged on recordings they were not written from.
 4. **Encodings for B** reviewed with the lead.
 5. If A holds up: its calculus moves into the mod as a small package of Planner's with exact self-tests, announced on
    the channel first. If B earns it: see `planner/ona-against-nal-2e.md`, section 9.
@@ -120,6 +171,7 @@ What this shows, and what it does not:
 cd planner/experiments/nal
 java a/NalA.java scenarios/*.txt
 python3 b/run_ona.py --nar /path/to/OpenNARS-for-Applications/NAR scenarios/*.txt
+python3 replay.py /path/to/recording.jsonl --nar /path/to/NAR      # both, on a recording
 ```
 
 A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who> at <place> [holding <item>]`,
