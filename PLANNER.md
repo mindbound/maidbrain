@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 20:16 (who made a sound, learned from Core's labelled cases with no code for the question: equal to v3 on its own ground, the bar missed by one round in transfer; see "Open threads").
+Last updated: 2026-11-28, 20:37 (degrees in place of steps: naive Bayes beaten on the shots, not on the bell; a bell learned from 25 cases with no new code; NARS-GPT read; see "Open threads").
+Before that: 2026-11-28, 20:16 (who made a sound, learned from Core's labelled cases with no code for the question: equal to v3 on its own ground, the bar missed by one round in transfer; see "Open threads").
 Before that: 2026-11-28, 16:45 (the second run scored: v3 unchanged meets every bar; OpenNARS 3 and 4 run; the lead's guidelines for the NARS and NAL work; a plan for learning from Core's labelled cases; see "Open threads").
 Before that: 2026-11-28, 15:57 (a design note on keeping knowledge out of code, and a research round on what holds NARS back).
 Before that: 2026-11-28, 15:05 (the second run asked for with the lead's word; what v3 will say of it written down first, amended once on Core's facts).
@@ -44,6 +45,10 @@ Design documents are in `planner/`:
   conclusions are the guidelines under "NAL for what she believes".
 - `planner/nal-cases-plan.md`: the plan for learning who made a sound from labelled cases (Core's scene
   14), written before any of its rounds was read, with the lead's review and what came of it.
+- `planner/nal-degrees-plan.md`: the second round of it: degrees in place of steps, what "beating naive
+  Bayes" means, the amendment after rehearsal, the bell; with what came of each.
+- `planner/research-2026-11-28-nars-gpt.md`: what NARS-GPT shows about a language model and a NARS in one
+  system.
 
 A second repo belongs to this subproject: https://github.com/mindbound/ONA-MB, the lead's fork of OpenNARS for
 Applications (see "NAL for what she believes").
@@ -394,6 +399,29 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **Degrees, the bell, NARS-GPT (2026-11-28, 20:37).** The lead (20:25): keep going, "I'm sure we can beat
+  goddamn *naive Bayes* on this"; and pointed to NARS-GPT. Core built the bell, the horn and the player's
+  rounds meanwhile (0.23.5; copies in `claude-tmp\planner\scenes\`: `2026-11-28_20-28-03` scenes 15 and
+  16, `2026-11-28_20-29-04` scenes 17 to 19).
+  - `planner/nal-degrees-plan.md` (plan, an amendment after rehearsal, both results) and
+    `planner/experiments/nal/degrees.py` (new). Distances as degrees, a belief about where a hidden thing
+    is now, the sound's own property (muffled), 135 cases.
+  - **NAL's choice rule cannot use a degree** (a plain rule always concludes with more confidence): ties.
+    **Revision over all rules' conclusions ("pool two") works,** and counts the same cases more than once:
+    not strict NAL. The strict form has too few cases.
+  - **Shots, first run's even rounds:** pool two first 36 of 37, errors 0.07 a round, silent 18 of 18,
+    Brier 0.066; naive Bayes 36, 0.20, 12, 0.089 (steps) and 36, 0.29, 6, 0.121 (Gaussian); v3 36, 0.04,
+    18, 0.056. Beaten by the definition set beforehand; the gain is the rules over two properties.
+  - **The bell:** what shots taught names the ringer in 0 of 25 (empty hands "never made the sound");
+    from the bell's own 25 odd rounds, 25 of 25 named and first in 21 of 23, with no code for bells.
+    Naive Bayes is a round or two ahead there. v3 names 4.
+  - **Spent now:** the first run's even rounds and the bell's even rounds, for these judges. **Unread:**
+    the horn (scene 16), the player's rounds (17 to 19).
+  - **Open design question for the lead:** one concept of "the maker" for each kind of sound with a general
+    level above, and how the general hands down in NAL.
+  - `planner/research-2026-11-28-nars-gpt.md`: NARS-GPT read from source. The model as a channel through a
+    narrow schema, the reasoner for evidence, the long-term memory kept outside ONA by ONA's own author;
+    what it lacks for us is a record per source.
 - **Learning from cases, run (2026-11-28, 20:16).** The lead reviewed `planner/nal-cases-plan.md` at 19:51
   (the property list right "for test purposes anyway", ONA's encoding right, labels in play "from me, from
   her direct observations, and possibly from the LLM") and is asking Core for the bell and horn scenes.

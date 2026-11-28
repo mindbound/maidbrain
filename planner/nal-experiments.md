@@ -436,25 +436,75 @@ hand: within the sound's give or take 42 of 45, holding the pistol 36 of 42, bot
   the words. ONA: its build's sizes, the setting for failed anticipations, 3 cycles from sight to sound
   and 30 between rounds; told: nothing.
 
+## Degrees in place of steps, and naive Bayes beaten (2026-11-28, 20:34)
+
+The lead's word to go on. Plan, amendment and result: `planner/nal-degrees-plan.md`; script:
+`planner/experiments/nal/degrees.py`.
+
+- **What changed:** the two distances are statements held to a degree; what is out of her sight may have
+  moved and she is less sure of it (the walk she learned); the sound has one property of its own, muffled
+  or clear; and her cases now are the odd rounds of scene 14 and of the whole second run (135 rounds, 192
+  creatures), which bring hidden makers and rounds where the one who fired was never in her mind.
+- **The choice rule cannot use a degree.** A plain rule always concludes with more confidence than one
+  with a degree in it, so two with pistols behind one wall are judged by the same rule and tie (8 ties in
+  37 rounds on the test). Seen in rehearsal on the cases, and the plan amended before the test.
+- **Adding the rules' conclusions up by revision works** ("pool two"). On the first run's even rounds,
+  which no learned judge had been run on:
+
+| | First, of 37 | Errors a round | Silent rightly, of 18 | Brier, chances |
+|---|---|---|---|---|
+| Pool two (rules of one and two properties, revised) | 36 | 0.07 | 18 | 0.066 |
+| Naive Bayes, steps | 36 | 0.20 | 12 | 0.089 |
+| Naive Bayes, Gaussian | 36 | 0.29 | 6 | 0.121 |
+| v3 as held | 36 | 0.04 | 18 | 0.056 |
+
+- **Why it wins:** the rules over two properties. With rules of one property the pooled judge is naive
+  Bayes's equal and no more. What naive Bayes cannot hold is what v3 was told by hand and the cases now
+  taught: "in her sight and the sound muffled: never the maker" (0 of 14), "holds a crossbow, a Pillager:
+  never" (0 of 12).
+- **What it is not:** strict NAL. The conclusions added up rest on the same cases, which NAL's revision
+  does not allow and a NARS with bounded stamps does anyway. The strict form (every creature evidence for
+  one group of rules only) loses to naive Bayes: 135 cases are too few for 28 groups of rules. It is also
+  not a transfer: the test rounds are another draw of scenes that are among the cases.
+- **Where it stands against v3:** 4 errors in 55 rounds against 2, Brier 0.066 against 0.056, the same on
+  who comes first and on silence. No rule was written for the question; nine constants, the walk taken
+  from v3's learned file.
+
+**The bell** (Core's scene 15, 0.23.5: an anonymous sound placed at the bell; expectations written before a
+round was read, in the plan's section "The bell"). Its 25 even rounds, each test once:
+
+- **What shots taught does not carry over:** the one who rang is named in 0 of 25 rounds. Her cases of
+  shots say empty hands never made the sound. Expected, and it is the point: a rule about hands belongs to
+  one kind of sound, so her cases must say which kind they were.
+- **A new sound needs new cases and no new code:** from the bell's own 25 odd rounds the one who rang is
+  named in 25 of 25 and comes first in 21 of the 23 rounds where it can be told. v3, written for guns,
+  names 4.
+- **Naive Bayes is not beaten on the bell:** first in 22 and 23 of 23, Brier 0.102 and 0.112 against 0.111.
+  One test each way so far.
+
 ## Next
 
 Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work").
-Proposals; the bar for going on with the learned form was missed by one round, so going on is the lead's
-call.
+The lead said to go on with the learned form (20:25). Proposals, none decided:
 
-1. **Magnitudes as degrees, not steps:** the two distances enter as how far "at the sound" and "near her"
-   hold. Written down first, then tested on rounds not yet read: Core's bell and horn scenes when they
-   exist.
-2. **A sound nobody wrote a rule for** (the bell): the same learner, no new code. First what the shots
-   taught, carried over; then learned from the bell's own odd rounds.
-3. **Cases for what is hidden:** muffled sounds whose maker she learns afterwards (from the lead, from what
-   she then sees, possibly from the language model). Or the two principles behind v3's rules (a thing out
-   of sight is still somewhere; it may have moved) given as properties with a degree.
-4. **ONA:** why rules about kinds are lost or too high, traced on these cases, before it is given more to
+1. **Cases that say which kind of sound they were:** one concept of "the maker" for each kind of sound,
+   and above them what holds for every sound (its place, in sight with a muffled sound), so that a new
+   kind starts from the general rules and not from the pistol. How the general level hands down to a kind
+   is a NAL question (deduction is the wrong way round; analogy needs a likeness that itself needs cases)
+   and one for the lead.
+   **The horn** (scene 16): her ears name the one who blows, so these are cases she labels herself, the
+   lead's second source. **The player's rounds** (scenes 17 to 19, a second run): unread.
+2. **A full run with a seed not used before:** unread rounds for every scene, to repeat tonight's test on
+   rounds no judge has seen in any draw.
+3. **The evidence counted more than once in "pool two":** either enough cases for the strict form, or a
+   bounded record of what a conclusion rests on. And a statistician's model with pairs as the next
+   yardstick, now that naive Bayes is beaten.
+4. **Labels from the language model,** with a truth value and a record of what they were worth
+   (`planner/research-2026-11-28-nars-gpt.md`).
+5. **ONA:** why rules about kinds are lost or too high, traced on the cases, before it is given more to
    learn.
-5. **v3 reading what she now perceives** (what a sound came through, what hid a creature and how wide it
-   is), **more recorded play**, and **the baseline of the language model** (needs the lead's go and a key):
-   as before.
+6. **v3 reading what she now perceives, more recorded play, the baseline of the language model** (needs
+   the lead's go and a key): as before.
 
 ## How to run
 
@@ -470,6 +520,8 @@ python3 score_scenes.py /path/to/scenes-run --nar /path/to/NAR      # as first r
 python3 replay.py /path/to/recording.jsonl --learned learned.json   # v3 on a recording, with what it learned
 python3 cases.py /path/to/scene-14-run --dry --show                 # learning from cases: a rehearsal on the odd rounds alone
 python3 cases.py /path/to/scene-14-run --transfer /path/to/second-run --learned learned.json --nar /path/to/NAR   # the report
+python3 degrees.py --cases /path/to/scene-14-run:14 --cases /path/to/second-run:1-7,9-13 --learned learned.json           # degrees: a rehearsal on the cases
+python3 degrees.py --cases ... --cases ... --learned learned.json --test /path/to/another-run                          # its even rounds, judged
 ```
 
 A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who> at <place> [holding <item>]`,

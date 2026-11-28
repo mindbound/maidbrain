@@ -96,6 +96,8 @@ def can_tell(folder, line):
         ends = {a["id"]: a["end"] for a in line["actors"]}
         mine = flat(shot["spot"], ends[line["shooter"]])
         return all(mine <= flat(shot["spot"], end) for i, end in ends.items() if i != line["shooter"])
+    if line.get("kind") == "bell" and "the farther from it rings" in (line["params"].get("variant") or ""):
+        return False  # the sound is the bell's: her ears cannot tell which of two at the bell touched it
     return score_scenes.tellable(line, folder)
 
 
@@ -198,16 +200,16 @@ def learn(cases):
     return counts, words
 
 
-def report(title, tested, folder, values_by, learned, names):
-    """tested: rounds; values_by: {name: [values per round]}."""
+def report(title, tested, folder, values_by, learned, names, folders=None):
+    """tested: rounds; values_by: {name: [values per round]}; folders: each round's run, where they differ."""
     print(title)
     for name in names:
         tally, by = score_scenes.Tally(), score_scenes.Tally()
-        for one, values in zip(tested, values_by[name]):
+        for k, (one, values) in enumerate(zip(tested, values_by[name])):
             has_words = bool(learned.words.get(name))
             said = learned.said(name, values) if has_words else {}
             chances = learned.chances(name, values) if has_words else None
-            tell = can_tell(folder, one["line"])
+            tell = can_tell(folders[k] if folders else folder, one["line"])
             tally.add(values, one["known"], one["source"], said, chances, tell)
             if len(one["known"]) > 1:
                 by.add(values, one["known"], one["source"], said, chances, tell)
@@ -222,8 +224,8 @@ def report(title, tested, folder, values_by, learned, names):
             could = [p[1] for p in tally.pairs if p[3] == "could be"]
             sure = [p[1] for p in tally.pairs if p[3] == "probably"]
             brier = sum((p[2] - p[1]) ** 2 for p in tally.pairs) / len(tally.pairs) if tally.pairs else float("nan")
-            line += "  named %2d  wrong a round %.2f (told: %.2f)  silent rightly %d of %d  \"could be\" %s  \"probably\" %s  Brier %.3f" % (
-                tally.named_right, tally.named_wrong / tally.rounds, wrong, tally.silent, tally.unseen,
+            line += "  named %2d  wrong a round %.2f (told: %.2f; errors %.2f)  silent rightly %d of %d (nothing points to anyone: %d of %d)  \"could be\" %s  \"probably\" %s  Brier %.3f" % (
+                tally.named_right, tally.named_wrong / tally.rounds, wrong, (tally.wrong_tellable + tally.overclaims) / tally.rounds, tally.silent, tally.unseen, tally.silent_nothing, tally.unseen_nothing,
                 "none" if not could else "%d of %d" % (sum(could), len(could)), "none" if not sure else "%d of %d" % (sum(sure), len(sure)), brier)
         print(line)
 

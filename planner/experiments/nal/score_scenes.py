@@ -74,7 +74,7 @@ def tellable(line, folder=None):
 
 def the_shot(folder, line):
     rows = replay.read(os.path.join(folder, line["file"]))
-    shots = replay.episodes(rows, "gunshot", 40)
+    shots = replay.episodes(rows, {"bell": "alarm", "horn": "alarm"}.get(line.get("kind"), "gunshot"), 40)
     if not shots:
         return rows, None
     heard = shots[0]
