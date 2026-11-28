@@ -3,7 +3,7 @@
 Read `..\CLAUDE.md` (my-mc-mods) first: how we work, where files live, how they move. `README.md` here is the
 user-facing documentation; keep it current with every change. This file is the working notes.
 
-Last updated: 2026-11-28, at 0.22.2 (fixes from the user's in-game test of 0.22.1: the dead leave her creature memory, already marked by spot, hearing's cost, gunfire journal limit, the log's "asked"). Before that: 0.22.1 (escalation breaks through what she's used to hearing, the user's option 1). Before that: 0.22.0 (her hearing, step 8 layer 3, as planned in the roadmap's "Hearing and her recent events" tab, part 2; `mind.logTrace` request lines with what was asked and what she knew). Before that: 0.21.9 (an already marked place is only said to be: "Already marked … until …", the user's choice). Before that: 0.21.8 (config `mind.logTrace`: the Mind trace in the game log; until_gone at an infection place; her own place re-marked keeps its lifetime). Before that: 0.21.7 (a lead reported twice when its errand ended on arrival; fixed). Before that: 0.21.6 (her places as a "Maid Brain" waypoint set on Xaero's Minimap, routine check place_exists, Mark place keep until_gone). Before that: 0.21.5 (places of her own, one "where", lead_to, routine Mark/Forget place, infection and diary places; roadmap tab "Her own places", file ed90dd4f-2706, node 7a024dab-b1b3). Before that: 0.21.4 (check_seen reported in her master's words with a short journal line; ⚠ for alarms, ✉ for news; from the user's in-game test). Before that: 0.21.3 (an item's exact name is that item only; a Store of all with none is skipped; the user chose both recommendations at 13:36). Before that: 0.21.2 (the user's two fixes to a routine's Take and Store, 0.21.1 and 0.21.2, built and tested on the PC; reviewed in a cloud chat). Before that: 0.21.0 (her recent events: step 8 / takeover phase 1; hearing 0.22.0 next). Before that: 0.20.2 (the noticeable-blocks tags and the Create pack skill after the user removed mods: Design n' Decor, Visual Workbench, Buzzy Beez out; Simulated Additions' engines in). Before that: 0.20.1 (Self-Talk's Chinese welcome lines: a reply-language reminder at the end of a request's last message; the crank self-test flake found: the test's chunk forcing, not her crank work). Before that: 0.20.0 (seeing creatures, option C: passive creature glances, a short-term creature memory, threats and safety from her senses). Before that: 0.19.1 (`check_seen`, the user's option C; before it 0.19.0, seeing blocks phase 2: areas, `recall_seen`, the look of a place, hazards in her context and reports; written in the chat that built layer 2 from the census on). Before that: 2026-11-24, at 0.17.8 (item pieces with their count as a number piece of its own, one kind per step, the red border instead of the "?"; the user's design after seeing 0.17.7's list). Before that: 0.17.7 (the item index, one Item icon and a searchable item list in the editor). Before that: 0.17.6 (the routine end report's counts, the instant search's time limit, checks no longer
+Last updated: 2026-11-28, at 0.23.0 (the senses recording for Planner's experiments, the user's option B; her sight reads hands and looks again at still creatures). Before that: 0.22.2 (fixes from the user's in-game test of 0.22.1: the dead leave her creature memory, already marked by spot, hearing's cost, gunfire journal limit, the log's "asked"). Before that: 0.22.1 (escalation breaks through what she's used to hearing, the user's option 1). Before that: 0.22.0 (her hearing, step 8 layer 3, as planned in the roadmap's "Hearing and her recent events" tab, part 2; `mind.logTrace` request lines with what was asked and what she knew). Before that: 0.21.9 (an already marked place is only said to be: "Already marked … until …", the user's choice). Before that: 0.21.8 (config `mind.logTrace`: the Mind trace in the game log; until_gone at an infection place; her own place re-marked keeps its lifetime). Before that: 0.21.7 (a lead reported twice when its errand ended on arrival; fixed). Before that: 0.21.6 (her places as a "Maid Brain" waypoint set on Xaero's Minimap, routine check place_exists, Mark place keep until_gone). Before that: 0.21.5 (places of her own, one "where", lead_to, routine Mark/Forget place, infection and diary places; roadmap tab "Her own places", file ed90dd4f-2706, node 7a024dab-b1b3). Before that: 0.21.4 (check_seen reported in her master's words with a short journal line; ⚠ for alarms, ✉ for news; from the user's in-game test). Before that: 0.21.3 (an item's exact name is that item only; a Store of all with none is skipped; the user chose both recommendations at 13:36). Before that: 0.21.2 (the user's two fixes to a routine's Take and Store, 0.21.1 and 0.21.2, built and tested on the PC; reviewed in a cloud chat). Before that: 0.21.0 (her recent events: step 8 / takeover phase 1; hearing 0.22.0 next). Before that: 0.20.2 (the noticeable-blocks tags and the Create pack skill after the user removed mods: Design n' Decor, Visual Workbench, Buzzy Beez out; Simulated Additions' engines in). Before that: 0.20.1 (Self-Talk's Chinese welcome lines: a reply-language reminder at the end of a request's last message; the crank self-test flake found: the test's chunk forcing, not her crank work). Before that: 0.20.0 (seeing creatures, option C: passive creature glances, a short-term creature memory, threats and safety from her senses). Before that: 0.19.1 (`check_seen`, the user's option C; before it 0.19.0, seeing blocks phase 2: areas, `recall_seen`, the look of a place, hazards in her context and reports; written in the chat that built layer 2 from the census on). Before that: 2026-11-24, at 0.17.8 (item pieces with their count as a number piece of its own, one kind per step, the red border instead of the "?"; the user's design after seeing 0.17.7's list). Before that: 0.17.7 (the item index, one Item icon and a searchable item list in the editor). Before that: 0.17.6 (the routine end report's counts, the instant search's time limit, checks no longer
 redirecting her walk, the trace naming each search's target and asker, "already true: no wait"; same chat). Before that: 0.17.5 (Create's seats, report wording's history check, diary repeats, the ▷ mark).
 Before that: 0.17.4 (the JSON view's key checks, layout kept for value edits, a larger console). Before that: 0.17.3 (routine history, her cancel pausing the routine, JSON colours). Before that: 2026-11-23, at 0.17.2 (fixes from the routines test and the language line). Before that: 0.17.1
 (her sense of the weather; written in the chat that built routines and ran their in-game test). Before that: 2026-11-22, at 0.16.1 (her own pathfinder, after its first walk in play; written in the chat that planned and built
@@ -404,6 +404,36 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   the 2-core workspace that came back at 16:23; everything timed ran ~2.4× slower), 399 of 399 routines-only, 132 of
   132 client checks (shots 42–45). To install in place of 0.17.7 or 0.17.6 (whether the user installed 0.17.7 is not
   confirmed).
+- 0.23.0 (2026-11-28, 07:35–). The senses recording, the user's option B of three (latest.log lines, a file by
+  command, a rolling buffer), fields settled with Planner on the channel (`messages/m1795843530000-planner-fields`,
+  `m1795843787419-core-fields`, Planner's two additions in `m1795844400000-planner-fieldsok`: `left.last` and
+  `heard.track`). `senses/Recorder`: `ACTIVE` by maid UUID, `on(maid)` asked first by the hooks (nothing runs while
+  none is recorded); lines built on the server thread as Gson `JsonObject`s and written by the "Maid Brain recorder"
+  daemon thread (a queue; flush every second and on `sync()`; the writer keeps the counts and the bytes, and at the cap,
+  `senses.recordMaxMB` or `testCapBytes`, writes the stop line itself and sets `closed`, which the tick then lets go).
+  Hooks: `Sight.glance` end → `glanced(maid, out, fresh, why, now)` (`why` per creature not seen: far, dark via
+  `farOrDark` (within reach in full light), turned (outside her side angle), hidden, budget (not looked at: no miss);
+  not among those looked at: far, or gone when it no longer exists; `fresh` the RECENT re-glances); `Hearing.hear`
+  after `effects` → `heard(...)` (so `track` = her memory's link, `Track.heard == now`); `Tracks.forgetDied` →
+  `died` (left "died"); the tick polls `Events.RECORDS` each tick by identity and signature (count, last, open,
+  text), the ones before the start marked as known; once a second `self`, and a removed maid: KILLED or DISCARDED stop
+  "maid gone", else pause (unloaded, changing dimension), resumed by `EntityJoinLevelEvent`, which also starts
+  recordOnLoad ones (`SESSION`: once per maid per session). Left after `LEFT_AFTER` 20 ticks unseen, `t` = the first
+  missing glance, `last` = the last sighting (RECENT re-glances count); `stale()` once a second for ones no glance
+  speaks of (asleep, unseen). `heard.r` = her estimated distance × hypot(sin(spread), distance share), as
+  `Hearing.estimate` spreads (0 with `errorScale` 0). Truth: `Noise.truth`/`truthHow`/`origin` set where the game says
+  (soundAt: AtEntity "named", `entityAt` "spot"; shots, explosions, lightning, a 2001 break with a player: "named"; a
+  cannon's shell "spot"; marks' `cause` "named"); the door level events keep their guess out of truth; no entity: the
+  block's id. Places: `BlockMemory.household` cached a second per recording, the nearest within 16. Sight: `Seen.hand`
+  (`Sight.hand`, `handReach` = `sight tune hand` 12 × light × weather × visibility, the holder made out), kept on
+  `Track.hand`/`handAt`; found while building it: a creature that stayed put was never looked at again (each RECENT
+  re-glance moved `last`, so the 20-tick window never ran out) and stayed in sight behind a door closed after: now
+  `Track.lined` (the last full look) and `Sight.reline` 60 ticks; 50 still cows, glances half a second apart: 0.376 ms
+  a glance (0.392 before; 9.7 lines a glance against 3.0). `/maidbrain record [start|stop] [maid|all]`;
+  `sight memory` adds "Recording: …". RecordSelfTest (14 checks, before EventsSelfTest): files and the start line,
+  seen with hands (near, empty, too far), not made out with truth.type, moved, left hidden/turned/died, heard with
+  truth apart (spot, the door's guess, the shot's shooter), the event, self with a place, the stop counts, the cap,
+  recordOnLoad and maid gone, the reline cost, `r`. Storage-only 406 of 406; full run 929 of 929 (client test not rerun: server side only).
 - 0.22.2 (2026-11-28). From the user's in-game test of 0.22.1 (screenshots and latest.log, 2026-11-28): the user's "Let's
   do your proposed fixes", with gunfire option A. (1) The dead in her creature memory: a Gilded Golem the master killed
   in front of her stayed in *Threats near her* ("heard … 50 seconds ago, behind a wall") next to "saw her master kill a
@@ -1361,7 +1391,7 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   Bash heredocs with long Python bodies failed once here ("unexpected EOF"): write the script to a file and run it.
 - Build in the cloud workspace (JDK 21): copy the project from the PC (tar via `claude-tmp\claude\`), put the TLM and
   Self-Talk jars `libs/README.txt` names into `libs/`, `run-selftest/mods/` and `run-client/mods/`. `./gradlew build`.
-- `./gradlew runSelftest` (915 of 915 at 0.22.2, 392 with only.txt storage; 911 of 911 at 0.22.1, 388 with only.txt storage; 907 of 907 at 0.22.0, 384 storage-only, 138 client checks; 756 at 0.20.0, the crank flake aside; 747 of 747 at 0.19.1; 741 of 741 at 0.19.0, 323 with only.txt storage, 134 client checks; 708 checks, 707 passing on the 2-core workspace (the pathfinder speed check at 6.08 µs), 399 routines-only, 132 client checks at 0.17.8; 694 checks and 127 client checks at 0.17.7; 683 checks, 379 routines-only, at 0.17.6; 677 checks and 124 client checks at 0.17.5; 663 at 0.17.4; 654 and 119 at 0.17.3; 605 checks at 0.17.1 with packfixes 1.33.0, Personality 1.6.5 and Create: Atmospherics in `run-selftest/mods`, client checks not rerun; 590 checks and 110 client checks at 0.17.0, `only.txt` `routines` for script U alone; 553 checks and 97 client checks at 0.16.1; 533 checks at 0.16.0 with Sable 2.0.6, Create: Atmospherics 2.0.0 and Lithium 0.15.4 added to
+- `./gradlew runSelftest` (929 of 929 at 0.23.0, 406 with only.txt storage; 915 of 915 at 0.22.2, 392 with only.txt storage; 911 of 911 at 0.22.1, 388 with only.txt storage; 907 of 907 at 0.22.0, 384 storage-only, 138 client checks; 756 at 0.20.0, the crank flake aside; 747 of 747 at 0.19.1; 741 of 741 at 0.19.0, 323 with only.txt storage, 134 client checks; 708 checks, 707 passing on the 2-core workspace (the pathfinder speed check at 6.08 µs), 399 routines-only, 132 client checks at 0.17.8; 694 checks and 127 client checks at 0.17.7; 683 checks, 379 routines-only, at 0.17.6; 677 checks and 124 client checks at 0.17.5; 663 at 0.17.4; 654 and 119 at 0.17.3; 605 checks at 0.17.1 with packfixes 1.33.0, Personality 1.6.5 and Create: Atmospherics in `run-selftest/mods`, client checks not rerun; 590 checks and 110 client checks at 0.17.0, `only.txt` `routines` for script U alone; 553 checks and 97 client checks at 0.16.1; 533 checks at 0.16.0 with Sable 2.0.6, Create: Atmospherics 2.0.0 and Lithium 0.15.4 added to
   `run-selftest/mods`, plus 93 client checks; 427 with script G; 418 checks at 0.15.0 with Create 6.0.10, packfixes 1.30.0, MCA 7.7.36-beta.3, Create: Lights & Controls 2.2.1 and Create: Stats & Power 1.16.0 in
   `run-selftest/mods`; at 0.7.0: 142
   without Create, 142 with Maid Use Hand Crank added). The crank checks (`CrankSelfTest`) run over ticks 61–660 after
@@ -1495,6 +1525,27 @@ Keeping it current (the user's choice, 2026-11-27):
   both sessions given access to all of it. Planner's work goes in `claude-tmp\planner\` (its commit messages for the
   user included), Core's in `claude-tmp\claude\`: good housekeeping, not a limit. Either session asks the user before
   any potentially risky step there.
+- **Planner's NAL experiments and the ONA fork** (2026-11-28, the lead's): Planner tries P. Wang's Non-Axiomatic
+  Logic for what she believes (a layer of its own, "explanations": who could have caused what she heard, what follows
+  what; hedged conclusions, not grounds for action), as experiments outside the mod: `planner/nal-experiments.md`,
+  `planner/ona-against-nal-2e.md` and `planner/experiments/nal/` (in git at 5f1989b). For it the lead forked
+  OpenNARS for Applications: https://github.com/mindbound/ONA-MB (public, MIT, from upstream `master` at dc4efd0),
+  cloned at `C:\Users\astro\Downloads\ONA-MB`; the lead's older upstream clone `Downloads\OpenNARS-for-Applications`
+  stays as a reference. ONA-MB is Planner's repo, with the same git procedure (Planner writes and drafts, the lead
+  commits and pushes). Nothing from it goes into the mod, its jar or the shared self-test without a request on the
+  channel and the lead's word. Planner asked whether the Mind trace can replay what she saw and heard: not enough
+  (sampled at AI requests, day clock not ticks, relative places, threats only, no held items); Core's three options for
+  a recording (latest.log lines, a JSONL file by command, a rolling buffer dumped by command) are in
+  `messages/m1795843148229-core-replay`. **The lead chose B** (2026-11-28, 07:25): `/maidbrain record start|stop
+  [maid]` writing `logs/maidbrain-senses/<date_time>-<maid>.jsonl`, off by default, plus `senses.recordOnLoad`. The
+  fields were settled with Planner on the channel (its list `messages/m1795843530000-planner-fields`, Core's
+  definitions and answers `messages/m1795843787419-core-fields`: perceived fields only what she could tell, `truth`
+  for scoring; a hand made out at about 12 blocks in good light, `sight tune hand`; sources known for some sounds
+  only), with Planner's two additions (`left.last`, `heard.track`). **Built in 0.23.0** (the lead's "build it now", 07:35).
+  Planner's wish list for Tracks and Events (event ids,
+  a heard spot with a radius, the held item, how a creature left her sight, its heading) is in
+  `messages/m1795842300000-planner-cause`: not a request until the lead says so (0.23.0 gave Tracks the held item,
+  `Track.hand`; the other wishes exist in the recording's lines only).
 
 ## Status and open threads (2026-11-20)
 

@@ -142,6 +142,15 @@ public final class Hearing {
         /** The gun's name ("Revolver"), when a gun fired. */
         @Nullable
         String gun;
+        /**
+         * 0.23.0, for a recording's truth only (never her perception): what made it as the game tells it, how the game
+         * told it ("named": its event names it; "spot": an entity exactly at the sound's spot), and the game event or
+         * level event it came from when there's no sound id.
+         */
+        @Nullable
+        Entity truth;
+        @Nullable
+        String truthHow, origin;
 
         Noise(Audible.Kind kind, Vec3 at, float volume, double range, int alarm, @Nullable ResourceLocation id) {
             this.kind = kind;
@@ -253,6 +262,7 @@ public final class Hearing {
         double range = data != null && data.range().isPresent() ? data.range().get() : volume > 1 ? 16.0 * volume : 16.0;
         if (!anyMaidNear(level, at, range)) return;
         ResourceLocation id = sound.unwrapKey().map(ResourceKey::location).orElseGet(() -> sound.value().getLocation());
+        boolean named = source != null;
         if (source == null) source = entityAt(level, at);
         Audible.Kind kind = data != null ? data.kind() : Audible.classify(id, source);
         if (kind == Audible.Kind.IGNORE) return;
@@ -260,6 +270,8 @@ public final class Hearing {
         if (kind == Audible.Kind.CREATURE && alarm == 0 && source instanceof Enemy) alarm = threatMod(source) ? 2 : 1;
         Noise n = new Noise(kind, at, volume, range, alarm, id);
         n.source = source;
+        n.truth = source;
+        n.truthHow = source == null ? null : named ? "named" : "spot";
         n.words = data == null ? null : data.words().orElse(null);
         if (kind == Audible.Kind.CREATURE || kind == Audible.Kind.ALARM) n.verb = Audible.verb(id, source);
         n.escalation = kind == Audible.Kind.CREATURE && source instanceof Enemy && n.verb != null
@@ -296,6 +308,9 @@ public final class Hearing {
                 if (!anyMaidNear(level, at, range)) return;
                 Noise n = new Noise(Audible.Kind.GUNSHOT, at, silenced ? 1 : 4, range, 2, null);
                 n.cause = shooter;
+                n.truth = shooter;
+                n.truthHow = "named";
+                n.origin = key(h);
                 n.gun = gun;
                 n.silenced = silenced;
                 add(level, n);
@@ -309,19 +324,34 @@ public final class Hearing {
                 Noise n = new Noise(Audible.Kind.CANNON, at, auto ? 4 : 8, auto ? 64 : 128, 2, null);
                 n.autocannon = auto;
                 n.source = p;
+                n.truth = p;
+                n.truthHow = "spot";
+                n.origin = key(h);
                 add(level, n);
             }
             return;
         }
         if (lightning) {
             if (!anyMaidNear(level, at, 160)) return;
-            add(level, new Noise(Audible.Kind.THUNDER, at, 10, 160, 0, null));
+            Noise n = new Noise(Audible.Kind.THUNDER, at, 10, 160, 0, null);
+            n.truth = cause;
+            n.truthHow = cause == null ? null : "named";
+            n.origin = key(h);
+            add(level, n);
             return;
         }
         if (!anyMaidNear(level, at, 64)) return;
         Noise n = new Noise(Audible.Kind.EXPLOSION, at, 4, 64, 2, null);
         n.cause = cause;
+        n.truth = cause;
+        n.truthHow = cause == null ? null : "named";
+        n.origin = key(h);
         add(level, n);
+    }
+
+    /** 0.23.0: a game event's id, for a recording's truth. */
+    static String key(Holder<GameEvent> h) {
+        return h.unwrapKey().map(k -> k.location().toString()).orElse("game_event");
     }
 
     /** Level events she hears: a block broken (2001), and (0.22.1) a mob banging on a door or breaking it down (1019-1021). */
@@ -353,6 +383,7 @@ public final class Hearing {
             n.source = mob;
             n.verb = type == 1021 ? "breaking a door down" : "banging on a door";
             n.escalation = true;
+            n.origin = "level_event:" + type; // whoever is at it is her ears' guess, not the game's word: no truth
             add(level, n);
             return;
         }
@@ -360,6 +391,9 @@ public final class Hearing {
         Noise n = new Noise(Audible.Kind.BREAK, at, 1, 16, 0, null);
         n.block = Block.stateById(data);
         n.cause = by;
+        n.truth = by;
+        n.truthHow = by == null ? null : "named";
+        n.origin = "level_event:2001";
         add(level, n);
     }
 
@@ -530,6 +564,11 @@ public final class Hearing {
             if (keep.cause == null) keep.cause = other.cause;
             if (keep.words == null) keep.words = other.words;
             if (keep.gun == null) keep.gun = other.gun;
+            if (keep.truth == null) {
+                keep.truth = other.truth;
+                keep.truthHow = other.truthHow;
+            }
+            if (keep.origin == null) keep.origin = other.origin;
             out.put(key, keep);
         }
         if (out != null) plain.addAll(out.values());
@@ -613,6 +652,7 @@ public final class Hearing {
             long p2 = System.nanoTime();
             effects(maid, ears, n, h, now);
             PHASE[4] += System.nanoTime() - p2;
+            if (Recorder.on(maid)) Recorder.heard(maid, n, h, threshold, now); // 0.23.0, after effects: her memory's link is made
         }
         if (watched && !ears.toShow.isEmpty()) {
             SightShow.sendHeard(maid, view(maid, ears.toShow));

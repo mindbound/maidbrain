@@ -54,7 +54,40 @@ public final class Sight {
      * ground"), how far, where (relative to her), whether she could tell what it was, and what she noticed it doing.
      */
     public record Seen(Entity entity, UUID id, String what, String kind, double distance, Vec3 at, Where where, boolean recognised,
-                       boolean moving, boolean hostile, @Nullable String doing) {}
+                       boolean moving, boolean hostile, @Nullable String doing, @Nullable String hand) {
+        public Seen(Entity entity, UUID id, String what, String kind, double distance, Vec3 at, Where where, boolean recognised,
+                    boolean moving, boolean hostile, @Nullable String doing) {
+            this(entity, id, what, kind, distance, at, where, recognised, moving, hostile, doing, null);
+        }
+    }
+
+    /**
+     * 0.23.0: what it holds in its main hand, as she saw it: the item's id, "" for an empty hand she made out, or null
+     * when she couldn't make the hand out (not made out itself, or beyond {@link #handReach}).
+     */
+    @Nullable
+    static String hand(EntityMaid maid, Entity e, double dist, boolean recognised) {
+        if (!recognised || !(e instanceof LivingEntity le) || e instanceof ArmorStand) return null;
+        if (dist > handReach(maid, e)) return null;
+        net.minecraft.world.item.ItemStack s = le.getMainHandItem();
+        return s.isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
+    }
+
+    /** 0.23.0: how far she makes out what it holds: {@code sight tune hand} in good light, shortened as her sight is. */
+    public static double handReach(EntityMaid maid, Entity e) {
+        double r = SightTuning.get(SightTuning.Key.HAND) * lightFactor(maid, e);
+        if (maid.level().canSeeSky(e.blockPosition())) r *= Weather.visibility(maid);
+        if (e instanceof LivingEntity le) r *= le.getVisibilityPercent(maid);
+        if (maid.isUnderWater() || e.isUnderWater()) r = Math.min(r, WATER);
+        if (maid.hasEffect(MobEffects.BLINDNESS) || maid.hasEffect(MobEffects.DARKNESS)) r = Math.min(r, 3);
+        return r;
+    }
+
+    /** 0.23.0: beyond her reach because of the dark (it would be within it in full light), or just too far. */
+    static String farOrDark(EntityMaid maid, Entity e, double dist, double reach) {
+        double lf = lightFactor(maid, e);
+        return lf < 1 && reach > 0 && dist <= reach / lf ? "dark" : "far";
+    }
 
     /** One glance: what she sees now, looking along {@code yaw}/{@code pitch} (degrees, the game's own); remembered (0.20.0). */
     public static List<Seen> glance(EntityMaid maid, float yaw, float pitch) {
@@ -71,6 +104,12 @@ public final class Sight {
     static final int PASSIVE_LINES = 48;
     /** A creature seen this recently, still within a block of where she saw it, isn't given lines again (passive glances). */
     static final long RECHECK = 20;
+    /**
+     * 0.23.0: but only while her last full look at it (with a clear line) is this recent (ticks): before, a creature that
+     * stayed put was never looked at again and stayed in sight behind a door closed after (found building the recording).
+     * Public for the self-test's cost comparison.
+     */
+    public static long reline = 60;
 
     static long glances, glanceNanos, lines, seenCount, inView, skipped;
 
@@ -92,43 +131,61 @@ public final class Sight {
         List<Seen> out = new ArrayList<>();
         Tracks.Store mem = Tracks.of(maid);
         int[] used = {0};
+        // 0.23.0: for a recording, why each one she didn't see this time wasn't seen, and the ones seen without lines
+        boolean rec = level instanceof net.minecraft.server.level.ServerLevel && Recorder.on(maid);
+        Map<UUID, String> why = rec ? new java.util.HashMap<>() : null;
+        java.util.Set<UUID> fresh = rec ? new java.util.HashSet<>() : null;
         for (Entity e : found) {
             Vec3 c = e.getBoundingBox().getCenter();
             double dist = eye.distanceTo(c);
-            if (dist > range) continue;
+            if (dist > range) {
+                if (rec) why.put(e.getUUID(), "far");
+                continue;
+            }
             double angle = Math.acos(Math.max(-1, Math.min(1, look.dot(c.subtract(eye).normalize()))));
-            if (angle > side) continue;
+            if (angle > side) {
+                if (rec) why.put(e.getUUID(), "turned");
+                continue;
+            }
             double reach = reach(maid, e);
             if (reach <= 0 || dist > reach) {
                 if (trace != null && reach > 0) trace.add(new Look(e.getBoundingBox(), Status.FAR));
+                if (rec) why.put(e.getUUID(), farOrDark(maid, e, dist, reach));
                 continue;
             }
             Where where;
             if (angle <= centre) where = Where.CENTRE;
             else if (dist <= reach * 0.5) where = Where.SIDE;
-            else continue;
+            else {
+                if (rec) why.put(e.getUUID(), farOrDark(maid, e, dist, reach * 0.5)); // at the side, too far for it
+                continue;
+            }
             if (passive) inView++;
             boolean recognised = where == Where.CENTRE && dist <= reach * 0.75;
             Tracks.Track tr = passive ? mem.get(e.getUUID()) : null;
             if (tr != null && tr.sightings > 0 && now - tr.last <= RECHECK && tr.at != null && tr.at.distanceToSqr(e.position()) < 1
-                    && (tr.madeOut || !recognised)) {
+                    && (tr.madeOut || !recognised) && now - tr.lined <= reline && now >= tr.lined) {
                 skipped++;
+                if (rec) fresh.add(e.getUUID());
                 if (trace != null) trace.add(new Look(e.getBoundingBox(), Status.RECENT));
                 Tracks.refresh(tr, e, now); // no words needed: nobody reads a passive glance's list
                 continue;
             }
             if (passive && used[0] >= PASSIVE_LINES) {
                 if (trace != null) trace.add(new Look(e.getBoundingBox(), Status.BUDGET));
+                if (rec) why.put(e.getUUID(), "budget"); // not looked at this time: no miss
                 continue;
             }
             if (!clear(level, maid, eye, e, used)) {
                 if (trace != null) trace.add(new Look(e.getBoundingBox(), Status.HIDDEN));
+                if (rec) why.put(e.getUUID(), "hidden");
                 continue;
             }
             if (trace != null) trace.add(new Look(e.getBoundingBox(), recognised ? Status.MADE_OUT : Status.NOTICED));
             out.add(seen(maid, e, dist, where, recognised));
         }
         if (level instanceof net.minecraft.server.level.ServerLevel) for (Seen s : out) Tracks.saw(maid, s, now);
+        if (rec) Recorder.glanced(maid, out, fresh, why, now);
         if (passive) {
             glances++;
             lines += used[0];
@@ -262,7 +319,8 @@ public final class Sight {
             else if (mob.getTarget() instanceof EntityMaid) doing = "after a maid";
             else doing = "after " + mob.getTarget().getName().getString();
         } else if (moving && !(e instanceof ItemEntity)) doing = "moving";
-        return new Seen(e, e.getUUID(), what, kind, dist, e.position(), where, recognised, moving, hostile && recognised, doing);
+        return new Seen(e, e.getUUID(), what, kind, dist, e.position(), where, recognised, moving, hostile && recognised, doing,
+                hand(maid, e, dist, recognised));
     }
 
     /** What she can tell of it without making it out: someone, an animal or creature, something on the ground. */

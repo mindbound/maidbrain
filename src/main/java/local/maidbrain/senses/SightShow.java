@@ -179,7 +179,7 @@ public final class SightShow {
     }
 
     @Nullable
-    private static EntityMaid pick(CommandContext<CommandSourceStack> c, @Nullable Entity named) throws CommandSyntaxException {
+    static EntityMaid pick(CommandContext<CommandSourceStack> c, @Nullable Entity named) throws CommandSyntaxException {
         if (named instanceof EntityMaid m) return m;
         if (named != null) {
             c.getSource().sendFailure(Component.literal("Maid Brain: that isn't a maid."));
@@ -248,6 +248,8 @@ public final class SightShow {
         sb.append(" Creatures: ").append(Tracks.summary(maid, now, 4)).append(". ").append(Sight.stats()).append('.');
         // 0.22.0: sounds
         sb.append(" Heard: ").append(Hearing.recentWords(maid, 4)).append(". Hearing: ").append(Hearing.stats()).append('.');
+        String rec = Recorder.stats(); // 0.23.0
+        if (rec != null) sb.append(" Recording: ").append(rec).append(Recorder.recording(maid.getUUID()) ? ", her own among them" : "").append('.');
         c.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
         return 1;
     }

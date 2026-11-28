@@ -17,6 +17,9 @@ public final class SightTuning {
         CENTRE("centre", "half the angle of the centre of her view, where she tells what she sees (degrees)", 5, 90, () -> MaidBrainConfig.SIGHT_CENTRE.get(), 60),
         SIDE("side", "half the angle of her whole field of view (degrees)", 10, 180, () -> MaidBrainConfig.SIGHT_SIDE.get(), 100),
         ANGLE("angle", "the smallest angular size she notices (radians; 0.015 is about 0.9 degrees)", 0.001, 0.2, () -> 0.015, 0.015),
+        // 0.23.0: what someone holds, a small thing: made out at three quarters of where she'd notice a 0.5-block thing
+        // made twice as hard to tell (0.5 / (2 x 0.015) = 17 blocks), in good light; the dark, rain and fog shorten it
+        HAND("hand", "how far she makes out what someone holds, in good light (blocks)", 1, 64, () -> 12, 12),
         FULL_LIGHT("fullLight", "the light at which the dark stops shortening her sight (0-15)", 1, 15, () -> 8, 8),
         RAYS_PER_BLOCK("raysPerBlock", "lines she tries to each block until one gets through", 1, 6, () -> MaidBrainConfig.RAYS_PER_BLOCK.get(), 3),
         RAYS_PER_GLANCE("raysPerGlance", "most lines in one glance", 8, 4000, () -> MaidBrainConfig.RAYS_PER_GLANCE.get(), 160),

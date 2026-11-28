@@ -33,6 +33,7 @@ public final class MaidBrain {
         local.maidbrain.senses.Tracks.register(); // 0.20.0: her creature memory (blows she feels)
         local.maidbrain.senses.Events.register(); // 0.21.0: her recent events
         local.maidbrain.senses.Hearing.register(); // 0.22.0: her hearing
+        local.maidbrain.senses.Recorder.register(); // 0.23.0: /maidbrain record: what she perceives, to a file
         local.maidbrain.senses.Audible.register(modBus); // 0.22.0: what sounds are to her (a data map)
         local.maidbrain.world.PlaceSweep.register(); // 0.21.5: temporary places go
         local.maidbrain.world.PlaceSync.register(); // 0.21.6: her places on the master's map

@@ -41,6 +41,9 @@ public final class MaidBrainConfig {
     public static final ModConfigSpec.IntValue GLANCE_TICKS, RAYS_PER_BLOCK, RAYS_PER_GLANCE, BLOCK_MEMORY, FADE_TICKS, RECHECK_TICKS;
     /** 0.20.0: her passive glances take in creatures; threats come from what she has seen (off: the old scan through walls). */
     public static final ModConfigSpec.BooleanValue CREATURE_GLANCES, THREATS_FROM_SIGHT, RECENT_EVENTS, HEARING;
+    /** 0.23.0: the senses recording. */
+    public static final ModConfigSpec.BooleanValue RECORD_ON_LOAD;
+    public static final ModConfigSpec.IntValue RECORD_MAX_MB;
     /** 0.21.5: places she marks by herself (infection, her diary). */
     public static final ModConfigSpec.BooleanValue AUTO_PLACES;
     /** 0.21.6: her places on the master's Xaero's Minimap. */
@@ -296,6 +299,11 @@ public final class MaidBrainConfig {
                 "harder to hear in rain and thunder, and only loud ones while she sleeps. A creature she hears clearly goes into her",
                 "creature memory (threat reports, \"Threats near her\", getting to safety); explosions, shots, blocks broken and doors",
                 "into her recent events; an explosion or gunfire at a household place while you're away is reported. Off: as in 0.21.").define("hearing", true);
+        RECORD_ON_LOAD = common.comment("0.23.0: record what each maid sees and hears from the moment she loads, a new file per maid per session in",
+                "logs/maidbrain-senses/ (as /maidbrain record start does: for study, e.g. Planner's experiments). Off: only by the command.")
+                .define("recordOnLoad", false);
+        RECORD_MAX_MB = common.comment("0.23.0: the largest a recording's file grows (MB); then it stops, saying so in its last line.")
+                .defineInRange("recordMaxMB", 64, 1, 4096);
         common.pop();
         common.comment("Routines (0.17.0): programs of steps for her, run once or as her task (TLM's Routine task), made in the",
                 "editor (the console's Routines button) or by her AI. Limits are per run.").push("routines");

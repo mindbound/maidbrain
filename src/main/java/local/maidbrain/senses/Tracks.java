@@ -58,6 +58,12 @@ public final class Tracks {
         /** What she noticed it doing ("coming at you", "moving"), or null. */
         @Nullable
         public String doing;
+        /** 0.23.0: when she last saw it with a clear line (a full look, not a quick re-glance where it still was). */
+        public long lined;
+        /** 0.23.0: what it held in its main hand when she last made the hand out ("" empty), null if she never did; and when. */
+        @Nullable
+        public String hand;
+        public long handAt;
         /** She felt it hit her (game time), 0 if never. */
         public long felt;
         public int sightings;
@@ -179,7 +185,10 @@ public final class Tracks {
 
     public static void forgetDied() {
         if (DIED.isEmpty()) return;
-        for (Died d : DIED) died(d.maid(), d.id());
+        for (Died d : DIED) {
+            Recorder.died(d.maid(), d.id(), d.maid().level().getGameTime()); // 0.23.0: out of her sight by dying
+            died(d.maid(), d.id());
+        }
         DIED.clear();
     }
 
@@ -251,6 +260,7 @@ public final class Tracks {
         Entity e = s.entity();
         t.at = e.position();
         t.last = now;
+        t.lined = now;
         t.sightings++;
         t.kind = s.kind();
         t.item = e instanceof ItemEntity;
@@ -262,6 +272,10 @@ public final class Tracks {
             t.maid = e instanceof EntityMaid;
             t.master = maid.getOwnerUUID() != null && maid.getOwnerUUID().equals(e.getUUID());
             t.doing = s.doing();
+            if (s.hand() != null) {
+                t.hand = s.hand();
+                t.handAt = now;
+            }
         } else if (!t.madeOut) {
             t.what = s.kind();
             t.doing = s.moving() ? "moving" : null;
