@@ -344,6 +344,7 @@ public final class Events {
         Hearing.Heard h = Hearing.perceive(maid, dead.position(), 1f, 16);
         if (h == null || !h.heard()) return;
         String who = h.clear() ? who(maid, dead) : "someone";
+        if (h.clear()) Tracks.died(maid, dead.getUUID()); // 0.22.2: she knows it's dead
         Event e = add(maid.getUUID(), "death:" + dead.getUUID(), How.HEARD, now, "heard " + who + " die " + h.where());
         journal(maid, e, "happened", person(dead) || dead instanceof EntityMaid ? 3 : 2);
     }

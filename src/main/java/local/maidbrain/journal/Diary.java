@@ -354,7 +354,7 @@ public final class Diary {
             EntityMaid m = local.maidbrain.world.PlaceSweep.maid(server, maid.toString());
             if (m != null) {
                 for (PlaceItem pl : p.places()) {
-                    String said = local.maidbrain.world.WorldTools.mark(m, pl.name(), pl.at(), "from my diary", true, "days", pl.days());
+                    String said = local.maidbrain.world.WorldTools.mark(m, pl.name(), pl.at(), local.maidbrain.world.WorldTools.FROM_DIARY, true, "days", pl.days());
                     MaidBrain.LOG.info("Maid Brain: {}'s diary named a place: {}", m.getName().getString(), said);
                 }
             }

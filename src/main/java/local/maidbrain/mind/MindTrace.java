@@ -175,7 +175,10 @@ public final class MindTrace {
             for (int i = messages.size() - 1; i >= 0; i--) {
                 LLMMessage m = messages.get(i);
                 if (m.role() == Role.SYSTEM || m.message() == null || m.message().isBlank()) continue;
-                b.append("asked (").append(m.role().name().toLowerCase(java.util.Locale.ROOT)).append("): ").append(cut(m.message(), LOG_ASKED)).append(" | ");
+                String asked = m.message();
+                if (asked.length() > LOG_ASKED) // 0.22.2: its start and its end (Self-Talk's prompt opens with its own context; what it asks is at the end)
+                    asked = asked.substring(0, LOG_ASKED / 2) + " … " + asked.substring(asked.length() - LOG_ASKED / 2);
+                b.append("asked (").append(m.role().name().toLowerCase(java.util.Locale.ROOT)).append("): ").append(asked).append(" | ");
                 break;
             }
         }

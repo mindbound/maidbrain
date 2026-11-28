@@ -469,6 +469,78 @@ final class HearingSelfTest {
             Hearing.testEnabled = true;
             check("hearing: senses.hearing off: nothing heard", off == null, d(off));
 
+            // --- 0.22.2: the dead leave her creature memory --------------------------------------------------------------------------
+            Tracks.clear(hibiki);
+            Hearing.clear(hibiki);
+            Hearing.clearRays();
+            wall(ow, o, -3, Blocks.STONE.defaultBlockState());
+            Husk crier = mob(ow, EntityType.HUSK, o.offset(-7, 0, -1));
+            hear(server, hibiki, crier.position(), SoundEvents.HUSK_AMBIENT, 1f);
+            boolean knewIt = Tracks.of(hibiki).get(crier.getUUID()) != null && Tracks.of(hibiki).get(crier.getUUID()).byEar();
+            crier.setSilent(false);
+            Hearing.clearRays();
+            crier.hurt(ow.damageSources().generic(), 1000);
+            Hearing.flush(server);
+            Tracks.forgetDied();
+            boolean forgotCried = Tracks.of(hibiki).get(crier.getUUID()) == null;
+            for (BlockPos p : List.copyOf(BUILT)) if (p.getY() >= 199 && p.getX() == o.getX() - 3) ow.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            Husk seenOne = mob(ow, EntityType.HUSK, o.offset(5, 0, 0));
+            Sight.glance(hibiki, -90, 0, true, null);
+            boolean sawIt = Tracks.of(hibiki).get(seenOne.getUUID()) != null;
+            seenOne.hurt(ow.damageSources().generic(), 1000); // silent: no cry; she sees it die
+            boolean keptTillTickEnd = Tracks.of(hibiki).get(seenOne.getUUID()) != null; // her recent events ask in the death's handling
+            Tracks.forgetDied();
+            boolean forgotSeen = keptTillTickEnd && Tracks.of(hibiki).get(seenOne.getUUID()) == null;
+            String ctxDead = local.maidbrain.context.MaidContext.threatsSeen(hibiki, List.of("minecraft"));
+            check("hearing (0.22.2): a Husk heard behind a wall, then its death cry: she forgets it (not a threat heard still there); "
+                            + "one she sees die: forgotten too",
+                    knewIt && forgotCried && sawIt && forgotSeen && !ctxDead.contains("Husk"),
+                    knewIt + " " + forgotCried + " | " + sawIt + " " + forgotSeen + " | " + ctxDead + " | dead " + crier.isDeadOrDying()
+                            + ", heard " + Hearing.recentWords(hibiki, 3));
+
+            // --- 0.22.2: a spot already marked, under another name ---------------------------------------------------------
+            String spotAt = (o.getX() + 3) + ", " + (o.getY()) + ", " + (o.getZ() - 4);
+            String markFirst = local.maidbrain.world.WorldTools.mark(hibiki, "hearing test patch", spotAt, "", true, "days", 3);
+            String markAgain = local.maidbrain.world.WorldTools.mark(hibiki, "hearing test patch again", spotAt, local.maidbrain.world.WorldTools.FROM_DIARY, true, "days", 3);
+            String markLike = local.maidbrain.world.WorldTools.mark(hibiki, "the hearing test patch near the wall", spotAt, "", true, "days", 3);
+            String markOther = local.maidbrain.world.WorldTools.mark(hibiki, "hearing test creeper hole", spotAt, "", true, "days", 3);
+            for (String gone : List.of("hearing test patch", "hearing test patch again", "the hearing test patch near the wall", "hearing test creeper hole"))
+                local.maidbrain.world.WorldTools.forget(hibiki, gone);
+            check("places (0.22.2): her diary's place at a spot a place already marks: only said to be marked; her own by a name like it "
+                            + "too; a different name there stays her choice",
+                    markFirst.startsWith("Marked") && markAgain.startsWith("Already marked: \"hearing test patch\"")
+                            && markLike.startsWith("Already marked: \"hearing test patch\"") && markOther.startsWith("Marked"),
+                    markFirst + " | " + markAgain + " | " + markLike + " | " + markOther);
+
+            // --- 0.22.2: gunfire in her journal at most once per direction in 10 minutes ------------------------------------------
+            Events.clear(hibiki);
+            Hearing.clear(hibiki);
+            Skeleton plinker = mob(ow, EntityType.SKELETON, o.offset(0, 0, -20));
+            Hearing.guns = e -> e == plinker ? "Revolver" : null;
+            java.util.function.IntSupplier shotsJournaled = () -> (int) local.maidbrain.journal.Journal.entries(server, hibiki.getUUID()).stream()
+                    .filter(e -> e.text().startsWith("Heard a gunshot nearby to the north")).count();
+            int j0 = shotsJournaled.getAsInt();
+            List<Integer> js = new ArrayList<>();
+            for (int step : new int[]{0, 400, 400, 12000}) {
+                SelfTest.advance(ow, step);
+                Hearing.clearRays();
+                ow.gameEvent(plinker, GameEvent.PROJECTILE_SHOOT, plinker.position());
+                Hearing.flush(server);
+                js.add(shotsJournaled.getAsInt() - j0);
+            }
+            Hearing.guns = guns;
+            plinker.discard();
+            check("hearing (0.22.2, the user's choice): single shots minutes apart: in her journal once per direction in 10 minutes (each an event still)",
+                    js.equals(List.of(1, 1, 1, 2)) && events(hibiki).size() >= 1, js + " | " + events(hibiki));
+
+            // --- 0.22.2: the log's "asked": its start and its end ----------------------------------------------------------------
+            String longAsk = "<context>" + "x".repeat(900) + "</context> Say one short line about what you heard.";
+            String diag = local.maidbrain.mind.MindTrace.diagnostics(hibiki, "self-talk",
+                    List.of(com.github.tartaricacid.touhoulittlemaid.ai.service.llm.LLMMessage.userChat(hibiki, longAsk)));
+            check("mind (0.22.2): a long ask in the log keeps its start and its end (Self-Talk's instruction comes after its context)",
+                    diag.startsWith("asked (user): <context>xx") && diag.contains(" … ") && diag.contains("Say one short line about what you heard. | knew: "),
+                    diag.length() > 300 ? diag.substring(0, 120) + " … " + diag.substring(diag.length() - 180) : diag);
+
             // --- the cost: 50 cows around her in the rain ---------------------------------------------------------------------
             Hearing.testMask = 2.0;
             Hearing.errorScale = 1;
@@ -515,7 +587,7 @@ final class HearingSelfTest {
             check(String.format(Locale.ROOT, "hearing: the cost with 50 cows around her in the rain, mooing as in play (about 8 sounds a second): "
                             + "%.3f ms per second (median; mean %.3f; target well under 0.24); every cow every second (50 a second): %.3f (mean %.3f)",
                             realMedian, realMean, hardMedian, hardMean),
-                    realMedian < 0.24 && tracked >= 25, realStats + "; phases µs " + java.util.Arrays.stream(realPhases).map(v -> v / 1000).boxed().toList()
+                    realMedian < 0.24 && tracked >= 25 && realStats.contains("where it went, ms: her ears"), realStats + "; phases µs " + java.util.Arrays.stream(realPhases).map(v -> v / 1000).boxed().toList()
                             + " | hard: " + Hearing.stats() + "; cows heard and tracked " + tracked);
             for (Cow c : cows) c.discard();
         } catch (Throwable t) {

@@ -193,6 +193,9 @@ public final class Hearing {
 
     /** Where the time goes (tests): the hook, finding who hears, muffling, her take on it, what comes of it. */
     public static final long[] PHASE = new long[5];
+    /** 0.22.2: a tick's hearing work longer than this (ns) counts as a spike (most likely the game pausing in it, or a slow call). */
+    static final long SPIKE = 2_000_000;
+    static long longest, spikes;
     // counters for /maidbrain sight memory
     static long noises, pairs, heardCount, rays, cachedRays, nanos, maidTicks;
 
@@ -386,13 +389,17 @@ public final class Hearing {
     /** The entity that made a sound at exactly this spot (the game plays an entity's sounds at its feet), living ones first. */
     @Nullable
     static Entity entityAt(ServerLevel level, Vec3 at) {
-        Entity found = null;
+        Entity found = null, fallen = null;
         for (Entity e : level.getEntities((Entity) null, new AABB(at.x - 0.01, at.y - 0.01, at.z - 0.01, at.x + 0.01, at.y + 0.01, at.z + 0.01),
                 e -> e.position().distanceToSqr(at) < 1e-4)) {
-            if (e instanceof LivingEntity) return e;
-            if (found == null) found = e;
+            if (e instanceof LivingEntity le) {
+                if (le.deathTime == 0) return e; // alive, or dying this very tick (its death cry)
+                if (fallen == null) fallen = e; // 0.22.2: one that died a moment ago and lies there still: only if there's no other
+            } else if (found == null) {
+                found = e;
+            }
         }
-        return found;
+        return fallen != null ? fallen : found;
     }
 
     /** A projectile just fired at this spot. */
@@ -486,7 +493,10 @@ public final class Hearing {
         long now = level.getGameTime();
         PHASE[1] += System.nanoTime() - t0;
         for (Map.Entry<EntityMaid, List<Cand>> en : byMaid.entrySet()) hear(en.getKey(), en.getValue(), now);
-        nanos += System.nanoTime() - t0;
+        long dt = System.nanoTime() - t0;
+        nanos += dt;
+        if (dt > longest) longest = dt;
+        if (dt > SPIKE) spikes++;
     }
 
     /** One happening, one noise: a block's break event and its game event, a shot's two events, an explosion's sound and event. */
@@ -534,7 +544,7 @@ public final class Hearing {
     static double threshold(EntityMaid maid, Ears ears, long now) {
         if (testMask != null) {
             ears.mask = testMask;
-        } else if (now - ears.maskAt >= 100 || now < ears.maskAt) {
+        } else if (now - ears.maskAt >= MASK_TICKS || now < ears.maskAt) {
             double m = 1;
             try {
                 m = mask(Weather.here(maid));
@@ -547,6 +557,12 @@ public final class Hearing {
         double t = SightTuning.get(SightTuning.Key.HEAR_THRESHOLD) * ears.mask;
         return maid.isSleeping() ? Math.max(t, ASLEEP) : t;
     }
+
+    /**
+     * 0.22.2: her weather is read again for masking after this long (ticks): reading it asks Create: Atmospherics for a
+     * forecast too, which is dear in the pack; rain doesn't start and stop by the second (it was every 5 s).
+     */
+    static final long MASK_TICKS = 600;
 
     /** How much her weather raises her threshold: rain she sees or hears on the roof 2×, a downpour 1.5× more, thunder 1.5× more. */
     public static double mask(Weather.Here h) {
@@ -834,19 +850,26 @@ public final class Hearing {
     // ---- what comes of it -------------------------------------------------------------------------------------------
 
     static void effects(EntityMaid maid, Ears ears, Noise n, Heard h, long now) {
-        if (n.source instanceof LivingEntity le && le != maid
+        if (n.kind == Audible.Kind.CREATURE && "dying".equals(n.verb) && n.source instanceof LivingEntity le) {
+            // 0.22.2: a death cry plays just before the death: not a creature still there, but one she knows has died (muffled
+            // too: it's the one she heard there, and a cry is unmistakable)
+            Tracks.died(maid, le.getUUID());
+        } else if (n.source instanceof LivingEntity le && le != maid
                 && (n.kind == Audible.Kind.CREATURE || n.kind == Audible.Kind.STEPS || n.kind == Audible.Kind.ALARM)) {
             Tracks.heard(maid, le, h.est(), h.clear() && n.kind == Audible.Kind.CREATURE, creature(le), h.what(), h.blocked(), h.used(), now);
         }
         if (h.used()) return;
         Entity who = n.cause != null ? n.cause : n.source;
         if (who != null && Events.seenNow(maid, who, now)) return; // she saw it: her eyes have it
-        if (Events.enabled()) event(maid, n, h, now);
+        if (Events.enabled()) event(maid, ears, n, h, now);
         report(maid, ears, n, h, now);
     }
 
     /** Into her recent events: what has no creature to track. */
-    static void event(EntityMaid maid, Noise n, Heard h, long now) {
+    /** 0.22.2: gunfire goes into her journal at most once per direction in this long (ticks; 10 minutes), the user's choice. */
+    static final long SHOTS_JOURNAL = 12000;
+
+    static void event(EntityMaid maid, Ears ears, Noise n, Heard h, long now) {
         String sector = Sight.direction(maid.getEyePosition(), h.est());
         String w = h.where();
         switch (n.kind) {
@@ -856,7 +879,10 @@ public final class Hearing {
                 String gun = h.clear() && n.gun != null && !n.silenced ? " (" + Events.article(n.gun) + ", by the sound)" : "";
                 String one = n.silenced ? "heard a muffled shot " + w : "heard a gunshot " + w + gun;
                 String many = (n.silenced ? "heard %d muffled shots " : "heard %d gunshots ") + w + gun;
-                Events.heard(maid, "heard:shot:" + n.silenced + ":" + sector, one, many, 300, now, 3);
+                Long journaled = ears.reported.get("journal:shot:" + sector);
+                boolean journal = journaled == null || now - journaled >= SHOTS_JOURNAL || now < journaled;
+                Events.Event e = Events.heard(maid, "heard:shot:" + n.silenced + ":" + sector, one, many, 300, now, journal ? 3 : 0);
+                if (journal && e != null && e.count == 1) ears.reported.put("journal:shot:" + sector, now);
             }
             case BREAK, DOOR, CONTAINER, NOTE -> Events.heard(maid, "heard:" + h.what() + ":" + sector, "heard " + h.what() + " " + w, null, 400, now, 0);
             case THUNDER -> {
@@ -876,12 +902,12 @@ public final class Hearing {
     static void report(EntityMaid maid, Ears ears, Noise n, Heard h, long now) {
         if (!(n.kind == Audible.Kind.EXPLOSION || n.kind == Audible.Kind.CANNON || n.kind == Audible.Kind.GUNSHOT && !n.silenced)) return;
         if (!Hazards.reportsOn() || maid.getOwnerUUID() == null || maid.getServer() == null) return;
-        BlockMemory.Household home = BlockMemory.household(maid);
+        ServerPlayer master = maid.getServer().getPlayerList().getPlayer(maid.getOwnerUUID());
+        if (master != null && master.level() == maid.level() && master.position().distanceTo(n.at) <= AWAY) return; // he's there: he heard it too
+        BlockMemory.Household home = BlockMemory.household(maid); // 0.22.2: only then (it reads the map's waypoints)
         BlockPos at = BlockPos.containing(h.est());
         int i = home.nearest(BlockMemory.dim(maid.level()), at.asLong());
         if (i < 0) return;
-        ServerPlayer master = maid.getServer().getPlayerList().getPlayer(maid.getOwnerUUID());
-        if (master != null && master.level() == maid.level() && master.position().distanceTo(n.at) <= AWAY) return; // he's there: he heard it too
         String place = home.names().get(i);
         String key = n.kind.name() + "|" + place;
         Long last = ears.reported.get(key);
@@ -950,11 +976,14 @@ public final class Hearing {
         double maidSeconds = maidTicks / 20.0;
         String perMaid = maidSeconds > 0 ? String.format(r, "%.4f ms per maid per second", nanos / 1e6 / maidSeconds) : "no time counted yet";
         return noises + " sounds near maids, " + pairs + " reached a maid, " + heardCount + " heard, " + rays + " muffling lines (" + cachedRays
-                + " kept), " + String.format(r, "%.3f", nanos / 1e6) + " ms in all, " + perMaid;
+                + " kept), " + String.format(r, "%.3f", nanos / 1e6) + " ms in all, " + perMaid
+                + String.format(r, " (where it went, ms: her ears %.1f, who hears %.1f, muffling %.1f, her take %.1f, what came of it %.1f;"
+                + " the longest tick %.2f, %d over %d ms)", PHASE[0] / 1e6, PHASE[1] / 1e6, PHASE[2] / 1e6, PHASE[3] / 1e6, PHASE[4] / 1e6,
+                longest / 1e6, spikes, SPIKE / 1_000_000);
     }
 
     public static void resetStats() {
-        noises = pairs = heardCount = rays = cachedRays = nanos = maidTicks = 0;
+        noises = pairs = heardCount = rays = cachedRays = nanos = maidTicks = longest = spikes = 0;
         java.util.Arrays.fill(PHASE, 0);
     }
 

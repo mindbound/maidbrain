@@ -351,6 +351,10 @@ public final class WorldTools {
         if (k.isEmpty() && days <= 0 && (run == null || run.isEmpty()) && same != null && (a.isEmpty() || sameThing(spot, same, dim, pos))) {
             return alreadyMarked(maid, server, same); // 0.21.9, the user's choice: an already marked place is only said to be so
         }
+        if (mine && same == null && (run == null || run.isEmpty())) { // 0.22.2: her own idea, at a spot a place already marks
+            Places.Place there = placeAt(server, owner, dim, pos, FROM_DIARY.equals(note) ? null : n);
+            if (there != null) return alreadyMarked(maid, server, there);
+        }
         if (a.isEmpty() && same != null && same.dim().equals(dim) && (run == null || run.isEmpty())) { // 0.21.9: moved only by an at given
             pos = same.pos();
             where = "where it is";
@@ -433,6 +437,35 @@ public final class WorldTools {
                 : " It replaces the old spot (" + coords(old.pos()) + (old.dim().equals(dim) ? "" : " in " + old.dim()) + ", marked by " + old.markedBy() + ").";
         return "Marked \"" + n + "\" " + where + " (" + coords(pos) + ")" + (mine ? " as a place of your own" : "") + (lasts.isEmpty() ? "" : ", " + lasts)
                 + "." + moved + dropped;
+    }
+
+    /** 0.22.2: within this of a place (blocks), a spot is that place's. */
+    static final int SAME_SPOT = 2;
+
+    /** 0.22.2: the note her diary gives the places it names. */
+    public static final String FROM_DIARY = "from my diary";
+
+    /**
+     * 0.22.2: a place (the household's, hers or another maid's, or one on the map) marking this spot already, by a name like
+     * {@code like} (one holds the other, as "forget" matches them), or by any name when {@code like} is null (her diary's
+     * places: it names what she wrote about, and a place there already is the one). Her diary had marked (34, 62, 17) a
+     * second time as "infested patch near storage" next to her own "infested patch near storage room" (2026-11-28), and
+     * "forget" then had two to choose from. A different name at the spot stays her choice ("creeper hole" at the porch).
+     */
+    @Nullable
+    static Places.Place placeAt(MinecraftServer server, UUID owner, String dim, BlockPos pos, @Nullable String like) {
+        List<Places.Place> all = new ArrayList<>(Places.get(server).all(owner));
+        try {
+            all.addAll(MapWaypoints.places(server, owner));
+        } catch (RuntimeException ignored) { // the map's waypoints not readable: the saved places only
+        }
+        String k = like == null ? null : Places.key(like);
+        for (Places.Place p : all) {
+            if (!p.dim().equals(dim) || p.pos().distSqr(pos) > (double) SAME_SPOT * SAME_SPOT) continue;
+            String pk = Places.key(p.name());
+            if (k == null || !k.isEmpty() && !pk.isEmpty() && (pk.contains(k) || k.contains(pk))) return p;
+        }
+        return null;
     }
 
     /** 0.21.9: whether {@code at} names the place itself, or something she remembers where it is (what it marks). */

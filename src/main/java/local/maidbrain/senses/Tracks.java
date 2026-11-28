@@ -156,6 +156,45 @@ public final class Tracks {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Tracks::onHurt);
+        NeoForge.EVENT_BUS.addListener(Tracks::onDeath); // 0.22.2
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> forgetDied());
+    }
+
+    /** 0.22.2: a creature she saw die this long ago at most (ticks) is one she knows is dead. */
+    static final long SAW_DIE = 40;
+
+    /**
+     * 0.22.2: she knows it's dead: it leaves her creature memory (a threat she saw killed stayed in "Threats near her" for
+     * a minute, and its death cry, heard, made it a threat behind a wall; 2026-11-28).
+     */
+    public static void died(EntityMaid maid, UUID id) {
+        Store st = STORES.get(maid);
+        if (st != null) st.tracks.remove(id);
+    }
+
+    record Died(EntityMaid maid, UUID id) {}
+
+    /** 0.22.2: forgotten at the tick's end: her recent events ask, in the death's own handling, whether she saw it die. */
+    static final List<Died> DIED = new ArrayList<>();
+
+    public static void forgetDied() {
+        if (DIED.isEmpty()) return;
+        for (Died d : DIED) died(d.maid(), d.id());
+        DIED.clear();
+    }
+
+    /** 0.22.2: a death near her maids: those that killed it or saw it die forget it (one heard dying: {@link Hearing}, its cry). */
+    static void onDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent event) {
+        LivingEntity dead = event.getEntity();
+        if (event.isCanceled() || !(dead.level() instanceof ServerLevel level) || STORES.isEmpty()) return;
+        long now = level.getGameTime();
+        Entity killer = event.getSource().getEntity();
+        for (EntityMaid maid : level.getEntities(EntityMaid.TYPE, dead.getBoundingBox().inflate(64), m -> m != dead && m.isAlive())) {
+            Store st = STORES.get(maid);
+            if (st == null) continue;
+            Track t = st.tracks.get(dead.getUUID());
+            if (t != null && (killer == maid || t.seenWithin(now, SAW_DIE))) DIED.add(new Died(maid, dead.getUUID()));
+        }
     }
 
     public static Store of(EntityMaid maid) {
