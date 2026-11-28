@@ -245,12 +245,115 @@ follows in 5 of 12: 0.42. So for a rare rule the frequency starts too high and c
 rounds come in. A remedy to consider in the fork: when a rule is first formed, count against it the times its
 condition was met before without the consequence, as far as she remembers them.
 
+## The rules revised (v3, 2026-11-28)
+
+After the first run, with the lead's go: the remedies of `planner/nal-scoring-plan.md` in its order, worked
+out on the odd rounds only, then scored once on the even rounds. `replay.py` has them as the rule "v3"
+(`evidence_v3`, `judge_v3`); "v2" stays as it was, so the first report can be run again. What v3 learned from
+the odd rounds is in `experiments/nal/learned-2026-11-28_14-10-10-odd.json`.
+
+**What changed, in the agreed order**
+
+1. **Her words go by what her values have been worth.** A value is turned into the chance that such a value
+   was the source: a curve with two numbers, fitted to how the values of the odd rounds turned out (Platt's
+   scaling). One sound has one source, so the chances of one round are scaled down where they add up to more
+   than one; what is left under one is "someone she did not see". She says "could be" from a chance of 0.30
+   and "probably" from 0.75, the plan's own numbers for what the words must be worth. This weighing of rivals
+   is ours and not NAL's: its choice rule picks the best answer and does not weigh rivals against each other.
+2. **A muffled sound came from behind something.** A third property beside "at the spot" and "can fire": the
+   source of a sound that reached her muffled (`heard.blocked`) is behind something; a creature she is
+   looking at is not; one that went behind something is, until it may have come out. It is compared like the
+   other two, so it is evidence for or against the creature being like the source.
+   **And what each kind holds:** where she never made out a creature's hand, what she has seen in the hands
+   of its kind counts, as a deduction from the kind to this one (in the odd rounds 47 of 51 pillagers held a
+   gun and 0 of 4 husks). For a kind whose hand she has never made out (the villager) there is nothing.
+3. **A strong rule beside the likeness.** "The only creature in her sight within the spot of a sound that
+   nothing muffled made it." A rule has a record (right 5 of 5 times in the odd rounds: frequency 1,
+   confidence 0.83), and from a rule the conclusion is a deduction: 0.88, where likeness on the two
+   properties that count there ends at 0.78. Where both speak, the one with the higher confidence stands.
+4. **How far it may have gone is learned, and not seeing is evidence.** The spread around where she last saw
+   a creature grows with the square root of the time: sqrt(2.0 x seconds) blocks, from the 31 times she saw
+   a creature again in the first recording of play (20 of them had not moved a block). v2 took the farthest
+   it could have gone: after a minute at a walk 120 blocks, where this gives 11. And: a creature that went
+   behind something is still there if she has kept the place in view since and it has not come out; a
+   creature that left her sight in the open has not got to a spot she kept looking towards.
+
+Beside these, her memory now keeps a hostile, a player or a maid for 6,000 ticks and any other creature for
+2,400, as Core's does.
+
+**The report: the even rounds (55 rounds, 69 creatures in her memory), with what was learned on the odd ones**
+
+| Measure | A, v3 | The bar | A, v2 as first reported | ONA, given v3's evidence |
+|---|---|---|---|---|
+| The one who fired comes first (of 37 rounds) | 36 | at least 80 %: **met** | 36 | 29 |
+| Named wrong, a round | 0.11 | at most 0.25: **met** | 0.38 | 0.53 |
+| the same, where the evidence could tell (51 rounds) | 0.04 | | 0.33 | 0.49 |
+| Silent rightly when the one who fired was never seen: scene 4 | 6 of 6 | at least 90 %: **met** | 1 of 6 | 1 of 6 |
+| the same, all 18 such rounds | 18 | | 13 | 5 |
+| Named right (of the 37 rounds where it is in her memory) | 37 | | 32 | 37 |
+| A "could be" was the source | 68 % of 19 | 30 to 75 %: **met** | 60 % of 52 | 56 % of 66 |
+| A "probably" was the source | 100 % of 24 | | 1 of 1 | none said |
+| Brier score | 0.056 (the chances) | 0.15: **met** | 0.230 (the values) | 0.225 (the chances) |
+
+Every bar set beforehand is met. The six wrong names are all in scene 3: four where both gunners stand
+behind one wall (she says "could be" of both, and nothing she perceives could do better), two where they
+stand behind two walls and her ears cannot tell which.
+
+**What each remedy added** (the even rounds; each row learned on the odd rounds with only the remedies it has):
+
+| | Named right | Named wrong | Silent rightly (of 18) | Scene 7's value | Brier, the chances |
+|---|---|---|---|---|---|
+| v2 as held (speaks from 0.60 and 0.75) | 32 | 21 | 13 | 0.72 | 0.230 (values) |
+| 1. the words by what values were worth | 35 | 22 | 12 | 0.72 | 0.193 |
+| 2. and the muffled sound | 35 | 8 | 18 | 0.72 | 0.108 |
+| and what each kind holds | 37 | 8 | 18 | 0.72 | 0.089 |
+| 3. and the strong rule | 37 | 8 | 18 | 0.88 | 0.087 |
+| 4. and the walk learned | 37 | 6 | 18 | 0.88 | 0.060 |
+| and not seeing as evidence (v3) | 37 | 6 | 18 | 0.88 | 0.056 |
+
+- The words alone mend nothing: v2's values do not separate those who fired from those who did not, and by
+  its record a value of 0.6 is right four times in ten, which is a fair "could be". So she names the
+  villager as before. The evidence had to change, not the words.
+- The muffled sound does most of the work: the villager she is looking at drops out (scene 4: silent in 6 of
+  6 rounds, from 0), and with it nearly two thirds of the wrong names.
+- What each kind holds names two more who fired (scene 1, the hand out of reach). The strong rule lifts
+  scene 7 from 0.72 to 0.88. The walk learned takes two more wrong names away (scene 3, the other wall).
+  Not seeing as evidence changes no count here; it makes the values firmer (four more "probably").
+
+**What this run cannot say**
+
+- **The even rounds are the twins of the odd ones:** the same wall, the same paths, the same kinds. The
+  split shows the rules were not fitted to chance; it cannot show they were not fitted to these scenes. A
+  run built differently, and play, are the test. Until then this is "the remedies work where the weaknesses
+  were found", no more.
+- **Pieces these scenes cannot judge:** how wide the thing is that hides a creature (`COVER`, a guess of 6
+  blocks; there is one wall). The walk learned when she is not watching (in the scenes she always is). What
+  each kind holds (in these scenes the pillagers carry the guns by design, so it can only help). The strong
+  rule's "the only creature" (nobody ever stands beside the one who fires in her sight).
+- **A known gap in the muffled-sound rule:** a creature she sees through glass. Glass muffles a sound and
+  does not block her sight, so the rule would speak against the very one she watches firing. The recording
+  does not say whether what muffles a sound also blocks sight; her senses know both.
+- **The curve stands on 69 pairs.** A stepped record (isotonic regression, each step a NAL judgment of its
+  own) was tried first and was at the mercy of three creatures at 0.72 to 0.73; with this little data the
+  two-number curve is the steadier one (see Sources).
+- At 300 s she still says nothing: her memory has let the creature go. With "it went behind there and has
+  not come out" there is now a reason to keep such a belief longer than five minutes: a case for the
+  horizon a belief carries (`planner/nal-staleness.md`).
+
+**ONA** is no better for the third property (0.53 wrong names a round, silent rightly in 5 of 18 rounds).
+What speaks against still lowers nobody: the mob with the crossbow in scene 5 shares two properties with
+the source now and gets 0.70. The strong rule was not given to it.
+
+**The first recording of play**, the case the rules were first written from and so no test: in the second
+episode v3 gives her master 0.72 (a chance of 0.61: "could be your master") and everyone else 0.50; in the
+first, where she was asleep, it names nobody.
+
 ## Next
 
-1. **The rules revised on the odd rounds** (the remedies of `planner/nal-scoring-plan.md`, in its order: the
-   words set by the scores' record; the blocked sound and defaults by kind; a strong rule for what she sees
-   at the spot; the motion learned from her sightings), **reported on the even rounds.** And more recorded
-   play, where the one firing is not always her master.
+1. **v3 on scenes it was not worked out near:** a second run of Core's, built differently (other walls and
+   paths, other kinds in other roles), with scenes for what the first run cannot judge (see "What this run
+   cannot say"), its expectations written down beforehand as for the first. And more recorded play, where the
+   one firing is not always her master.
 2. **B where it is strong:** sequences in recorded play. What regularities does ONA find that pattern 2 does not,
    and how many of them are superstitions?
 3. **A's evidence rules rebuilt from what the first recording taught** (how fast a belief fades by kind of
@@ -266,8 +369,11 @@ cd planner/experiments/nal
 java a/NalA.java scenarios/*.txt
 python3 b/run_ona.py --nar /path/to/OpenNARS-for-Applications/NAR scenarios/*.txt
 python3 replay.py /path/to/recording.jsonl --nar /path/to/NAR      # both, on a recording
-python3 score_scenes.py /path/to/scenes-run --nar /path/to/NAR      # the scripted scenes; even rounds
-python3 score_scenes.py /path/to/scenes-run --rounds odd --detail  # the rounds to look at, by condition
+python3 score_scenes.py /path/to/scenes-run --rounds odd --learn learned.json --nar /path/to/NAR   # learn from the odd rounds
+python3 score_scenes.py /path/to/scenes-run --rounds even --learned learned.json --nar /path/to/NAR  # the report
+python3 score_scenes.py /path/to/scenes-run --rounds odd --learned learned.json --creatures          # v3's evidence, creature by creature
+python3 score_scenes.py /path/to/scenes-run --nar /path/to/NAR      # as first reported: v2 held, the even rounds
+python3 replay.py /path/to/recording.jsonl --learned learned.json   # v3 on a recording, with what it learned
 ```
 
 A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who> at <place> [holding <item>]`,
@@ -282,3 +388,7 @@ A scenario is a text file: `kind <who> person|animal|monster`, `seen <tick> <who
   No. 2264, 2024: chapters 4.6 and 6.
 - P. Hammer and T. Lofthouse, "OpenNARS for Applications: Architecture and Control", AGI 2020.
 - github.com/opennars/OpenNARS-for-Applications, `master` at `dc4efd0` (MIT).
+- J. Platt, "Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood
+  Methods", 1999 (the two-number curve from a score to a chance, and its softened targets).
+- A. Niculescu-Mizil and R. Caruana, "Predicting Good Probabilities with Supervised Learning", ICML 2005,
+  doi:10.1145/1102351.1102430 (Platt's scaling against isotonic regression; the stepped one needs more data).

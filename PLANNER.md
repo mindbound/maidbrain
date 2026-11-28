@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 14:30 (Core's scenes scored: v2 ranks well and names too many; see "Open threads").
+Last updated: 2026-11-28, 14:50 (the rules revised, v3: every bar of the scoring plan met on the even rounds; see "Open threads").
+Before that: 2026-11-28, 14:30 (Core's scenes scored: v2 ranks well and names too many).
 Before that: 2026-11-28, 13:25 (remedies added to the scoring plan). Before that: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
 staleness). Before that: 2026-11-28, 13:10 (the flood of derived concepts doesn't push out what was observed; no rules
 are to be switched off). Before that: 2026-11-28, 13:05 (ONA-MB: the slow function goes through recent concepts only; a first look at the
@@ -357,6 +358,20 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The rules revised: v3 (2026-11-28, 14:50), with the lead's go.** The plan's remedies in its order, worked out on
+  the odd rounds, scored once on the even ones (`planner/nal-experiments.md`, "The rules revised"; in
+  `replay.py` the rule "v3", with "v2" kept; what it learned in `experiments/nal/learned-<run>-odd.json`):
+  her words from the chance a value has been worth (a two-number curve) with one source a sound; a muffled
+  sound came from behind something; what each kind holds; a strong rule for the only creature in her sight at
+  the spot of an unmuffled sound; how far a creature may have gone from her own re-sightings; not seeing as
+  evidence. On the even rounds: first in 36 of 37, 0.11 wrong names a round (0.38), silent rightly in 18 of
+  18 rounds (13), a "could be" right 68 % and a "probably" 24 times of 24, Brier 0.056. The muffled sound does
+  most of it. **What it does not show:** the even rounds are the twins of the odd ones, so this is "the
+  remedies work where the weaknesses were found"; a run built differently is the test, and a request for one
+  is on the channel (Core's work, the lead's to schedule). Not judged by these scenes: `COVER` (a guess), the
+  walk when she is not watching, what each kind holds, "the only creature". A known gap: a creature seen
+  through glass (muffled, yet in her sight). Nothing of v3 is in the mod; if it holds on the second run, the
+  next step is the one in the notes' "Next", point 5 (a small package of Planner's, announced first).
 - **The scenes exist and are scored (2026-11-28, 14:30).** Core's `./gradlew runScenes` (0.23.3, 6dcb4f5): 190
   rounds, in `claude-tmp\claude\scenes\<run>\` (Core's folder: read only; Planner's copy of the first run is
   `claude-tmp\planner\scenes\2026-11-28_14-10-10.tgz`). `planner/experiments/nal/score_scenes.py` scores a run;

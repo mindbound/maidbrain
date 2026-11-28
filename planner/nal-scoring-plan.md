@@ -132,3 +132,25 @@ perfect evidence, and at 0.70 from the place alone.
 kind; then the strong rule; then the motion learned from her sightings. That one sound has one source,
 "someone unseen" included, lies under all of them, and it would be ours to add: NAL's choice rule picks the
 best answer among rivals and does not weigh them against each other.
+
+## What came of it (2026-11-28)
+
+The first run (190 rounds, Core's 0.23.3) put v2 between holding and failing, with all three weaknesses
+there. The remedies were then built in the order above, on the odd rounds only, and the rules "v3" met every
+bar of this plan on the even rounds. Both reports are in `planner/nal-experiments.md` ("The scripted scenes:
+first full run" and "The rules revised").
+
+**For the next plan,** from what this one got wrong or left open:
+
+- **A wrong name counts only where the evidence could have told.** Two gunners behind one wall cannot be
+  told apart, and naming both is the right answer.
+- **What a word is worth is counted by the word she says.** Her words now come from chances and from the
+  rivals of a round, and no longer from two bands of the value.
+- **Her ears, not a guess:** behind a wall at 16 blocks she places a shot give or take 6 to 10 blocks, and
+  give or take 9 to 15 behind the second wall, farther off (the odd rounds).
+- **The twin rounds guard against chance and not against the scenes' own design.** The next run is built
+  differently, and it holds scenes for what this one could not judge: a second creature at the spot when one
+  fires in her sight; the one who fires seen through glass; she looks away or walks while it is hidden, and
+  it comes out elsewhere; covers of other sizes; the kinds in other roles (a villager seen with a gun,
+  pillagers with empty hands standing by).
+- **Expectations are written down beforehand again,** scene by scene, as here.
