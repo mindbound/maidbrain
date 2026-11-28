@@ -34,7 +34,8 @@ One thing is new: a worked example on a single count, which reads no scene
    taken from a seed, from what she is told and from a bounded search, each piece with a record. The limits
    of time and knowledge are spent on which models to build, not on each step of inference.
 5. **None exists off the shelf, as far as I know.** Its parts do, and the nearest published design is the
-   "model synthesis" line of Wong and others (2025). What part of this is evidence and what is my expectation
+   "model synthesis" line of Wong and others (2025). Its shape is drawn on a Whiteboard:
+   https://claude.ai/artifact/Nmr413cMX1voLwSiASDnEt. What part of this is evidence and what is my expectation
    is listed at the end. My expectations were wrong often today; that list is to be read with it.
 
 ## What was asked, and what was tested
@@ -337,8 +338,9 @@ Looked up today, none of it run by us:
   evidence stands behind it. The second is met by keeping counts. The first is met only in part: by "someone
   unseen", and by a sleep pass that can drop a schema. A NARS is open everywhere; this is open where we made
   an opening.
-- **The seed is written by hand.** It is small and not about any one question, but it is the thing the lead
-  said of hand-written rules, moved one level up.
+- **The seed is written by hand.** It is small and not about any one question. Whether that is within what
+  is usable is judged in `PLANNER.md`, "What may be written by hand": yes, while it stays with her senses
+  and with mechanics that are the same in every pack, and only with "something not in her mind" beside it.
 - **My record today.** Three of six expectations right in the cases plan, most of step 2 wrong.
 
 ## What is evidence here, and what is my expectation
@@ -369,8 +371,10 @@ goals from the language model, plans made by code. What the post-mortem adds to 
 - **Its statistics should mix levels,** the place and the general case, by record, in place of a threshold of
   "about 10 samples".
 - **Its step models are the seed's kind of knowledge,** not v3's: they restate what the mod's own code does
-  when she takes, stores, walks or works. Whether the lead's "pointless outside testing" covers them is the
-  question to settle first, since Design B rests on them.
+  when she takes, stores, walks or works. Added 22:35: the lead's "pointless outside testing" was, by the
+  lead's word at 22:26, no instruction, and the judging was left to Planner. It is in `PLANNER.md`, "What may
+  be written by hand": the step models as designed are inside, and four places are named where the build
+  could slip out.
 - **Its test bench should hold what counting cannot do,** or it will again show only that counting counts.
 
 ## Sources

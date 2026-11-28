@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 22:20 (a post-mortem of the NARS experiment, for the lead's review: the weaknesses found, and the reasoner that would have fitted; see "Open threads").
+Last updated: 2026-11-28, 22:35 (what may be written by hand, and what may not: Planner's assessment at the lead's request, a new section before "NAL for what she believes"; the post-mortem's drawing on a Whiteboard).
+Before that: 2026-11-28, 22:20 (a post-mortem of the NARS experiment, for the lead's review: the weaknesses found, and the reasoner that would have fitted; see "Open threads").
 Before that: 2026-11-28, 21:37 (the NARS experiment is closed, by the lead's verdict; what is kept and what it means for the planner; see "Open threads").
 Before that: 2026-11-28, 21:18 (step 2 run: the bell case by case, told sentences; steps 1 to 3 done, the decision is next; see "Open threads").
 Before that: 2026-11-28, 21:12 (steps 1 and 3 of the plan run on the seed-3 run: the pure choice rule, and the language model alone; see "Open threads").
@@ -163,6 +164,63 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   `last_step_worked` rule; item classes from item tags or LLM-proposed; allow a late-binding "achieve" step at all;
   one staleness rate or one per place to start; master approval before planner-built routines enter the household
   library; the minimum sample count before a `work_as` statistic may drive her own plans.
+
+## What may be written by hand (Planner's assessment, 2026-11-28, 22:35; for the lead's review)
+
+The lead (21:51): "hand-written rules are completely pointless outside testing, for obvious reasons". And at 22:26:
+that was no authoritative statement or instruction, the planner's step models had not been thought about in depth,
+and Planner is to "see for yourself what lies within the usability belt and what doesn't". This is that look. It
+carries the table of `planner/nal-knowledge-not-code.md` ("Where each hand-written piece should live") over from
+v3 to the planner.
+
+**The test: four questions for anything written by hand.**
+
+1. Whose behaviour does it describe: our own code's, the game's fixed mechanics as her senses work them out, or
+   what the world's content does (creatures, items, blocks, other mods' tasks and machines)?
+2. Does it have to change when the lead adds or removes a mod?
+3. Can a self-test check it against the real thing?
+4. When it does not apply, does she find out (an unknown, an excuse, a prediction error in the log), or does she
+   conclude wrongly?
+
+Inside the belt: ours or fixed; no; yes; she finds out. A piece that fails 1 or 2 is outside as code. It can still
+live as data: looked up in the game, told with a record, or learned.
+
+| Piece | Verdict | Why |
+|---|---|---|
+| v3's pattern for "who fired"; "a `scguns` item is a gun"; "animals cannot fire" | Outside | About the world's content; changes with the pack; checkable only on scenes we build; on the bell it went by what it knew of guns and could not tell that this did not apply. The lead's remark fits it exactly |
+| What a percept means (a muffled sound came from behind something); where a thing is now (a spread that grows while unseen) | Inside, and its place is her senses and her tracks (Core's layers) | About our own code; the same in every pack; checkable on scripted scenes |
+| "One event, one cause"; "an event belongs to the thing at its spot" | Inside as a seed, and only with "something not in her mind" beside it | Few and general. Wrong at times (a bell struck by an arrow), so question 4 needs the way out |
+| The simulator's interpreter | Not written by hand | It is the unmodified `Interp` |
+| The structure of a `StepModel` for go_to, take, store, give, wait, look_in | Inside | It restates what our executor does; as many as there are step kinds; conformance tests against the real executor on one scene |
+| Walk times | Inside | The real pathfinder's expected ticks, set against the actual in the log |
+| `work_as` | Inside, because nothing is written | Statistics from the log only, as designed |
+| The numbers in a step model (how long, how often it fails, how fast a believed count goes stale) | Outside as constants | Learned, with the evidence behind them; levels mixed by their record (the post-mortem), not "about 10 samples" |
+| The methods (deliver, acquire, produce, top_up, find_out, restock) | Inside, at its edge | About our own verbs; no mod changes them; every plan is checked by simulation; no plan gives an excuse. How much of what she wants they cover is not known: that is the first kill criterion |
+| The rewrite rules R1 to R6; the goal spec; the drive order; the judge's thresholds | Inside | Our language and the lead's policy. Not knowledge about the world |
+| Which task yields what; what counts as food; what a crop needs to ripen; what another mod's container or machine does | Outside as code | Learned from the log, looked up in the game, or told with a record |
+
+**Where the build could slip out of the belt** (to hold to when Design A and B are written as build designs):
+
+- `SimWorld` gets a formula of ours for something the world does (a crop growing, a creature, another mod's
+  machine). It gets statistics or a look-up instead.
+- `produce` gets a table from task to item. It reads the yields in the log; before she has any, what she was told.
+- Item classes become a list of ours. They come from item tags and components.
+- A container gets a special case in the model. Its quirks stay in the executor (Core's `Containers`); the model
+  keeps one plain inventory, and the log measures the difference (what memory said against what she found).
+
+**A third source beside writing and learning: what the game can be asked** (registries, tags, components, recipes,
+a forecast). It costs nothing to keep right when the pack changes. Core works this way already (the item index,
+the `Enemy` marker). The middle way, lists made from a census and kept as tags, is usable and has a cost: the
+noticeable-blocks tags had to be gone through when mods left the pack (0.20.2).
+
+**What it settles, in Planner's judgment:** the remark is right about one class, rules of ours about what the
+world's content does, and v3 is of that class. It does not reach the step models as designed, nor the seed while the
+seed stays with her senses and with mechanics that are the same in every pack. Design B stands on this point. Its
+kill criterion "each new step type costing more than about 2 days" is the belt's own alarm.
+
+**The limit that stays:** she plans only with the verbs we have built (the step kinds). A new kind of thing to do
+is new code of ours, and that holds for her language model's tools as much as for the planner. The belt bounds how
+she uses her verbs, not which verbs she has.
 
 ## NAL for what she believes (since 2026-11-28)
 
@@ -435,12 +493,17 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     sound it starts where the choice rule does and climbs with the first cases. One script on spent rounds
     would test the second. Not run; the lead's to say.
   - **For the planner:** statistics that mix levels by record in place of "about 10 samples"; a test bench
-    that holds what counting cannot do; and one question to settle first: whether the lead's "hand-written
-    rules are completely pointless outside testing" (21:51) covers the planner's step models, on which
-    Design B rests. Planner's reading, put to the lead: it does not (they restate what the mod's own code
-    does), but it is the lead's to say.
+    that holds what counting cannot do; and one question, since answered: whether the lead's "hand-written
+    rules are completely pointless outside testing" (21:51) covers the planner's step models. The lead
+    (22:26): it was no instruction, and Planner is to judge. The judgment is the section "What may be written
+    by hand": the step models as designed are inside, and four places where the build could slip out are
+    named.
+  - **On a Whiteboard, at the lead's request (22:26):** the reasoner's shape,
+    https://claude.ai/artifact/Nmr413cMX1voLwSiASDnEt (two sections, exact and bounded effort; private to
+    the lead until shared).
   - **ONA-MB is archived on GitHub** (the lead, 21:51). The status line drafted for its `mb/README.md` was
-    not committed (its head stays 338bdbd); the archive says it.
+    not committed (its head stays 338bdbd); the archive says it. Its clone on the PC is no longer at
+    `Downloads\ONA-MB` (seen 22:37); nothing of Planner's needs it.
 - **The NARS experiment is closed (the lead, 2026-11-28, 21:35).** The lead's words: its goal was "to test if
   we could use one of the few proposed general learning and decision systems ... instead of having the LLM's
   uninterpretable black box" do her reasoning, and by that goal "that was a failure, even though maybe one I
