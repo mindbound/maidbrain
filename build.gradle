@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'local.maidbrain'
-version = '0.23.3'
+version = '0.23.4'
 
 base {
     archivesName = 'maidbrain'
@@ -51,7 +51,7 @@ neoForge {
             gameDirectory = project.file('run-selftest')
             loadedMods = [mods.maidbrain, mods.maidbrainselftest]
         }
-        // ./gradlew runScenes (0.23.3): Planner's scripted scenes on a dev server in run-scenes/ (Touhou Little Maid, Scorched
+        // ./gradlew runScenes (0.23.3; 0.23.4: scenes 9 to 13 and -PscenesSeed): Planner's scripted scenes on a dev server in run-scenes/ (Touhou Little Maid, Scorched
         // Guns and its needs in run-scenes/mods): every round recorded to run-scenes/logs/maidbrain-senses/, a manifest in
         // run-scenes/logs/maidbrain-scenes-<stamp>.jsonl; logs [SCENES] lines and exits.
         scenes {
@@ -63,6 +63,8 @@ neoForge {
             // -Pscenes=1,3 runs only those scenes; -ProundsPerScene=2 only their first rounds
             systemProperty 'maidbrain.scenes.only', (project.findProperty('scenes') ?: '').toString()
             systemProperty 'maidbrain.scenes.rounds', (project.findProperty('roundsPerScene') ?: '0').toString()
+            // -PscenesSeed=7 (0.23.4) draws the small changes of place and timing from that seed
+            systemProperty 'maidbrain.scenes.seed', (project.findProperty('scenesSeed') ?: '').toString()
         }
         // xvfb-run ./gradlew runClienttest: a client with software OpenGL that joins run-client/saves/maidbraintest,
         // spawns maids, opens the chat screen, the inventory and TLM's maid screen, and saves screenshots to

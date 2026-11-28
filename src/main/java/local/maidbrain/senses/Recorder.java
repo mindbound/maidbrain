@@ -89,6 +89,9 @@ public final class Recorder {
         @Nullable
         String missHow;
         long missAt;
+        /** 0.23.4: what hid it at that first miss (hidden only): the block, where, how wide; null otherwise. */
+        @Nullable
+        JsonObject missCover;
     }
 
     /** One maid's recording. Its writer fields are the writer thread's alone. */
@@ -102,6 +105,8 @@ public final class Recorder {
         String dim;
         long lastSelf = Long.MIN_VALUE;
         final Map<UUID, Vis> visible = new HashMap<>();
+        /** 0.23.4: the covers this glance found for ones it missed (hidden), for their first miss. */
+        final Map<UUID, JsonObject> covers = new HashMap<>();
         final Map<Events.Event, String> events = new IdentityHashMap<>();
         final Map<Events.Event, Integer> eventIds = new IdentityHashMap<>();
         int nextEvent = 1;
@@ -385,6 +390,7 @@ public final class Recorder {
                     || !Objects.equals(s.doing(), v.doing) || s.recognised() != v.madeOut;
             v.lastSeen = now;
             v.missHow = null;
+            v.missCover = null;
             if (!write) continue;
             v.at = s.at();
             if (s.hand() != null) v.hand = s.hand();
@@ -424,13 +430,84 @@ public final class Recorder {
                 }
                 v.missHow = how;
                 v.missAt = now;
+                v.missCover = "hidden".equals(how) ? r.covers.get(en.getKey()) : null;
             }
             if (now - v.lastSeen >= LEFT_AFTER) {
                 it.remove();
                 left(r, maid, en.getKey(), v, v.missHow, v.missAt);
             }
         }
+        r.covers.clear();
         r.nanos += System.nanoTime() - t0;
+    }
+
+    /** 0.23.4: whether a glance should say what hides this one: recorded, seen until now, no miss yet. */
+    public static boolean wantsCover(EntityMaid maid, UUID id) {
+        Rec r = ACTIVE.get(maid.getUUID());
+        if (r == null || r.paused || r.closed) return false;
+        Vis v = r.visible.get(id);
+        return v != null && v.missHow == null;
+    }
+
+    /** 0.23.4: a cover reaching more than this many blocks to a side of where her line met it is "this wide or more" ({@code capped}). */
+    static final double COVER_MAX = 24;
+
+    /**
+     * 0.23.4 (Planner's question: how wide is what hid it, as she sees it?): her line to it stopped at a block; turning
+     * that line left and right (a quarter block at the cover's distance a step, at most 85 degrees), as long as it stays
+     * stopped before it gets there. The cover she sees: a block, its distance, its width (from where the last stopped
+     * line on one side met it to where the last on the other side did, across the ground) and the yaws of its edges.
+     * The line is to where it was at the miss, a moment after she last saw it: it picks the cover, not a place behind it.
+     */
+    @Nullable
+    public static JsonObject cover(net.minecraft.world.level.Level level, EntityMaid maid, Vec3 eye, Entity e) {
+        Vec3 mid = e.getBoundingBox().getCenter();
+        net.minecraft.world.phys.BlockHitResult hit = clipVisual(level, maid, eye, mid);
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return null;
+        Vec3 d = mid.subtract(eye), centre = hit.getLocation();
+        double dist = Math.max(0.5, centre.distanceTo(eye));
+        double step = 0.25 / dist, limit = Math.toRadians(85);
+        Vec3[] edge = {centre, centre};
+        double[] angle = new double[2];
+        boolean capped = false;
+        for (int s = 0; s < 2; s++) {
+            for (int n = 1; n * step <= limit; n++) {
+                double a = (s == 0 ? 1 : -1) * n * step;
+                double cos = Math.cos(a), sin = Math.sin(a);
+                net.minecraft.world.phys.BlockHitResult h = clipVisual(level, maid, eye, eye.add(d.x * cos - d.z * sin, d.y, d.x * sin + d.z * cos));
+                if (h.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) break;
+                edge[s] = h.getLocation();
+                angle[s] = a;
+                if (Math.hypot(edge[s].x - centre.x, edge[s].z - centre.z) > COVER_MAX) {
+                    capped = true;
+                    break;
+                }
+            }
+            if (Math.abs(angle[s]) + step > limit) capped = true;
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("block", BuiltInRegistries.BLOCK.getKey(level.getBlockState(hit.getBlockPos()).getBlock()).toString());
+        o.addProperty("dist", round(dist));
+        o.addProperty("width", round(Math.hypot(edge[0].x - edge[1].x, edge[0].z - edge[1].z) + 0.25));
+        JsonArray yaw = new JsonArray();
+        for (int s = 1; s >= 0; s--) {
+            double a = angle[s], x = d.x * Math.cos(a) - d.z * Math.sin(a), z = d.x * Math.sin(a) + d.z * Math.cos(a);
+            yaw.add(round(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(z, x)) - 90)));
+        }
+        o.add("yaw", yaw);
+        if (capped) o.addProperty("capped", true);
+        return o;
+    }
+
+    static net.minecraft.world.phys.BlockHitResult clipVisual(net.minecraft.world.level.Level level, EntityMaid maid, Vec3 from, Vec3 to) {
+        return level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.VISUAL,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, maid));
+    }
+
+    /** 0.23.4: a glance found what hides one that was in sight until now (see {@link #cover}). */
+    public static void cover(EntityMaid maid, UUID id, @Nullable JsonObject cover) {
+        Rec r = ACTIVE.get(maid.getUUID());
+        if (r != null && cover != null) r.covers.put(id, cover);
     }
 
     static void seen(Rec r, EntityMaid maid, @Nullable Tracks.Track t, UUID id, Vec3 at, double dist, boolean madeOut, @Nullable Sight.Where where,
@@ -471,6 +548,7 @@ public final class Recorder {
         Tracks.Track tr = Tracks.of(maid).get(id);
         Vec3 at = tr != null && tr.at != null ? tr.at : v.at;
         if (at != null) o.add("at", vec(at));
+        if (v.missCover != null && "hidden".equals(how)) o.add("cover", v.missCover);
         if (tr != null && tr.at != null && tr.before != null && tr.last > tr.beforeTime) {
             double s = (tr.last - tr.beforeTime) / 20.0;
             o.add("vel", vec(tr.at.subtract(tr.before).scale(1 / s)));
@@ -510,6 +588,11 @@ public final class Recorder {
         o.addProperty("dist", round(dEst));
         o.addProperty("factor", round(h.factor()));
         o.addProperty("blocked", h.blocked());
+        if (h.through() != 0) { // 0.23.4: what it came through (Planner's question: does what muffles it also hide it?)
+            JsonArray th = new JsonArray();
+            for (String k : Hearing.through(h.through())) th.add(k);
+            o.add("through", th);
+        }
         o.addProperty("clear", h.clear());
         o.addProperty("used", h.used());
         o.addProperty("loud", round(threshold > 0 ? h.loud() / threshold : 0));

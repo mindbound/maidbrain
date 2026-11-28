@@ -170,8 +170,14 @@ public final class Hearing {
      * blocks between let through), {@code heard} over her threshold, {@code clear} well over it, {@code used} one she's
      * used to, {@code rayless} skipped for the per-second limit.
      */
+    /**
+     * 0.23.4: {@code through}, what the sound came through on its way to her (bits 1 &lt;&lt; {@link #SOLID} and so on, 0 for
+     * nothing): her ears' sense of glass, stone, leaves or water between, beside how muffled ({@code factor}) and
+     * {@code blocked} (solid, wool or a closed door). For Planner, whose rule took "muffled" for "behind something she
+     * can't see through".
+     */
     public record Heard(Audible.Kind kind, String what, String where, Vec3 at, Vec3 est, double distance, double loud, double base, double factor,
-                        boolean blocked, boolean heard, boolean clear, boolean used, boolean rayless, long time) {}
+                        boolean blocked, int through, boolean heard, boolean clear, boolean used, boolean rayless, long time) {}
 
     /** Per maid. */
     static final class Ears {
@@ -189,7 +195,7 @@ public final class Hearing {
 
     record RayKey(int level, long from, long to) {}
 
-    record Ray(double factor, boolean blocked, long time) {}
+    record Ray(double factor, boolean blocked, int through, long time) {}
 
     static final Map<UUID, Ears> EARS = new HashMap<>();
     static final Map<ServerLevel, List<Noise>> PENDING = new IdentityHashMap<>();
@@ -674,14 +680,14 @@ public final class Hearing {
             pairs++;
             Noise n = c.noise();
             if (c.base() < threshold) { // can't reach her even with nothing between
-                if (watched) ears.toShow.add(heard(maid, n, ear, c, 1, false, false, false, false, false, now));
+                if (watched) ears.toShow.add(heard(maid, n, ear, c, 1, false, 0, false, false, false, false, now));
                 continue;
             }
             long p0 = System.nanoTime();
-            Ray r = n.kind == Audible.Kind.THUNDER ? new Ray(1, false, now) : muffle(maid.level(), n.at, ear, ears, budget, now);
+            Ray r = n.kind == Audible.Kind.THUNDER ? new Ray(1, false, 0, now) : muffle(maid.level(), n.at, ear, ears, budget, now);
             PHASE[2] += System.nanoTime() - p0;
             if (r == null) {
-                if (watched) ears.toShow.add(heard(maid, n, ear, c, 1, false, false, false, false, true, now));
+                if (watched) ears.toShow.add(heard(maid, n, ear, c, 1, false, 0, false, false, false, true, now));
                 continue;
             }
             double loud = c.base() * r.factor();
@@ -689,7 +695,7 @@ public final class Hearing {
             boolean clear = isHeard && loud >= clearAt(ears);
             long p1 = System.nanoTime();
             boolean used = isHeard && used(ears, n, loud, c.distance(), r.factor(), now);
-            Heard h = heard(maid, n, ear, c, r.factor(), r.blocked(), isHeard, clear, used, false, now);
+            Heard h = heard(maid, n, ear, c, r.factor(), r.blocked(), r.through(), isHeard, clear, used, false, now);
             PHASE[3] += System.nanoTime() - p1;
             if (watched) ears.toShow.add(h);
             if (!isHeard) continue;
@@ -707,11 +713,11 @@ public final class Hearing {
         }
     }
 
-    static Heard heard(EntityMaid maid, Noise n, Vec3 ear, Cand c, double factor, boolean blocked, boolean isHeard, boolean clear, boolean used,
-                       boolean rayless, long now) {
+    static Heard heard(EntityMaid maid, Noise n, Vec3 ear, Cand c, double factor, boolean blocked, int through, boolean isHeard, boolean clear,
+                       boolean used, boolean rayless, long now) {
         Vec3 est = estimate(maid, ear, n.at, factor, c.distance(), n.range);
         return new Heard(n.kind, words(n, clear), where(ear, est, factor), n.at, est, c.distance(), c.base() * factor, c.base(), factor, blocked,
-                isHeard, clear, used, rayless, now);
+                through, isHeard, clear, used, rayless, now);
     }
 
     /** What the blocks between a sound and her ears let through (1: nothing between), kept a second; null when over her limit. */
@@ -734,6 +740,15 @@ public final class Hearing {
     }
 
     static final int NONE = 0, SOLID = 1, WOOL = 2, GLASS = 3, LEAVES = 4, LIQUID = 5, DOOR = 6, PARTIAL = 7;
+    /** 0.23.4: the kinds' names in a recording's {@code heard.through}. */
+    static final String[] KIND_NAMES = {"none", "solid", "wool", "glass", "leaves", "liquid", "door", "partial"};
+
+    /** 0.23.4: what a {@link Heard#through()} names, in the kinds' order. */
+    public static List<String> through(int mask) {
+        List<String> out = new ArrayList<>();
+        for (int k = 1; k < KIND_NAMES.length; k++) if ((mask & (1 << k)) != 0) out.add(KIND_NAMES[k]);
+        return out;
+    }
 
     /**
      * Along the line from the sound to her head (not the sound's own block, nor her head's), each block takes its share
@@ -743,7 +758,7 @@ public final class Hearing {
     static Ray trace(Level level, Vec3 from, Vec3 to, long now) {
         Vec3 d = to.subtract(from);
         double len = d.length();
-        if (len < 1e-6) return new Ray(1, false, now);
+        if (len < 1e-6) return new Ray(1, false, 0, now);
         double ux = d.x / len, uy = d.y / len, uz = d.z / len;
         int x = Mth.floor(from.x), y = Mth.floor(from.y), z = Mth.floor(from.z);
         int ex = Mth.floor(to.x), ey = Mth.floor(to.y), ez = Mth.floor(to.z);
@@ -794,7 +809,9 @@ public final class Hearing {
         double log = 0;
         for (int k = 1; k < inside.length; k++) if (inside[k] > 0) log += inside[k] * Math.log(Math.max(1e-6, 1 - share(k)));
         boolean blocked = inside[SOLID] + inside[WOOL] + inside[DOOR] > 0.25;
-        return new Ray(Math.exp(log), blocked, now);
+        int through = 0;
+        for (int k = 1; k < inside.length; k++) if (inside[k] > 0.05) through |= 1 << k; // 0.23.4: more than a sliver of it
+        return new Ray(Math.exp(log), blocked, through, now);
     }
 
     /** What a block is to a sound going through it. */
@@ -1023,11 +1040,11 @@ public final class Hearing {
         double threshold = threshold(maid, ears, now);
         Noise n = new Noise(Audible.Kind.CREATURE, at, volume, range, 0, null);
         n.verb = "crying out";
-        if (base < threshold) return heard(maid, n, ear, new Cand(n, d, base), 1, false, false, false, false, false, now);
+        if (base < threshold) return heard(maid, n, ear, new Cand(n, d, base), 1, false, 0, false, false, false, false, now);
         Ray r = muffle(maid.level(), at, ear, null, 0, now);
         double loud = base * r.factor();
         boolean isHeard = loud >= threshold;
-        return heard(maid, n, ear, new Cand(n, d, base), r.factor(), r.blocked(), isHeard, isHeard && loud >= clearAt(ears), false, false, now);
+        return heard(maid, n, ear, new Cand(n, d, base), r.factor(), r.blocked(), r.through(), isHeard, isHeard && loud >= clearAt(ears), false, false, now);
     }
 
     /** Her latest heard sounds, oldest first (tests). */

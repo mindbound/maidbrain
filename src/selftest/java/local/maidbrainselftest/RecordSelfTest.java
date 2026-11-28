@@ -190,6 +190,12 @@ final class RecordSelfTest {
             ow.gameEvent(plinker, GameEvent.PROJECTILE_SHOOT, plinker.position());
             Hearing.flush(server);
             Hearing.guns = guns;
+            // 0.23.4: a note block behind glass west of her (glass muffles, doesn't block: through says glass)
+            for (int dy = 0; dy <= 2; dy++) for (int dz = -2; dz <= 1; dz++) set(ow, o.offset(-3, dy, dz), Blocks.GLASS.defaultBlockState());
+            Hearing.clearRays();
+            ow.playSeededSound(null, o.getX() - 4.5, o.getY() + 1.0, o.getZ() - 0.5, BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.NOTE_BLOCK_BELL.value()),
+                    SoundSource.RECORDS, 1f, 1f, 0L);
+            Hearing.flush(server);
             local.maidbrain.senses.Recorder.tick(server, false); // her events
             SelfTest.advance(ow, 20);
             local.maidbrain.senses.Recorder.tick(server, true); // herself
@@ -255,6 +261,23 @@ final class RecordSelfTest {
                             && "spot".equals(s(groan.getAsJsonObject("truth"), "how"))
                             && "minecraft:entity.husk.ambient".equals(s(groan.getAsJsonObject("truth"), "sound")) && idOnlyInTruth,
                     brief(groan));
+            JsonObject glassNote = first(lines, o2 -> "heard".equals(s(o2, "kind")) && o2.has("truth")
+                    && "minecraft:block.note_block.bell".equals(s(o2.getAsJsonObject("truth"), "sound")));
+            check("record (0.23.4): heard: what a sound came through (through): the Husk behind the stone wall, solid; a note block behind "
+                            + "glass, glass alone, muffled (factor under 1) but not blocked",
+                    groan != null && groan.has("through") && groan.getAsJsonArray("through").toString().contains("\"solid\"")
+                            && glassNote != null && glassNote.has("through") && "[\"glass\"]".equals(glassNote.getAsJsonArray("through").toString())
+                            && !glassNote.get("blocked").getAsBoolean() && glassNote.get("factor").getAsDouble() < 1,
+                    brief(groan) + " | " + brief(glassNote));
+            JsonObject cover = swordLeft != null && swordLeft.has("cover") ? swordLeft.getAsJsonObject("cover") : null;
+            check("record (0.23.4): left: what hid it (cover): the Zombie behind the stone wall 3 blocks east: stone, 2.5 blocks off, about 8 "
+                            + "blocks wide across her line (the wall's 8), its edges' yaws either side of east",
+                    cover != null && "minecraft:stone".equals(s(cover, "block")) && Math.abs(cover.get("dist").getAsDouble() - 2.5) < 0.6
+                            && cover.get("width").getAsDouble() >= 7 && cover.get("width").getAsDouble() <= 9 && !cover.has("capped")
+                            && cover.getAsJsonArray("yaw").size() == 2 && cover.getAsJsonArray("yaw").get(0).getAsDouble() < -90
+                            && cover.getAsJsonArray("yaw").get(1).getAsDouble() > -90
+                            && first(lines, o2 -> "left".equals(s(o2, "kind")) && !"hidden".equals(s(o2, "how")) && o2.has("cover")) == null,
+                    brief(swordLeft));
             JsonObject door = first(lines, o2 -> "heard".equals(s(o2, "kind")) && o2.has("truth")
                     && "level_event:1019".equals(s(o2.getAsJsonObject("truth"), "sound")));
             JsonObject shot = first(lines, o2 -> "heard".equals(s(o2, "kind")) && "gunshot".equals(s(o2, "sound")));

@@ -187,7 +187,10 @@ public final class Sight {
             }
             if (!clear(level, maid, eye, e, used)) {
                 if (trace != null) trace.add(new Look(e.getBoundingBox(), Status.HIDDEN));
-                if (rec) why.put(e.getUUID(), "hidden");
+                if (rec) {
+                    why.put(e.getUUID(), "hidden");
+                    if (Recorder.wantsCover(maid, e.getUUID())) Recorder.cover(maid, e.getUUID(), Recorder.cover(level, maid, eye, e)); // 0.23.4
+                }
                 continue;
             }
             if (trace != null) trace.add(new Look(e.getBoundingBox(), recognised ? Status.MADE_OUT : Status.NOTICED));
