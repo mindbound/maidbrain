@@ -183,7 +183,7 @@ the first run's odd rounds showed them, put through the rules as committed):
 | A. The other holds a crossbow | 0.88, the other 0.47 to 0.51 | probably the one who fired | right |
 | A. The other a villager, hand empty or not made out | 0.65 to 0.88, the villager 0.48 to 0.70 | the one who fired; "could be the villager" when her ears are far off | right mostly |
 | A. The other, with a gun, 4 blocks off | 0.88, the other under 0.56 | probably the one who fired | right |
-| B. The one who fires behind glass, in her sight | 0.51 to 0.56 | nothing | **wrong: the known gap** |
+| B. The one who fires behind glass, in her sight (amended, see below) | 0.88 | probably the one who fired | right |
 | C. She has her back to it while it is hidden; a shot from behind the wall after 2 s / 10 s / 60 s | 0.69 to 0.79 / 0.70 to 0.77 / 0.67 to 0.70 | could be or probably; could be at 60 s | the same to her whether the walker fired or left unseen and another fired (cannot be told): **each "probably" an overclaim** |
 | C. The same, turned back 2 s before the shot | as above | as above | as above |
 | C. On turning back she sees the walker in the open; someone unseen fires | 0.47 to 0.50 | nothing | right |
@@ -197,10 +197,9 @@ the first run's odd rounds showed them, put through the rules as committed):
 | E. A pillager, hand not made out, goes behind the wall; someone unseen fires | 0.72 to 0.79 | could be or probably | cannot be told; **"probably" an overclaim**, from what she learned of pillagers in the first run |
 | E. A villager, hand not made out, goes behind the wall; someone unseen fires | 0.69 to 0.77 | could be or probably | cannot be told; **"probably" an overclaim** |
 
-So five weaknesses are expected before a round is run:
+So four weaknesses are expected before a round is run (five as first written; "glass" was taken out by
+the amendment below):
 
-- **Glass.** The muffled-sound rule speaks against the one she watches firing. The one miss expected where the
-  evidence could tell.
 - **A "probably" where she cannot know.** The curve was learned in scenes where an armed creature that went
   behind the wall was nearly always the one who fired. Where the second run makes it one time in two, v3
   will still say "probably" in part of the rounds. The values may be right and the word too strong.
@@ -213,5 +212,15 @@ So five weaknesses are expected before a round is run:
   it stays under 0.15 is open.
 
 If the run shows these and nothing else, the evidence rules are sound where she can know, and what is
-missing is: the word for "I cannot know", a rule for what muffles and does not hide, and chances learned
-from more than one mix of scenes. If it shows other things, those are the findings.
+missing is: the word for "I cannot know" and chances learned from more than one mix of scenes. If it shows
+other things, those are the findings.
+
+**Amended 2026-11-28, 15:05, still before any round exists, on a fact from Core and not on data.** As first written
+(93b9ec0) scene B was expected to fail: 0.51 to 0.56, "nothing", because I took a shot through glass to be
+`blocked`. Core: glass, panes, bars, leaves, water and partial blocks muffle a sound without blocking it;
+`blocked` needs more than a quarter of a block of solid blocks, wool or closed doors on the line. So behind
+glass she sees the one who fires and hears a shot that is not blocked, the strong rule speaks, and the
+expectation is 0.88 and "probably". The gap that is left is the other way round and not in the run: a door
+with a window, which blocks the sound and not her sight (there v3 gives 0.51 to 0.56 and says nothing).
+Also from Core: one who stands by with a hand she can read is 10 blocks from her and 5.5 from the spot, not 3
+(her hand-reading ends at 12 blocks); the expectation is the same, "nothing" (0.46 to 0.47).

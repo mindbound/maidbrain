@@ -6,8 +6,9 @@
 It makes up small rounds in the recording's own format (she stands at the origin and faces east, a wall
 14 blocks ahead, the spot 16 blocks ahead, as in the first run of the scripted scenes) and puts them
 through replay.py as committed. Her ears are made up from the first run's odd rounds: a muffled shot is
-placed give or take 0.46 of its distance, a clear one give or take 0.17, and the estimate is tried at
-the true spot and 0.45 and 0.9 of that radius off to either side.
+placed give or take 0.46 of its distance, a clear one give or take 0.17, one through glass (muffled a
+little, and by Core's word not "blocked") give or take 0.30, and the estimate is tried at the true spot
+and 0.45 and 0.9 of that radius off to either side.
 
 The numbers are for planner/nal-scoring-plan.md ("The second run"). Nothing here is a result.
 """
@@ -28,12 +29,12 @@ def creature(name, kind, at, hand=None, leaves=None, back=None):
     return {"id": name, "type": types[kind][0], "hostile": types[kind][1], "at": at, "hand": hand, "leaves": leaves, "back": back}
 
 
-def a_round(creatures, delay, muffled, source_at=None, looks=(), offset=0.0):
+def a_round(creatures, delay, muffled, source_at=None, looks=(), offset=0.0, share=None):
     """Rows of one round: sightings at tick 0, leavings, her looks (tick from, tick to, yaw), one shot."""
     source_at = source_at or SPOT
     shot = 100 + int(delay * 20)
     far = replay.math.dist(HER, source_at)
-    radius = (0.46 if muffled else 0.17) * far
+    radius = (share or (0.46 if muffled else 0.17)) * far
     rows = [{"t": 0, "kind": "start", "settings": dict(replay.VIEW)}]
     for c in creatures:
         seen = {"t": 0, "kind": "seen", "id": c["id"], "what": c["id"], "madeOut": True, "at": c["at"], "type": c["type"], "hostile": c["hostile"]}
@@ -106,8 +107,11 @@ def main():
                          ("the other with a gun stands 4 blocks off", creature("the other, 4 blocks off", "pillager", [10.0, 0.0, 4.0], PISTOL))):
         expect("A. Two in her sight, a clear shot at 10 blocks: " + label, learned,
                lambda d, o, other=other: a_round([creature("the one who fires", "pillager", near, PISTOL), other], d, False, near, offset=o), (2,))
-    # B. The one who fires stands behind glass in her sight: muffled, yet seen.
-    expect("B. Behind glass, in her sight, 12 blocks off: a muffled shot", learned,
+    # B. The one who fires stands behind glass in her sight. Core (2026-11-28): glass muffles a sound without
+    # "blocking" it; `blocked` wants more than a quarter of a block of solid blocks, wool or closed doors.
+    expect("B. Behind glass, in her sight, 12 blocks off: a shot muffled a little, not blocked", learned,
+           lambda d, o: a_round([creature("the one who fires, seen", "pillager", [12.0, 0.0, 0.0], PISTOL)], d, False, [12.0, 0.0, 0.0], offset=o, share=0.30), (2,))
+    expect("B'. Behind a door with a window, in her sight (blocked, yet seen): not in the run, the gap that is left", learned,
            lambda d, o: a_round([creature("the one who fires, seen", "pillager", [12.0, 0.0, 0.0], PISTOL)], d, True, [12.0, 0.0, 0.0], offset=o), (2,))
     # C. She is not watching while it is hidden.
     turned = lambda d: [(120, 100 + int(d * 20), 90.0)]
@@ -134,9 +138,11 @@ def main():
     expect("D4. The wall at 24 blocks (no hand made out at that distance), a villager in sight beside it", learned, at_distance(24.0), (10,))
     # E. The kinds in other roles.
     expect("E1. A villager seen with a gun walks behind the wall and fires", learned, lambda d, o: a_round([walker("villager")], d, True, offset=o), (2, 10, 60, 150))
-    for label, hand in (("a crossbow", "minecraft:crossbow"), ("empty hands", ""), ("its hand not made out", None)):
-        expect("E2. Someone unseen fires; a pillager stands in her sight 3 blocks from the spot, " + label, learned,
-               lambda d, o, hand=hand: a_round([creature("the pillager standing by", "pillager", [13.0, 0.0, 1.0], hand)], d, True, offset=o), (10,))
+    # Core: she reads a hand within 12 blocks, so the one standing by with a hand she can read is 10 blocks from her.
+    for label, hand, at in (("a crossbow, 10 blocks from her", "minecraft:crossbow", [10.0, 0.0, 1.0]), ("empty hands, 10 blocks from her", "", [10.0, 0.0, 1.0]),
+                            ("its hand not made out, 3 blocks from the spot", None, [13.0, 0.0, 1.0])):
+        expect("E2. Someone unseen fires; a pillager stands in her sight, " + label, learned,
+               lambda d, o, hand=hand, at=at: a_round([creature("the pillager standing by", "pillager", at, hand)], d, True, offset=o), (10,))
     expect("E3. A pillager, its hand not made out, walks behind the wall; someone unseen fires (to her: as if it fired)", learned,
            lambda d, o: a_round([walker("pillager", None, "a pillager, hand unknown, went behind")], d, True, offset=o), (10,))
     expect("E4. A villager, its hand not made out, walks behind the wall; someone unseen fires", learned,

@@ -330,9 +330,12 @@ stand behind two walls and her ears cannot tell which.
   blocks; there is one wall). The walk learned when she is not watching (in the scenes she always is). What
   each kind holds (in these scenes the pillagers carry the guns by design, so it can only help). The strong
   rule's "the only creature" (nobody ever stands beside the one who fires in her sight).
-- **A known gap in the muffled-sound rule:** a creature she sees through glass. Glass muffles a sound and
-  does not block her sight, so the rule would speak against the very one she watches firing. The recording
-  does not say whether what muffles a sound also blocks sight; her senses know both.
+- **A known gap in the muffled-sound rule:** something that stops a sound and not her sight, such as a door
+  with a window: the rule would speak against the very one she watches firing. (As first written this said
+  glass. Core, the same day: glass, panes, bars, leaves and water muffle a sound without making it `blocked`,
+  which needs solid blocks, wool or a closed door on the line; so through glass the rule is silent, as it
+  should be. Leaves are the other way round: they hide a creature and do not block its sound.) The recording
+  does not say what a sound went through; her senses know it.
 - **The curve stands on 69 pairs.** A stepped record (isotonic regression, each step a NAL judgment of its
   own) was tried first and was at the mercy of three creatures at 0.72 to 0.73; with this little data the
   two-number curve is the steadier one (see Sources).

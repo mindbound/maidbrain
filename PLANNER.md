@@ -4,7 +4,7 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 14:58 (the second run asked for with the lead's word; what v3 will say of it written down first).
+Last updated: 2026-11-28, 15:05 (the second run asked for with the lead's word; what v3 will say of it written down first, amended once on Core's facts).
 Before that: 2026-11-28, 14:50 (the rules revised, v3: every bar of the scoring plan met on the even rounds; see "Open threads").
 Before that: 2026-11-28, 14:30 (Core's scenes scored: v2 ranks well and names too many).
 Before that: 2026-11-28, 13:25 (remedies added to the scoring plan). Before that: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
@@ -363,7 +363,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   (`m1795870275000-planner-v3`: a seed, and scenes A to E for what the first run could not judge). What v3 will
   say of each, the bars and five expected weaknesses are in `planner/nal-scoring-plan.md`, "The second run",
   written before any round exists (`experiments/nal/expect.py` works them out from the rules as committed in
-  9bde90e). When the run is in: score the even rounds once with `score_scenes.py --learned` and the first
+  9bde90e; amended once at 15:05 on Core's facts about glass, before any round: four weaknesses, not five). When the run is in: score the even rounds once with `score_scenes.py --learned` and the first
   run's learned file, change nothing first, report against that section. `score_scenes.py` will need the new
   scenes' "cannot be told" marks (`tellable`) and a count of what a "probably" was worth.
 - **The rules revised: v3 (2026-11-28, 14:50), with the lead's go.** The plan's remedies in its order, worked out on
@@ -377,8 +377,9 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   most of it. **What it does not show:** the even rounds are the twins of the odd ones, so this is "the
   remedies work where the weaknesses were found"; a run built differently is the test, and a request for one
   is on the channel (Core's work, the lead's to schedule). Not judged by these scenes: `COVER` (a guess), the
-  walk when she is not watching, what each kind holds, "the only creature". A known gap: a creature seen
-  through glass (muffled, yet in her sight). Nothing of v3 is in the mod; if it holds on the second run, the
+  walk when she is not watching, what each kind holds, "the only creature". A known gap: what stops a sound
+  and not her sight, such as a door with a window (not glass, as first written: by Core's word glass muffles
+  without `blocked`). Nothing of v3 is in the mod; if it holds on the second run, the
   next step is the one in the notes' "Next", point 5 (a small package of Planner's, announced first).
 - **The scenes exist and are scored (2026-11-28, 14:30).** Core's `./gradlew runScenes` (0.23.3, 6dcb4f5): 190
   rounds, in `claude-tmp\claude\scenes\<run>\` (Core's folder: read only; Planner's copy of the first run is
