@@ -357,8 +357,10 @@ first, where she was asleep, it names nobody.
    paths, other kinds in other roles), with scenes for what the first run cannot judge (see "What this run
    cannot say"), its expectations written down beforehand as for the first. And more recorded play, where the
    one firing is not always her master.
-2. **B where it is strong:** sequences in recorded play. What regularities does ONA find that pattern 2 does not,
-   and how many of them are superstitions?
+2. **B where it is strong:** one reasoner for a whole run or recording, her perceptions as events in time.
+   What regularities does ONA find that pattern 2 does not, how many of them are superstitions, and does
+   what it learns from labelled cases agree with counting? Why it did badly as used so far, and why this
+   use is the fair one: `planner/research-2026-11-28-what-holds-nars-back.md`.
 3. **A's evidence rules rebuilt from what the first recording taught** (how fast a belief fades by kind of
    thing; "was there" from how and which way it left), then judged on recordings they were not written from.
 4. **Encodings for B** reviewed with the lead.
