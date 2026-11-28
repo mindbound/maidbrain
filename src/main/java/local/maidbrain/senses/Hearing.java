@@ -902,7 +902,10 @@ public final class Hearing {
             case CANNON -> clear ? (n.autocannon ? "an autocannon firing" : "a cannon firing") : "a boom";
             case THUNDER -> "thunder";
             case NOTE -> clear ? "a note block" : "a faint note";
-            case ALARM -> clear ? (n.words != null ? n.words : "a bell ringing") : "a faint ringing";
+            case ALARM -> { // 0.23.5: a horn (a goat horn, Create's or a raid's) is a horn, not a bell (found in Planner's horn scene)
+                boolean horn = n.id != null && n.id.getPath().contains("horn");
+                yield clear ? (n.words != null ? n.words : horn ? "a horn sounding" : "a bell ringing") : horn ? "a far-off horn" : "a faint ringing";
+            }
             default -> "a noise";
         };
     }

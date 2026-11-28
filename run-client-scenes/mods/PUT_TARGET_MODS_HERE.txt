@@ -1,0 +1,1 @@
+Mods for ./gradlew runClientscenes (the scenes' player side): the same jars as run-scenes/mods (touhoulittlemaid-1.5.3, scguns-1.1.6.1, framework 0.13.11, geckolib 4.9.3, curios 9.5.1).

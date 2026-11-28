@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'local.maidbrain'
-version = '0.23.4'
+version = '0.23.5'
 
 base {
     archivesName = 'maidbrain'
@@ -66,6 +66,20 @@ neoForge {
             // -PscenesSeed=7 (0.23.4) draws the small changes of place and timing from that seed
             systemProperty 'maidbrain.scenes.seed', (project.findProperty('scenesSeed') ?: '').toString()
         }
+        // xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew runClientscenes: the scenes' player side (scenes 17 to 19) on the dev
+        // client, in run-client-scenes/ (its mods as run-scenes/mods; its world a copy of run-scenes/world, made fresh
+        // each run, so run ./gradlew runScenes once first); -PscenesSeed and the rest as for runScenes.
+        clientscenes {
+            client()
+            gameDirectory = project.file('run-client-scenes')
+            loadedMods = [mods.maidbrain, mods.maidbrainselftest]
+            programArguments.addAll '--quickPlaySingleplayer', 'maidbrainscenes', '--username', 'Dev', '--width', '1280', '--height', '720'
+            systemProperty 'maidbrain.scenes', 'true'
+            systemProperty 'maidbrain.scenes.player', 'true'
+            systemProperty 'maidbrain.scenes.only', (project.findProperty('scenes') ?: '').toString()
+            systemProperty 'maidbrain.scenes.rounds', (project.findProperty('roundsPerScene') ?: '0').toString()
+            systemProperty 'maidbrain.scenes.seed', (project.findProperty('scenesSeed') ?: '').toString()
+        }
         // xvfb-run ./gradlew runClienttest: a client with software OpenGL that joins run-client/saves/maidbraintest,
         // spawns maids, opens the chat screen, the inventory and TLM's maid screen, and saves screenshots to
         // run-client/screenshots. Copy a world there first (the one runSelftest leaves in run-selftest/world).
@@ -92,6 +106,15 @@ tasks.matching { it.name == 'runSelftest' }.configureEach {
     }
 }
 def scenesWorld = file('run-scenes/world')
+// The player side's world: a fresh copy of the scenes' flat world (left by the last ./gradlew runScenes).
+tasks.matching { it.name == 'runClientscenes' }.configureEach {
+    doFirst {
+        def save = file('run-client-scenes/saves/maidbrainscenes')
+        if (!file('run-scenes/world/level.dat').exists()) throw new GradleException('run ./gradlew runScenes once first: its world is the player side\'s')
+        save.deleteDir()
+        copy { from 'run-scenes/world'; into save; exclude 'session.lock' }
+    }
+}
 tasks.matching { it.name == 'runScenes' }.configureEach {
     doFirst {
         scenesWorld.deleteDir()

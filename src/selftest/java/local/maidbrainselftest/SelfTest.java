@@ -52,6 +52,7 @@ public final class SelfTest {
     public SelfTest() {
         if (FMLEnvironment.dist.isClient()) {
             if (Boolean.getBoolean("maidbrain.clienttest")) ClientTest.init();
+            if (Boolean.getBoolean("maidbrain.scenes")) ScenesClient.register(); // the scenes' player side (./gradlew runClientscenes)
             return;
         }
         if (Boolean.getBoolean("maidbrain.scenes")) { // 0.23.3: Planner's scripted scenes (./gradlew runScenes), not the self-test

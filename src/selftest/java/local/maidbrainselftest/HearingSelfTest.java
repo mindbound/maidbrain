@@ -589,6 +589,25 @@ final class HearingSelfTest {
                             && fireR3.size() == 1 && fireR3.getFirst().kind() == local.maidbrain.senses.Audible.Kind.GUNSHOT && fireKinds,
                     fireR1 + " | " + fireEv + " | " + fireR2 + " | " + fireR3 + " | fireKinds " + fireKinds);
 
+            // --- 0.23.5: a horn is a horn (it was "a bell ringing", the alarm kind's only words) ------------------------------------
+            Events.clear(hibiki);
+            Hearing.clear(hibiki);
+            Hearing.clearRays();
+            ow.playSeededSound(null, o.getX() + 0.5, o.getY() + 1, o.getZ() + 8.5, SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst(), SoundSource.RECORDS, 16f, 1f, 0L);
+            Hearing.flush(server);
+            List<Hearing.Heard> hornR = List.copyOf(Hearing.recent(hibiki));
+            Hearing.clear(hibiki);
+            Hearing.clearRays();
+            ow.playSeededSound(null, o.getX() + 0.5, o.getY() + 1, o.getZ() + 8.5, net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.BELL_BLOCK), SoundSource.BLOCKS, 2f, 1f, 0L);
+            Hearing.flush(server);
+            List<Hearing.Heard> bellR = List.copyOf(Hearing.recent(hibiki));
+            Hearing.clear(hibiki);
+            Events.clear(hibiki);
+            check("hearing (0.23.5): a goat horn heard clearly is \"a horn sounding\" (it was \"a bell ringing\"); a bell is still \"a bell ringing\"",
+                    hornR.size() == 1 && hornR.getFirst().kind() == local.maidbrain.senses.Audible.Kind.ALARM && hornR.getFirst().what().equals("a horn sounding")
+                            && bellR.size() == 1 && bellR.getFirst().what().equals("a bell ringing"),
+                    hornR + " | " + bellR);
+
             // --- 0.22.2: the log's "asked": its start and its end ----------------------------------------------------------------
             String longAsk = "<context>" + "x".repeat(900) + "</context> Say one short line about what you heard.";
             String diag = local.maidbrain.mind.MindTrace.diagnostics(hibiki, "self-talk",

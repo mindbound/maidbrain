@@ -26,6 +26,10 @@ run-scenes/*
 !run-scenes/server.properties
 !run-scenes/mods/
 run-scenes/mods/*.jar
+run-client-scenes/*
+!run-client-scenes/options.txt
+!run-client-scenes/mods/
+run-client-scenes/mods/*.jar
 run-client/*
 !run-client/options.txt
 !run-client/mods/
