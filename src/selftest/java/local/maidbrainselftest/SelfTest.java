@@ -54,6 +54,10 @@ public final class SelfTest {
             if (Boolean.getBoolean("maidbrain.clienttest")) ClientTest.init();
             return;
         }
+        if (Boolean.getBoolean("maidbrain.scenes")) { // 0.23.3: Planner's scripted scenes (./gradlew runScenes), not the self-test
+            Scenes.register();
+            return;
+        }
         NeoForge.EVENT_BUS.addListener(SelfTest::onStarted);
         NeoForge.EVENT_BUS.addListener(SelfTest::onTick);
         NeoForge.EVENT_BUS.addListener(SelfTest::onTaskEnable);

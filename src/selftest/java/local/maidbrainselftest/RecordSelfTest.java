@@ -349,6 +349,34 @@ final class RecordSelfTest {
                             + "that costs little next to never looking again (0.23.2: measured against it, as the workspace's speed varies)",
                     ms[1] < ms[0] * 1.6 + 0.05 && ms[1] < 1.0, String.format(java.util.Locale.ROOT, "before (never again): %.3f ms (%s); now: %.3f ms (%s)", ms[0], stats[0], ms[1], stats[1]));
 
+            // --- 0.23.3: a creature seen a moment ago isn't given a line again only while it stays where she last looked at it ----
+            // (before, "within a block of where her memory had it", and that memory was moved to where it really was: one
+            // creeping a third of a block a glance went on being "seen" behind a wall, its track following it there; found
+            // in Planner's scripted scenes, 2026-11-28). A wall south of her, a Zombie 6 blocks off creeping west into its
+            // shadow.
+            for (int dx = -3; dx <= 0; dx++) for (int dy = 0; dy <= 2; dy++) set(ow, o.offset(dx, dy, 4), Blocks.STONE.defaultBlockState());
+            face(aya, 0);
+            Tracks.clear(aya);
+            Mob creep = mob(ow, EntityType.ZOMBIE, o.offset(2, 0, 6));
+            SelfTest.advance(ow, 10);
+            Sight.glance(aya, 0, 0, true, null);
+            boolean seenFirst = Tracks.of(aya).get(creep.getUUID()) != null;
+            List<Sight.Seen> lastGlance = List.of();
+            for (int i = 0; i < 8; i++) {
+                if (i < 6) creep.setPos(creep.getX() - 0.35, creep.getY(), creep.getZ());
+                SelfTest.advance(ow, 10);
+                lastGlance = Sight.glance(aya, 0, 0, true, null);
+            }
+            Tracks.Track crept = Tracks.of(aya).get(creep.getUUID());
+            double keptX = crept == null || crept.at == null ? Double.NaN : crept.at.x - o.getX();
+            boolean stillSeen = lastGlance.stream().anyMatch(sn -> sn.id().equals(creep.getUUID()));
+            creep.discard();
+            check("sight (0.23.3): one creeping out of sight a third of a block a glance is looked at again once it's half a block from where "
+                            + "she last looked, and her memory keeps where she saw it, not where it went behind the wall",
+                    seenFirst && crept != null && keptX >= 1.0 && !stillSeen,
+                    String.format(java.util.Locale.ROOT, "kept at x+%.2f (it went to x+%.2f; hidden west of about x+1.4), still seen at the end: %s", keptX,
+                            creep.getX() - o.getX(), stillSeen));
+
             Hearing.errorScale = 1;
             double r1 = local.maidbrain.senses.Recorder.errorRadiusForTest(0.5, 10, 16);
             Hearing.errorScale = 0;

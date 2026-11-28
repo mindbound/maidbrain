@@ -1,0 +1,1 @@
+Mods for ./gradlew runScenes (0.23.2, Planner's scripted scenes): touhoulittlemaid-1.5.3-neoforge+mc1.21.1.jar, scguns-1.1.6.1.jar (its maid layer is inside it), framework-neoforge-1.21.1-0.13.11.jar, geckolib-neoforge-1.21.1-4.9.3.jar (or newer), curios-neoforge-9.5.1+1.21.1.jar.

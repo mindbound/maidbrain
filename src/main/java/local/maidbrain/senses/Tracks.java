@@ -60,6 +60,12 @@ public final class Tracks {
         public String doing;
         /** 0.23.0: when she last saw it with a clear line (a full look, not a quick re-glance where it still was). */
         public long lined;
+        /**
+         * 0.23.3: where it was at that full look. A passive glance's shortcut goes by this, not by {@link #at}: before, the
+         * shortcut moved {@code at} to where the creature really was, so one creeping under a block a glance was "seen"
+         * behind a wall and her memory followed it there (Planner's scripted scenes).
+         */
+        public Vec3 linedAt;
         /** 0.23.0: what it held in its main hand when she last made the hand out ("" empty), null if she never did; and when. */
         @Nullable
         public String hand;
@@ -261,6 +267,7 @@ public final class Tracks {
         t.at = e.position();
         t.last = now;
         t.lined = now;
+        t.linedAt = t.at;
         t.sightings++;
         t.kind = s.kind();
         t.item = e instanceof ItemEntity;
@@ -291,7 +298,7 @@ public final class Tracks {
             t.before = t.at;
             t.beforeTime = t.last;
         }
-        t.at = e.position();
+        // 0.23.3: where she last looked at it, not where it is (she didn't look; it's within half a block of there)
         t.last = now;
         t.sightings++;
     }

@@ -102,8 +102,17 @@ public final class Sight {
 
     /** A passive glance gives lines to at most this many creatures' points (each up to 3). */
     static final int PASSIVE_LINES = 48;
-    /** A creature seen this recently, still within a block of where she saw it, isn't given lines again (passive glances). */
+    /**
+     * A creature seen this recently, still within {@link #STILL} of where she last looked at it, isn't given lines again
+     * (passive glances).
+     */
     static final long RECHECK = 20;
+    /**
+     * 0.23.3: half a block from where she last gave it lines (before 0.23.3, a block from where her memory had it, and the
+     * shortcut moved her memory to where it really was: one walking 2 blocks a second, a block a glance, was now and then
+     * "seen" behind a wall; Planner's scripted scenes).
+     */
+    static final double STILL = 0.5;
     /**
      * 0.23.0: but only while her last full look at it (with a clear line) is this recent (ticks): before, a creature that
      * stayed put was never looked at again and stayed in sight behind a door closed after (found building the recording).
@@ -163,7 +172,7 @@ public final class Sight {
             if (passive) inView++;
             boolean recognised = where == Where.CENTRE && dist <= reach * 0.75;
             Tracks.Track tr = passive ? mem.get(e.getUUID()) : null;
-            if (tr != null && tr.sightings > 0 && now - tr.last <= RECHECK && tr.at != null && tr.at.distanceToSqr(e.position()) < 1
+            if (tr != null && tr.sightings > 0 && now - tr.last <= RECHECK && tr.linedAt != null && tr.linedAt.distanceToSqr(e.position()) < STILL * STILL
                     && (tr.madeOut || !recognised) && now - tr.lined <= reline && now >= tr.lined) {
                 skipped++;
                 if (rec) fresh.add(e.getUUID());

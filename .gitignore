@@ -22,6 +22,10 @@ run-selftest/mods/*.jar
 !run-selftest/config/
 run-selftest/config/*
 !run-selftest/config/touhou_little_maid_personality-common.toml
+run-scenes/*
+!run-scenes/server.properties
+!run-scenes/mods/
+run-scenes/mods/*.jar
 run-client/*
 !run-client/options.txt
 !run-client/mods/
