@@ -4,7 +4,9 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 07:30 (nothing built in the mod; two experiments on NAL as the calculus for what she
+Last updated: 2026-11-28, 07:30 (the lead forked ONA as ONA-MB, a second repo of Planner's, with its first commit
+handed over; a recording of what she sees and hears decided, Core's to build; see "NAL for what she believes").
+Before that: 2026-11-28, 07:00 (nothing built in the mod; two experiments on NAL as the calculus for what she
 believes, run on scripted scenarios outside the mod, and a check of ONA against the book's NAL). Before that:
 2026-11-27 (the subproject researched and in the roadmap as step 13, the team channel and the working conventions
 set up, the project under git: https://github.com/mindbound/maidbrain, public, imported at 0.21.9).
@@ -15,6 +17,9 @@ Design documents are in `planner/`:
 - `planner/nal-experiments.md`: NAL for what she believes, experiments A and B, their first results and what is next.
 - `planner/ona-against-nal-2e.md`: ONA checked against the NAL of P. Wang's book (2nd edition), a first pass.
 - `planner/experiments/nal/`: the experiments' code and scenarios (outside `src`: not part of the mod).
+
+A second repo belongs to this subproject: https://github.com/mindbound/ONA-MB, the lead's fork of OpenNARS for
+Applications (see "NAL for what she believes").
 
 ## What this subproject is
 
@@ -138,11 +143,45 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   help. ONA alone learned "hiss, then blast" from events. A's score proves little (its patterns were written for
   these cases), and B's Narsese encodings are Planner's and naive. All of it is in `planner/nal-experiments.md`.
 - **ONA in practice:** C, MIT, global state (one reasoner per process), 1.2 GB at the default sizes, 255 atoms, no
-  saving, `master` last changed 2025-05-16. Built in Planner's workspace at `/home/claude/opennars/` (a workspace
-  doesn't outlive its chat: `git clone https://github.com/opennars/OpenNARS-for-Applications && ./build.sh`).
-- **Next:** recorded play instead of scripts (needs a recording of `Events` and `Tracks`: asked of Core on the
-  channel), ONA on sequences in recorded play, A on cases it was not written for, the encodings reviewed with the
-  lead. If A holds up, its calculus moves into the mod as a small package of Planner's.
+  saving, `master` last changed 2025-05-16. Upstream is built in Planner's workspace at `/home/claude/opennars/` (a
+  workspace doesn't outlive its chat: `git clone https://github.com/opennars/OpenNARS-for-Applications`, then
+  `sh build.sh`, about 20 s).
+- **The fork, ONA-MB (the lead's decision, 2026-11-28):** "so that we have our hands free to implement important
+  missing features and also better adapt it for the use with MB". https://github.com/mindbound/ONA-MB (public, MIT),
+  forked from upstream's `master` at dc4efd0; the lead's clone is `C:\Users\astro\Downloads\ONA-MB` (connected to
+  Planner's chat). The lead's older clone of upstream, `Downloads\OpenNARS-for-Applications`, stays as a reference.
+  - It is Planner's repo, with the same git procedure as here (Planner writes files and drafts commit messages as
+    `claude-tmp\planner\ona-mb-commit-<topic>.txt`; only the lead commits and pushes). Nothing from it goes into
+    the mod, its jar or the shared self-test without a request on the channel and the lead's word.
+  - Branches: `master` stays where upstream's `master` is; `mb` holds our changes. Remote `upstream` is the
+    opennars repo (237 branches; to read before building the matching feature: `QuestionDerivation`,
+    `MoreAtomsSupport`, `Persistency`).
+  - Line endings: the repository stores LF, but the lead's Git checks text out with CRLF (`core.autocrlf`), so the
+    first commit on `mb` adds a `.gitattributes` (LF everywhere, as in maidbrain). Upstream stores six sources with
+    CRLF (`src/Implication.h`, `Inference.c`, `Inference.h`, `Term.c`, `Truth.c`, `main.c`); the same commit stores
+    them with LF. A later merge of upstream changes to those six needs `git merge -X renormalize`.
+  - Checked before the handover, on a copy cloned the way the lead's Git does: the commit changes line endings only
+    (`git show --ignore-cr-at-eol --stat` lists only `.gitattributes`), `mb` builds, and experiment B's six
+    scenarios give the same answers on it as on upstream.
+  - Order of work: first a build profile for our use (smaller tables to bring the 1.2 GB down, wider atoms) and a
+    setting for how much a failed anticipation weighs. Held until recorded play shows what matters: question
+    derivation, instance state, saving. See `planner/ona-against-nal-2e.md`, "If we ever fork it".
+- **Recorded play (the lead's decision, 2026-11-28):** the Mind trace in the game log can't be replayed (Core's
+  answer, `messages/m1795843148229-core-replay`: written only when her AI is asked something, clock minutes, places
+  in words, a filtered selection). The lead chose a recording file: `/maidbrain record start|stop [maid]` writing
+  `logs/maidbrain-senses-<time>.jsonl`, one JSON object per change. Core builds it when the lead schedules it.
+  Planner's field list is `messages/m1795843530000-planner-fields` (open until Core answers): game time; `start` and
+  `stop` lines; `self` once a second with her head's yaw; `seen` with `madeOut`, the Track's kind flags and the hand
+  as three values (an item, seen empty, not made out); `left` with how; `heard` with a `truth` object (the real
+  source, for scoring only; the converter strips it before a reasoner sees the line); `event`; place names; a
+  setting that starts a recording at world load. The converter to the scenario format is Planner's
+  (`planner/experiments/nal/`).
+  - Learned from Core's answer: **her sight does not perceive held items today** (only hearing reads a main hand,
+    to name a heard shooter's gun). Scenarios s1 to s5 assume she sees who holds a gun; the recording brings that
+    field and "how it left her sight" into `Tracks`.
+- **Next:** recorded play instead of scripts (when Core's recording exists), ONA on sequences in recorded play, A on
+  cases it was not written for, the encodings reviewed with the lead. Meanwhile: the fork's first changes, on
+  scripted scenarios. If A holds up, its calculus moves into the mod as a small package of Planner's.
 
 ## Team, channel and conventions
 
@@ -169,7 +208,8 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   roadmap doc; Planner posts text for it on the channel. Git: yes, before Planner writes any code.
 - **`claude-tmp` (the lead's decision, 2026-11-27):** `C:\Users\astro\claude-tmp` is a workspace shared by the
   lead, Core and Planner; both sessions have access to all of it. Planner's files go in `claude-tmp\planner\`,
-  its commit messages for the lead included (`maidbrain-commit-<topic>.txt`, for `git commit -F`); Core's stay in
+  its commit messages for the lead included (`maidbrain-commit-<topic>.txt`, and `ona-mb-commit-<topic>.txt` for
+  the fork, for `git commit -F`); Core's stay in
   `claude-tmp\claude\`. Ask the lead before anything risky there.
 - **Git (in effect since 2026-11-27; Core's proposal with the lead's changes).** The repo is
   https://github.com/mindbound/maidbrain, public, one branch (`main`). The PC folder is the lead's clone; only the
@@ -215,5 +255,11 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   on the channel then.
 - Core's question on causality (`messages/m1795839073154-core-cause`) is answered on the channel (2026-11-28): the
   layer above; what Core might keep (an id and time on each event, the heard spot with a radius, how a creature
-  left her sight and its heading, what it held). Asked back: whether the Mind trace in the game log is enough to
-  replay what she saw and heard, or a small recording is needed. Any change on Core's side is the lead's call.
+  left her sight and its heading, what it held). The question back (can the Mind trace be replayed) is answered
+  too: no, and the lead chose a recording file (above). Open: the recording's fields
+  (`messages/m1795843530000-planner-fields`), with two questions to Core: at what distance she makes out a hand's
+  item, and whether her hearing knows every sound's source. When the recording exists: the converter.
+- ONA-MB: the first commit on `mb` is handed over (2026-11-28, 07:30); Planner's workspace clone of the fork
+  follows once it is pushed. Not yet thought about: how the mod would ever run a C reasoner (a process beside the
+  server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
+  it runs in shadow in the workspace.
