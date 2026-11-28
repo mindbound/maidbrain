@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 20:37 (degrees in place of steps: naive Bayes beaten on the shots, not on the bell; a bell learned from 25 cases with no new code; NARS-GPT read; see "Open threads").
+Last updated: 2026-11-28, 20:54 (the plan from here, agreed by the lead: four steps to the decision on NARS; see "Open threads").
+Before that: 2026-11-28, 20:37 (degrees in place of steps: naive Bayes beaten on the shots, not on the bell; a bell learned from 25 cases with no new code; NARS-GPT read; see "Open threads").
 Before that: 2026-11-28, 20:16 (who made a sound, learned from Core's labelled cases with no code for the question: equal to v3 on its own ground, the bar missed by one round in transfer; see "Open threads").
 Before that: 2026-11-28, 16:45 (the second run scored: v3 unchanged meets every bar; OpenNARS 3 and 4 run; the lead's guidelines for the NARS and NAL work; a plan for learning from Core's labelled cases; see "Open threads").
 Before that: 2026-11-28, 15:57 (a design note on keeping knowledge out of code, and a research round on what holds NARS back).
@@ -399,6 +400,35 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The plan from here (the lead, 2026-11-28, 20:53: "Yes, the plan is sound").** Each step with its
+  expectations written before a round is read.
+  1. **Magnitudes as comparisons, the pure choice rule, no pooling.** My degree of "at the sound" was a
+     formula turned into a frequency, which NAL reads as weak evidence; Wang's account of a degree is
+     comparative (the share of a reference class a thing exceeds). So: "nearer the sound than the other"
+     as a plain relation, or a rank learned from her own experience. Decides whether tonight's "not pure
+     NAL" was my encoding or NAL's. Also takes my distance formula out of the code.
+     **Test rounds:** not the player's (scenes 17 to 19 hold only about 7 even rounds with an anonymous
+     shot; the player's own shots reach her named). A full run with a seed not used before, asked of Core
+     (`messages/m1795892100000-planner-seed3`), waits for the lead's word to Core.
+  2. **A learning curve on the bell:** from what shots taught, with 0, 1, 2, 5, 10, 25 bell cases added;
+     the same with one told sentence in place of cases ("a bell is rung with empty hands", as a belief with
+     a truth value); and after telling her something false, to see the cases correct it. Shows whether a
+     concept of "the maker" for each kind of sound is needed. The lead is fine with adding that concept;
+     it is not added before this is measured.
+  3. **The language model on the same rounds,** as the baseline and as a source of labels.
+     `api.deepseek.com`, `openrouter.ai` and `nano-gpt.com` answer from the workspace and from the PC's
+     shell (checked without a key, 20:55). The lead hands over a test key: **it is not to pass through the
+     chat, the notes, the channel or git;** a one-line file on the PC that the script reads. Only rounds of
+     the scenes are sent, never recorded play.
+  4. **Decide.** If the pure form holds in 1 and learns fast in 2, the learned form goes into the mod as a
+     small package of Planner's. If not, and the model alone answers as well in 3, we keep the bookkeeping
+     (evidence, confidence, words worth what they say) and drop the rest, the fork included. ONA's
+     remaining case would be learning what follows what from the raw stream.
+  - **Standing, from the lead (20:53):** initial knowledge is fine to seed her with, as beliefs that
+     experience can overrule. And: say so when either of us reads more gloom or more promise into a result
+     than it supports. The fair reading so far: on a fixed table of properties with 135 labelled cases NAL
+     did what elementary statistics does, plus knowing when to stay silent; what NARS is for (a stream,
+     told and observed knowledge mixed, structure between concepts) is what play is, and is untested.
 - **Degrees, the bell, NARS-GPT (2026-11-28, 20:37).** The lead (20:25): keep going, "I'm sure we can beat
   goddamn *naive Bayes* on this"; and pointed to NARS-GPT. Core built the bell, the horn and the player's
   rounds meanwhile (0.23.5; copies in `claude-tmp\planner\scenes\`: `2026-11-28_20-28-03` scenes 15 and
