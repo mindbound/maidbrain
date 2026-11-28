@@ -525,6 +525,16 @@ at a time; the 25 even bell rounds of seed 3 are judged each time.
   should enter is open.
 - **Most of what I expected was wrong** (four of five), in both directions.
 
+## Closed (2026-11-28, 21:35)
+
+The lead's verdict: as a test of using a general learning and decision system in place of the language
+model's black box for her reasoning, the experiment failed on these scenes. ONA is not her reasoner and the
+fork is shelved. What the day leaves, for the record: hand-written rules were best where we wrote them; the
+model alone was level with what she learned from cases on shots and poor on the bell; her own cases, counted
+with NAL's truth values and judged by its choice rule in a script with no reasoner behind it, carried over
+to a new sound and knew when to say nothing. `PLANNER.md`, "The NARS experiment is closed", says what is
+kept, dropped and shelved. The section below is what was proposed before that and was not done.
+
 ## Next
 
 Under the guidelines the lead agreed to on 2026-11-28 (`PLANNER.md`, "Guidelines for the NARS and NAL work").

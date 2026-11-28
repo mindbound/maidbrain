@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 21:18 (step 2 run: the bell case by case, told sentences; steps 1 to 3 done, the decision is next; see "Open threads").
+Last updated: 2026-11-28, 21:37 (the NARS experiment is closed, by the lead's verdict; what is kept and what it means for the planner; see "Open threads").
+Before that: 2026-11-28, 21:18 (step 2 run: the bell case by case, told sentences; steps 1 to 3 done, the decision is next; see "Open threads").
 Before that: 2026-11-28, 21:12 (steps 1 and 3 of the plan run on the seed-3 run: the pure choice rule, and the language model alone; see "Open threads").
 Before that: 2026-11-28, 20:54 (the plan from here, agreed by the lead: four steps to the decision on NARS; see "Open threads").
 Before that: 2026-11-28, 20:37 (degrees in place of steps: naive Bayes beaten on the shots, not on the bell; a bell learned from 25 cases with no new code; NARS-GPT read; see "Open threads").
@@ -163,6 +164,9 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   library; the minimum sample count before a `work_as` statistic may drive her own plans.
 
 ## NAL for what she believes (since 2026-11-28)
+
+**Closed on 2026-11-28, 21:35, by the lead's verdict** (the first entry under "Open threads"). What follows is the
+record of the day it ran.
 
 The lead's idea: NARS (P. Wang) for the local side of her reasoning, with ONA as the implementation, raised
 together with Core's question on "causality in her mind" (she saw her master go behind the bunker, then heard shots
@@ -406,6 +410,35 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The NARS experiment is closed (the lead, 2026-11-28, 21:35).** The lead's words: its goal was "to test if
+  we could use one of the few proposed general learning and decision systems ... instead of having the LLM's
+  uninterpretable black box" do her reasoning, and by that goal "that was a failure, even though maybe one I
+  should've anticipated"; the wrap-up was left to Planner.
+  - **What the verdict covers:** ONA, or any NARS, as her reasoner. Judging a question in one shot it failed.
+    As a learner on a stream it was never needed: the scenes are a fixed table of properties with labelled
+    cases, which a counting script covers in full. Planner's reading, said to the lead: for NARS as a system
+    this is unproven more than disproven; the lead's verdict stands for the project.
+  - **What is not the black box winning:** on shots the hand-written rules made a ninth of the model's errors
+    (0.01 against 0.09 a round); on the bell her own cases named the ringer where the model named 6 of 25.
+  - **Kept:** every note and script under `planner/` as the record; the method (expectations written before a
+    round is read, odd rounds to look at and even ones to report, constants, told and learned counted);
+    Core's scenes and recordings; `llm_baseline.py`; and one thing of use beyond this line: **beliefs with
+    evidence** (counts held as frequency and confidence, the most confident rule that applies decides, words
+    worth what they say), a few hundred lines with no reasoner behind them.
+  - **Dropped:** ONA as her reasoner; the pooled judge (not NAL, does not carry over); told sentences as
+    entered.
+  - **Shelved:** the fork ONA-MB. It stays as it is with its measurements; no further work. The one test never
+    run is recorded play fed to it as a raw stream of events; it is on record and not scheduled.
+  - **Left unread or undone, on record:** the horn's rounds (cases she could label herself), the player's
+    rounds, seed 3's odd shot rounds, recorded play, how a told sentence should enter.
+  - **The key:** `claude-tmp\planner\llm-key.txt` is still on the PC; the lead removes or rotates it, or keeps
+    it for the planner's own comparisons with the model.
+  - **For the planner** (put to the lead the same evening; nothing decided): its architecture never depended on
+    a NARS and stands. What the day adds: the statistics behind its step models can be this "beliefs with
+    evidence" form (one mechanism for "uncertain under about 10 samples" and for falling back from a place to
+    the general case); the scenes and the method are how its simulator and its kill criteria get tested; and
+    the model's part is now measured (good on what is common knowledge, poor on what is particular to her
+    world, a quarter of a minute an answer), which is the split the planner was designed on.
 - **Where the four steps leave us (2026-11-28, 21:18; step 4, the decision, is the lead's).**
   - **Step 2 run** (`planner/nal-step2-plan.md`, `planner/experiments/nal/bell_curve.py`): from her cases of
     shots, with no bell case, the pure choice rule names the one who rang in 16 of 25 and puts it first in
