@@ -4,7 +4,9 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 13:05 (ONA-MB: the slow function goes through recent concepts only; a first look at the
+Last updated: 2026-11-28, 13:20 (two design notes while waiting for Core's scenes: how they will be scored, and
+staleness). Before that: 2026-11-28, 13:10 (the flood of derived concepts doesn't push out what was observed; no rules
+are to be switched off). Before that: 2026-11-28, 13:05 (ONA-MB: the slow function goes through recent concepts only; a first look at the
 flood of derived concepts). Before that: 2026-11-28, 12:50 (the evidence rules rebuilt, v2; scripted scenes asked
 of Core; ONA-MB counts failed anticipations like successes, behind a setting). Before that:
 2026-11-28, 12:30 (ONA-MB: a speed-up of its slowest function with the same output; a correction to
@@ -23,6 +25,10 @@ Design documents are in `planner/`:
 - `planner/nal-experiments.md`: NAL for what she believes, experiments A and B, their first results and what is next.
 - `planner/ona-against-nal-2e.md`: ONA checked against the NAL of P. Wang's book (2nd edition), a first pass.
 - `planner/experiments/nal/`: the experiments' code and scenarios (outside `src`: not part of the mod).
+- `planner/nal-scoring-plan.md`: how Core's scripted scenes will be scored, written before any exists: what
+  is held, the measures, the bars, the tuning discipline, and what v2 is expected to say for each scene.
+- `planner/nal-staleness.md`: what gets old in her beliefs (the lead's "TTL" idea in NAL's terms): a horizon
+  carried by the belief, learned from what she perceives. A design note; nothing built.
 
 A second repo belongs to this subproject: https://github.com/mindbound/ONA-MB, the lead's fork of OpenNARS for
 Applications (see "NAL for what she believes").
@@ -208,9 +214,13 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     ms. Left: an index from a constant to the recent concepts that hold it (only worth it after the flood).
   - **The flood, a first look:** 40 statements (ten properties, four subjects each) become 2,040 concepts: sets of
     the subjects sharing a property, conjunctions of the statements, inheritance and similarity between subjects
-    and sets. Only the similarity between two subjects is what "who made that sound" uses. Next there: switches
-    for groups of rules in `NAL.h` (the rule table is generated from it), each measured on ONA's examples
-    (`mb/check.py`) and on `mb/measure_steps.py`, then judged on recorded play.
+    and sets. **No derivation is to be switched off for it** (the lead, 2026-11-28, 13:09: "We have to be careful
+    not to throw out concepts that might be useful in situations other than 'infer who shot'"). And there is no
+    need: the flood does not push out what was observed. After 2,000 statements with four subjects a property, in
+    a full memory of 4,096 concepts, all 2,000 are still answered, the oldest included
+    (`mb/measure_survival.py`): ONA forgets what it derived first. So the flood costs time and fills the memory;
+    what to work on there is how much is derived in a cycle and in what order, judged on recorded play, never
+    which rules exist.
   - Order of work from here (agreed with the lead, 2026-11-28): (1) done, see above; (2) done, see above; was:
     `Decision_Anticipate`: go through the concepts with
     a fresh belief only (needs a list that stays right while the function adds beliefs); (3) the flood of derived
@@ -337,8 +347,12 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   (the first one: she was asleep for 160 s, which Planner missed at first; 291 of 508 sounds were one unexplained
   noise; a dead villager's body was still heard and linked for a moment).
 - **Asked of Core (the lead's suggestion, 2026-11-28, 12:40):** scripted scenes on the dev server that write
-  recordings, with known truth and in numbers (`messages/m1795862302000-planner-scenes`, open; the lead decides
-  whether and when). Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
+  recordings, with known truth and in numbers (`messages/m1795862302000-planner-scenes`). Core's answer
+  (`messages/m1795862303000-core-scenes`): feasible with mobs as a separate dev-server run, one recording and
+  one manifest line a round; a player needs the dev client; and a gap to fix first (a mob's gunfire reaches
+  her as the mob making noise, not as a gunshot). **The lead approved (13:11, on the channel and in chat):
+  the gap first, then the scenes with mobs; the player side later.** When they exist: run them as
+  `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
