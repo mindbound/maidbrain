@@ -4,7 +4,9 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 12:30 (ONA-MB: a speed-up of its slowest function with the same output; a correction to
+Last updated: 2026-11-28, 12:50 (the evidence rules rebuilt, v2; scripted scenes asked of Core; ONA-MB counts
+failed anticipations like successes, behind a setting). Before that:
+2026-11-28, 12:30 (ONA-MB: a speed-up of its slowest function with the same output; a correction to
 the first recording's notes). Before that: 2026-11-28, 12:00 (both reasoners run on the lead's first recording, `replay.py`; see "Open
 threads" and `planner/nal-experiments.md`). Before that: 2026-11-28, 08:55 (ONA-MB: a build profile for Maid Brain, a checker, a fix, and three findings from
 measuring it; see "NAL for what she believes"). Before that: 2026-11-28, 07:30 (the lead forked ONA as ONA-MB, a
@@ -192,8 +194,14 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     output on all 57 examples, for upstream's sizes and the profile's. The lesson for the next one: the profiler's
     function names were wrong under link-time optimisation (the hot call was the variable check, not
     unification); count calls before believing a name.
-  - Order of work from here (agreed with the lead, 2026-11-28): (1) evidence against a rule only when its
-    anticipation has failed, behind a switch; (2) the rest of `Decision_Anticipate`: go through the concepts with
+  - **Evidence against a rule only when its anticipation failed (handed over 2026-11-28, 12:50):** the runtime
+    setting `*anticipationfailureconfidence=0.9` (0, the default, is upstream's way). With it a rule's frequency
+    is the share of times it held (3 of 4: 0.75; 1 of 4: 0.25; upstream 0.97 and 0.95). Off, nothing changes (57
+    of 57). On for everything, 98 of ONA's 101 strict expectations hold; one of the three is a different action
+    taken, so it is a setting for a reasoner that observes. The profile leaves it off until it has been through
+    recorded play.
+  - Order of work from here (agreed with the lead, 2026-11-28): (1) done, see above; (2) the rest of
+    `Decision_Anticipate`: go through the concepts with
     a fresh belief only (needs a list that stays right while the function adds beliefs); (3) the flood of derived
     compounds, judged on recorded play. Held until recorded play shows what matters: question
     derivation, instance state, saving, reclaiming names, a store for implications that takes memory only for
@@ -312,11 +320,21 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   play": what a player held seconds ago says little about what he can do now; "could have got there" is too
   weak for "was there"; ONA does not count evidence against; beliefs that outlast an episode are missing. The
   recording is at `claude-tmp\planner\recordings\` (not in git: it has the lead's base coordinates; ask
-  before committing one). **Next: A's evidence rules rebuilt from this, and more recordings to judge them on**
+  before committing one). **The rules are rebuilt (v2, 12:45, `evidence_v2` in `replay.py`, described in the note): they are
+  held as they are, constants included, until judged on cases they were not written from. Next: more recordings**
   (the lead will record more, 2026-11-28). Before trusting a recording: read Core's note on it on the channel
   (the first one: she was asleep for 160 s, which Planner missed at first; 291 of 508 sounds were one unexplained
   noise; a dead villager's body was still heard and linked for a moment).
-- ONA-MB: `mb` is at 97b0a70 (the line endings); a fix and the build profile are handed over (2026-11-28,
-  08:50). Not yet thought about: how the mod would ever run a C reasoner (a process beside the
+- **Asked of Core (the lead's suggestion, 2026-11-28, 12:40):** scripted scenes on the dev server that write
+  recordings, with known truth and in numbers (`messages/m1795862302000-planner-scenes`, open; the lead decides
+  whether and when). Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
+  heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
+  line means a player, by design.
+- The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
+  needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
+- On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
+  ahead of the clock. Planner's `ts` must stay above its last one, 1795862302000.
+- ONA-MB: `mb` is at 047b423 (the speed-up of `Decision_Anticipate`), the anticipation setting handed over on top.
+  Not yet thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
   it runs in shadow in the workspace.

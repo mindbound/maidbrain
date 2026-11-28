@@ -9,12 +9,12 @@ episode. For each episode the script collects what she knew then about every cre
 the perceived fields only (`truth` and `track` are not read for it), and asks both reasoners who made the
 sound:
 
-- A:  experiment A's rules (a/NalA.java, whoCaused) with its constants, unchanged. Where the scripted
-      scenarios compared place names, a recording has positions, so "was it where the sound came from"
-      is told in two ways: "near" (it could have got from where she last saw it to the sound's estimated
-      spot in the time since) and "place" (the named place of her last sighting is the named place of
-      the sound, as scripted).
-- B:  ONA, given the "near" premises as lasting beliefs, as in b/run_ona.py (needs --nar).
+- A:  experiment A's calculus (a/NalA.java, whoCaused), with the evidence it works on told in three ways:
+      "v2"    the rules rebuilt after the first recording (2026-11-28), see evidence_v2 below;
+      "near"  the first rules: it could have got from where she last saw it to the sound's estimated
+              spot in the time since, at a sprint; what it last held counts for or against "armed";
+      "place" the scripted rule: the named place of her last sighting is the named place of the sound.
+- B:  ONA, given the "v2" evidence as lasting beliefs, as in b/run_ona.py (needs --nar).
 
 Then it reads `truth` and says whether the real source was named.
 """
@@ -38,6 +38,12 @@ PROBABLY = 0.75
 # (blocks a second; a player's sprint), and how long her memory of a creature counts (ticks).
 SPEED = 5.6
 MEMORY = 6000
+# For "v2", guesses to be judged on recordings they were not written from: the least speed a creature
+# out of sight is taken to have (it may have wandered), how long it is taken to have kept the velocity
+# it left with (seconds), and the least radius of a sound's spot (blocks).
+WANDER = 0.5
+CARRY = 2.0
+SPOT = 0.5
 
 
 def e(t):
@@ -99,6 +105,7 @@ def knowledge(rows, now):
         if row["kind"] == "seen" and row["t"] <= now:
             track = tracks.setdefault(row["id"], {"id": row["id"], "kind": "animal", "what": row.get("what", "?"), "hand": None, "left": None})
             track["last"], track["at"], track["place"], track["left"] = row["t"], row["at"], row.get("place"), None
+            track["vel"] = None
             if row.get("madeOut") or track.get("made") is None:
                 track["what"] = row.get("what", track["what"])
             if row.get("madeOut"):
@@ -112,6 +119,7 @@ def knowledge(rows, now):
             track = tracks[row["id"]]
             if row.get("last", row["t"]) >= track["last"]:
                 track["left"], track["last"], track["at"] = row.get("how"), row.get("last", row["t"]), row.get("at", track["at"])
+                track["vel"] = row.get("vel")
                 track["place"] = row.get("place", track["place"])
     known = []
     for track in tracks.values():
@@ -135,8 +143,48 @@ def episodes(rows, sound, gap):
     return found
 
 
+def evidence_v2(track, spot, radius, now):
+    """What her last sighting says about "it was at the spot" and "it can fire". Returns (there, has, distance).
+
+    Was it there? Where it probably is now: where she last saw it, moved on for a moment by the velocity
+    it left with. Around that, a spread that grows with the time since at the speed it had (at least a
+    wander). The closer the sound's spot is to that, measured in spot radius plus spread, the higher the
+    frequency. The confidence is that of a sighting, divided by 1 + spread / radius: this is NAL's
+    projection with a horizon of its own for every case, the time the creature needs to cross the
+    sound's spot. A still creature's place stays informative; a running one's is soon worth little.
+
+    Can it fire? Having is not holding. A gun seen in its hand is evidence that it has one, fading slowly.
+    Something else in the hand of a mob, which holds what it has, is evidence against. In the hand of a
+    person it is no evidence either way: what a person holds changes in a moment."""
+    ago = track["ago"] / 20.0
+    velocity = track.get("vel") or [0.0, 0.0, 0.0]
+    speed = min(SPEED, max(WANDER, math.sqrt(sum(v * v for v in velocity))))
+    carried = min(ago, CARRY)
+    guess = [track["at"][i] + velocity[i] * carried for i in range(3)]
+    spread = speed * ago
+    radius = max(radius, SPOT)
+    distance = math.dist(guess, spot)
+    there = (math.exp(-distance ** 2 / (2 * (radius + spread) ** 2)), SEEN / (1 + spread / radius))
+    has = None
+    if track["kind"] == "animal":
+        has = (0.0, SEEN)
+    elif track["hand"] is not None:
+        item, when = track["hand"]
+        if is_gun(item):
+            has = projected((1.0, SEEN), now - when, TAU_HOLDING)
+        elif track["kind"] != "person":
+            has = projected((0.0, SEEN), now - when, TAU_HOLDING)
+    return there, has, distance
+
+
 def judge_a(track, spot, radius, place, now, rule):
     """Experiment A's whoCaused for one creature. Returns (did, there, has, distance)."""
+    if rule == "v2":
+        there, has, distance = evidence_v2(track, spot, radius, now)
+        same = comparison(there, (1.0, SEEN))
+        if has is not None:
+            same = revision(same, comparison(has, (1.0, SEEN)))
+        return analogy((1.0, SEEN), same), there, has, distance
     distance = math.dist(track["at"], spot)
     if rule == "near":
         is_there = distance <= radius + SPEED * track["ago"] / 20.0
@@ -156,7 +204,7 @@ def judge_a(track, spot, radius, place, now, rule):
 
 
 def ask_ona(nar, known, judged, sound, cycles):
-    """The "near" premises as lasting beliefs; returns ({name: (f, c)}, seconds, statements)."""
+    """The "v2" evidence as lasting beliefs; returns ({name: (f, c)}, seconds, statements)."""
     def tv(t):
         return " %%%.2f;%.2f%%" % (t[0], max(0.01, min(0.99, t[1])))
     lines = ["*volume=0", "*motorbabbling=false"]
@@ -195,7 +243,7 @@ def main():
     start = rows[0]["t"]
     found = episodes(rows, args.sound, args.gap)
     print("%s: %d lines, %.0f s; %d episode(s) of %s" % (os.path.basename(args.recording), len(rows), (rows[-1]["t"] - start) / 20.0, len(found), args.sound))
-    tally = {"near": [0, 0], "place": [0, 0], "ona": [0, 0]}  # true source said, others said
+    tally = {"v2": [0, 0], "near": [0, 0], "place": [0, 0], "ona": [0, 0]}  # true source said, others said
     for number, heard in enumerate(found, 1):
         now = heard[0]["t"]
         spot = [sum(h["est"][i] for h in heard) / len(heard) for i in range(3)]
@@ -204,27 +252,28 @@ def main():
         known = knowledge(rows, now)
         sources = [h.get("truth", {}).get("src") for h in heard]
         source = max(set(sources), key=sources.count)
+        v2 = {t["id"]: judge_a(t, spot, radius, place, now, "v2") for t in known}
         near = {t["id"]: judge_a(t, spot, radius, place, now, "near") for t in known}
         named = {t["id"]: judge_a(t, spot, radius, place, now, "place") for t in known}
         ona, seconds, statements = (None, 0.0, 0)
         if args.nar:
-            ona, seconds, statements = ask_ona(args.nar, known, near, args.sound, args.cycles)
+            ona, seconds, statements = ask_ona(args.nar, known, v2, args.sound, args.cycles)
         print("\nEpisode %d: %d x %s from %.1f s; she places it %.0f blocks off, give or take %.1f%s; her words: %s" % (
             number, len(heard), args.sound, (now - start) / 20.0, heard[0].get("dist", 0), radius,
             ", behind something" if heard[0].get("blocked") else "", ", ".join(sorted({h.get("what", "?") for h in heard}))))
-        print("  %-26s %-8s %-12s %-8s %-11s %-11s %-6s %-6s %-6s" % ("in her memory", "kind", "last seen", "to spot", "there", "armed", "A near", "A place", "ONA"))
-        for track in sorted(known, key=lambda t: -e(near[t["id"]][0])):
-            did, there, has, distance = near[track["id"]]
+        print("  %-26s %-8s %-12s %-8s %-11s %-11s %-6s %-6s %-7s %-6s" % ("in her memory", "kind", "last seen", "to spot", "there (v2)", "armed (v2)", "A v2", "A near", "A place", "ONA"))
+        for track in sorted(known, key=lambda t: -e(v2[t["id"]][0])):
+            did, there, has, distance = v2[track["id"]]
             ona_e = "-" if not ona or track["id"] not in ona else "%.2f" % e(ona[track["id"]])
             mark = "  <- the real source" if track["id"] == source else ""
-            print("  %-26s %-8s %-12s %-8s %-11s %-11s %-6.2f %-6.2f %-6s%s" % (
+            print("  %-26s %-8s %-12s %-8s %-11s %-11s %-6.2f %-6.2f %-7.2f %-6s%s" % (
                 track["what"][:26], track["kind"], "in sight" if track["ago"] == 0 else "%.0f s ago" % (track["ago"] / 20.0),
-                "%.0f b" % distance, "%.0f;%.2f" % there, "-" if has is None else "%.0f;%.2f" % has,
-                e(did), e(named[track["id"]][0]), ona_e, mark))
+                "%.0f b" % distance, "%.2f;%.2f" % there, "-" if has is None else "%.0f;%.2f" % has,
+                e(did), e(near[track["id"]][0]), e(named[track["id"]][0]), ona_e, mark))
         if source not in near:
             print("  the real source is not in her memory (%s)" % source)
-        for name, values in (("near", {i: e(v[0]) for i, v in near.items()}), ("place", {i: e(v[0]) for i, v in named.items()}),
-                             ("ona", {i: e(v) for i, v in (ona or {}).items()})):
+        for name, values in (("v2", {i: e(v[0]) for i, v in v2.items()}), ("near", {i: e(v[0]) for i, v in near.items()}),
+                             ("place", {i: e(v[0]) for i, v in named.items()}), ("ona", {i: e(v) for i, v in (ona or {}).items()})):
             if name == "ona" and not args.nar:
                 continue
             said = [i for i, value in values.items() if value >= SAY]
@@ -236,7 +285,7 @@ def main():
         if args.nar:
             print("  ONA: %d statements, %.1f s%s" % (statements, seconds, "" if ona is not None else " (given up)"))
     print("\nOver %d episode(s): the real source named / others named:" % len(found))
-    for name in ("near", "place") + (("ona",) if args.nar else ()):
+    for name in ("v2", "near", "place") + (("ona",) if args.nar else ()):
         print("  %-8s %d / %d" % ("A " + name if name != "ona" else "ONA", tally[name][0], tally[name][1]))
 
 

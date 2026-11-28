@@ -154,6 +154,31 @@ What the recording teaches:
 Two things to know about the data: MCA's villagers are not flagged as persons in a `seen` line (the script
 goes by their type), and a creature's `id` gives identity for free.
 
+### The evidence rules rebuilt (v2, 2026-11-28)
+
+From points 1 and 2, in `replay.py` (`evidence_v2`); the calculus after them is unchanged.
+
+- **Was it there?** Where it probably is: where she last saw it, moved on for two seconds by the velocity it
+  left with. Around that, a spread that grows with the time since, at the speed it had (at least a wander of
+  half a block a second). The frequency falls with the distance from there to the sound's spot, measured in
+  spot radius plus spread. The confidence is a sighting's 0.9 divided by 1 + spread / radius. That is NAL's
+  projection with a horizon of its own in every case: the time the creature needs to cross the sound's spot.
+  A still creature's place stays informative, a running one's is soon worth little.
+- **Can it fire?** Having is not holding. A gun seen in a hand is evidence of having one, fading slowly.
+  Something else in the hand of a mob, which holds what it has, is evidence against. In the hand of a person
+  it is no evidence either way.
+
+On the first recording: in episode 2 her master comes first at 0.58, nobody else above 0.50; in episode 1
+everyone is at 0.50. So v2 names no one wrongly, and it stops just short of naming her master (she speaks
+from 0.6). ONA, given v2's evidence, says the same (0.58, no one else; 0.1 to 0.2 s a question since the
+speed-up in the fork).
+
+**This is not a test of v2:** it was written from this recording. Its three new constants (the wander speed,
+the two seconds, the least spot radius) and the 0.6 are guesses. They stay as they are until v2 has been run
+on cases it was not written from: the lead's next recordings, and scripted scenes on the dev server asked of
+Core (`messages/m1795862302000-planner-scenes`: eight kinds of scene, repeated, with known truth). Only
+then is there something to tune against, and a count of how often a stated "could be" was right.
+
 ## Next
 
 1. **More recorded play.** One recording with two episodes so far. Wanted: more episodes with someone armed
