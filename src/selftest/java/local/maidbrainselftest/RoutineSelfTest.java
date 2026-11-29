@@ -750,6 +750,8 @@ final class RoutineSelfTest {
             begin();
             Runner.setTaskRoutine(aya, "");
             aya.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            // 0.24.2: a household place where she works, for the outcome log's Work as line (removed after)
+            local.maidbrain.world.Places.get(server).mark(owner, new local.maidbrain.world.Places.Place("rt field", "minecraft:overworld", at, "", "test", 1));
             save("rt work", """
                     {"steps": [{"do": "work_as", "task": "farm", "hours": 0.6}]}""");
             Runner.runOnce(aya, "rt work", RoutineStore.get(server).find(owner, "rt work").now().json());
@@ -782,6 +784,13 @@ final class RoutineSelfTest {
                     harvested + " / " + control);
             check("routines: ... the one outside left", level.getBlockState(cropOut).is(Blocks.WHEAT) && ((CropBlock) Blocks.WHEAT).getAge(level.getBlockState(cropOut)) == 7,
                     level.getBlockState(cropOut));
+            local.maidbrain.outcomes.OutcomeFiles.flush();
+            com.google.gson.JsonObject work = null;
+            for (var o : local.maidbrain.outcomes.OutcomeFiles.read(server, aya.getUUID()))
+                if (o.has("op") && o.get("op").getAsString().equals("work_as")) work = o;
+            check("outcome log (0.24.2): the Work as line names the household place she worked at", work != null && work.has("place")
+                    && work.get("place").getAsString().equals("rt field"), work);
+            local.maidbrain.world.Places.get(server).remove(owner, "rt field");
             check("routines: the Routine task is in TLM's list", TaskManager.findTask(RoutineTask.UID).isPresent(), "");
         });
 

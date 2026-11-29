@@ -505,6 +505,8 @@ public final class Outcomes {
         Act p = PAUSED.get(id);
         if (p != null && runId(r).equals(p.runId) && Objects.equals(p.block, r.st.actionBlock) && p.index == r.st.actionIndex) {
             PAUSED.remove(id);
+            // 0.24.2 (Planner): a Store with nothing left of it put all of it away before the pause; its finish never ran
+            if ("store".equals(p.op) && p.containers && p.fit == null) p.fit = true;
             p.paused += Math.max(0, now - p.pausedAt);
             close(maid, p, "done", null, null, null, now);
         }
@@ -596,6 +598,10 @@ public final class Outcomes {
         Act a = act(maid);
         if (a == null) return;
         try {
+            if (a.containers) { // 0.24.2 (Planner): a visit started over (picked up after a pause, or a reload): the first start stands
+                a.known = Math.max(a.known, all.size());
+                return;
+            }
             a.containers = true;
             a.known = all.size();
             List<ContainerMemory.Seen> mem = memoryAt(maid, s);
@@ -703,6 +709,7 @@ public final class Outcomes {
         if (a == null) return;
         try {
             Work w = a.work == null ? a.work = new Work() : a.work;
+            if (a.place == null) a.place = placeAt(maid, maid.blockPosition(), 6); // 0.24.2 (Planner): the household place she works at
             w.task = s.item();
             if (w.asked < 0) w.asked = Math.max(0, s.until() - now);
             if (w.bagStart == null) {

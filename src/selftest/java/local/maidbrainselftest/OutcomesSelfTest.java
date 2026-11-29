@@ -188,11 +188,26 @@ final class OutcomesSelfTest {
         // and a test's teleport is not walked: no more blocks walked than a walker could in the ticks the step took
         List<JsonObject> leaps = steps.stream().filter(o -> o.has("path") && num(o.getAsJsonObject("path"), "walked") > 1 + 4 * num(o, "ticks")).toList();
         check("outcome log: blocks walked within what the ticks allow (a teleport is not walked)", leaps.isEmpty(), leaps.stream().limit(2).toList());
+        // 0.24.2 (Planner): a visit started over (a pause, a reload) recorded its start again, each kind twice
+        List<JsonObject> twice = steps.stream().filter(o -> !str(o, "op").equals("hand_over") && o.has("kinds") && kindTwice(o)).toList();
+        check("outcome log (0.24.2): no container step with the same kind twice (hand-overs aside)", twice.isEmpty(), twice.stream().limit(2).toList());
+        List<JsonObject> noFit = steps.stream().filter(o -> str(o, "op").equals("store") && str(o, "outcome").equals("done")
+                && num(o, "opened") > 0 && !o.has("fit")).toList();
+        check("outcome log (0.24.2): every Store done with containers opened says whether all of it fit", noFit.isEmpty(), noFit.stream().limit(2).toList());
         JsonObject errand = first(errands, o -> o.has("errand") && o.has("hp") && o.has("bag"));
         check("outcome log: an errand: its kind, her health and bag when it began", errand != null, errand);
         List<JsonObject> waits = steps.stream().filter(o -> str(o, "op").equals("wait_until")).toList();
         check("outcome log: a Wait until: the ticks it was to wait; failed only with why timeout (or it couldn't start)",
                 waits.stream().allMatch(OutcomesSelfTest::waitOk), waits.size() + " Wait until: " + waits.stream().filter(o -> !waitOk(o)).limit(2).toList());
+    }
+
+    static boolean kindTwice(JsonObject o) {
+        Set<String> seen = new HashSet<>();
+        for (var k : o.getAsJsonArray("kinds")) {
+            String item = str(k.getAsJsonObject(), "item");
+            if (!item.isEmpty() && !seen.add(item)) return true;
+        }
+        return false;
     }
 
     static boolean waitOk(JsonObject o) {
