@@ -258,8 +258,9 @@ one value in `walk`, `v` stays 1; the reader takes lines with and without them):
 | `walk.planned_at` | int, ticks | how far into the walk the plan behind `expected` was searched (0 or a few ticks: a plan made as she set out) |
 | `walk.left` | bool, only when true | she left this walk out partway; with no fixed target (her master gone) `short` is then left out |
 
-A third addition, asked on 2026-11-29 at 14:21 **for 0.24.3** (the lead's decision of the same hour; the reason is
-under "The first lines of play", and the plan is the roadmap's tab *What others do around her*):
+A third addition, asked on 2026-11-29 at 14:21 and **built the same day in 0.24.3** (commit 29ed2b0; the lead's
+decision of that hour; the reason is under "The first lines of play", and the plan is the roadmap's tab *What others
+do around her*):
 
 | Field | Type | What |
 |---|---|---|
@@ -268,6 +269,29 @@ under "The first lines of play", and the plan is the roadmap's tab *What others 
 
 From her sight's track of him: what she saw, and nothing she did not. A Work as line with `master.nearest` inside
 her work range is read as "her master was at her side", and its yield is kept apart from her own.
+
+As built: `seen` counts each tick of the step in which her track of him was seen within the last 30 ticks (her
+recent events' "seen now"), so the 30 ticks after a last sighting count too; `nearest` is from where she stood to
+where her track had him, taken at each new sighting. **No `master` on a line does not say he was not there:** she
+may not have looked his way. The self-test cannot show the field at work: her master there is a stand-in that is
+not in the world for her eyes, so of 179 step lines one has `master` (the scenario written for it: `seen` 49,
+`nearest` 3), and none of the eleven steps done at her master's side does. **The check for play:** steps that end
+at his side by what they are (come to her master, hand over, accompany, follow, lead) should nearly all carry
+it. The reader prints that count. Until play has shown it, the two values are not relied on.
+
+Core added one more in 0.24.3, from the walk of play that had no plan counted:
+
+| Field | Type | What |
+|---|---|---|
+| `path.tlm` | int, only above 0 | how often TLM's pathfinder planned her errand's walk in place of hers (a ship at the goal or on the way, her own pathfinder off, a way only TLM's found) |
+
+A walk with `tlm` and no `expected` is not one her estimate missed: there was no estimate of hers. The walk of
+play did not come about again in a self-test scenario of the same walk, so its cause is not known; the next such
+line will say whether TLM planned it. The reader tells the two apart (planned by TLM, or no plan counted and no
+reason given). The 0.24.3 self-test run has one of the second kind: the walk of a `check_seen` errand to a door
+she remembered (9 blocks, arrived, `plans` 0, no `tlm`). Told to Core at 18:33 with a guess: both that walk and the
+walk home of play end away from the walk target's own block (within 4 of a door; at the edge of her home area).
+Not traced.
 
 ### Found in the lines (the self-test's, 0.24.0; told to Core at 13:08)
 

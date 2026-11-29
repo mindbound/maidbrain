@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 14:22 (the lead's decision: she is to notice what her master does around her; stage 1, two values on a step line, asked of Core for 0.24.3; a roadmap tab written by Planner; see "Open threads").
+Last updated: 2026-11-29, 18:32 (0.24.3 has stage 1, `master` on step lines, and `path.tlm`; read in the code and in the self-test's lines; what play has to show; see "Open threads").
+Before that: 2026-11-29, 14:22 (the lead's decision: she is to notice what her master does around her; stage 1, two values on a step line, asked of Core for 0.24.3; a roadmap tab written by Planner; see "Open threads").
 Before that: 2026-11-29, 14:11 (the lead's answers on the first lines of play: Bone Meal on the crops, her screen opened for food, the 75 seeds; see "Open threads").
 Before that: 2026-11-29, 14:05 (0.24.2 mends what the self-test's lines showed; the first 17 lines of play read: right, and what they already say; see "Open threads").
 Before that: 2026-11-29, 13:09 (0.24.1 ships the two walk fields; the self-test's 315 lines read: one defect found in them and told to Core, a first reading of walks; see "Open threads").
@@ -573,6 +574,17 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     - **Stage 1, into 0.24.3 (the lead):** a step line gets `master.seen` (ticks she had him in sight) and
       `master.nearest` (blocks), from her sight's track of him, only when she saw him. Asked of Core at 14:21.
       A Work as line with him inside her work range is read as "her master was at her side", its yield kept apart.
+    - **Built: 0.24.3 (Core, 15:25; commit 29ed2b0; in `mods` at 18:30),** as specified, and with it `path.tlm`
+      (how often TLM's pathfinder planned her errand's walk in place of hers). Core marked stage 1 built in
+      Planner's roadmap tab and linked the tab from the main tab. Read in the code and in the self-test's 324 lines
+      (`claude-tmp\claude\outcomes-selftest-0.24.3\`): 0 wrong. **The self-test cannot show `master` at work:**
+      her master there is a stand-in her eyes do not see, so one step of 179 has it (the scenario written for it)
+      and none of the eleven done at her master's side. **What play has to show:** steps that end at his side
+      (come to her master, hand over, accompany, follow, lead) nearly all carry `master`; until then the two
+      values are not relied on. The reader prints that count, marks a Work as with him inside her work range, and
+      tells a walk TLM planned from one with no plan counted and no reason. The walk home of play with no plan
+      counted did not come about again in Core's scenario; its cause is not known. The 0.24.3 self-test run has
+      one like it (a `check_seen` errand's walk to a remembered door), told to Core at 18:33 with a guess.
     - **Stages 2 and 3, later, not scheduled, Core's to design:** another's act as a remembered event; then use (a
       container's memory says someone was at it since she looked; a step line says what she noticed others doing
       there; the planner's models take both into account).
@@ -583,8 +595,8 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.
-  - **Then, on Core's side:** 0.24.3 (her track record, the daily line, detail on failures, the lead's feedback
-    buttons), then routines phase 3, for which Planner writes the exact spec changes when Core starts it.
+  - **Then, on Core's side:** a later release (her track record, the daily line, detail on failures, the lead's
+    feedback buttons), then routines phase 3, for which Planner writes the exact spec changes when Core starts it.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
   Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No
   new round was read. New beside it: a worked example on one count, `planner/experiments/nal/mixture_example.py`.

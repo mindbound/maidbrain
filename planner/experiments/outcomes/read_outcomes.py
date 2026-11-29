@@ -18,6 +18,9 @@ How it reads, where the lines leave a choice:
   - walks to her master are read apart from walks to a place: the target moves;
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
+  - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
+  - a Work as with her master seen inside her work range (master.nearest, 0.24.3) is marked: its gain may be his
+    doing as much as hers. Only what she saw is in the line: no master on a line does not mean he was not there;
   - a Take's believed is used only for steps never set aside: picked up again, the step's start is recorded a second
     time (0.24.0, 0.24.1), believed is then her memory after she had already taken, and the kinds are listed twice.
     The checker reports those lines.
@@ -39,6 +42,8 @@ AGES = (1000, 2000, 4000, 8000, 16000, 32000, 64000)
 RATIO_EDGES = (0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 3.0, 5.0)
 AT_START = 5  # a plan searched within this many ticks of setting out counts as made as she set out
 TO_MASTER = {"come_to_master", "hand_over", "return", "follow", "accompany", "lead"}  # the target is a person, or may be
+AT_MASTER = {"come_to_master", "hand_over", "accompany", "follow", "lead"}  # steps that are done at her master's side
+WORK_RANGE = 12  # TLM's MaidWorkRange in the pack: her master seen this near during a Work as was at her side
 DIST_BANDS = ((0, 16), (16, 48), (48, 10 ** 9))  # a walk ends a few blocks before its target: short walks read low
 
 
@@ -142,6 +147,12 @@ def check_step(o, ids, bad, want):
     if want("path", lambda v: isinstance(v, dict)):
         for name in ("plans", "longest", "walked", "circling"):
             want(name, lambda v: is_int(v) and v >= 0, where=o["path"])
+        want("tlm", lambda v: is_int(v) and v > 0, where=o["path"], must=False)
+    if "master" in o and want("master", lambda v: isinstance(v, dict)):
+        want("seen", lambda v: is_int(v) and v > 0, where=o["master"])
+        want("nearest", lambda v: is_int(v) and v >= 0, where=o["master"], must=False)
+        if is_int(o["master"].get("seen")) and is_int(o.get("ticks")) and o["master"]["seen"] > o["ticks"] + 1:
+            bad.append("her master in sight for %d ticks of a step of %d" % (o["master"]["seen"], o["ticks"]))
     active = o.get("ticks", 0) - o.get("paused", 0) if is_int(o.get("ticks")) and is_int(o.get("paused")) else None
     if "walk" in o and want("walk", lambda v: isinstance(v, dict)):
         w = o["walk"]
@@ -284,8 +295,9 @@ def reading(lines, show):
         got = [o["walk"] for o in group if arrived(o)]
         whole = [w for w in got if w.get("expected") and not w.get("partial")]
         stamped = any("planned_at" in w for w in whole)
-        print("  %s (%d arrived; %d of them with no plan of hers counted, so nothing to set the walk against):" % (
-            name, len(got), sum(1 for w in got if "expected" not in w)))
+        bare = [o for o in group if arrived(o) and "expected" not in o["walk"]]
+        print("  %s (%d arrived; %d of them with nothing to set the walk against: %d planned by TLM's pathfinder, %d with no plan counted and no reason given):" % (
+            name, len(got), len(bare), sum(1 for o in bare if o["path"].get("tlm")), sum(1 for o in bare if not o["path"].get("tlm"))))
         print("    actual / expected, a plan that reached%s:" % ("" if stamped else " (when in the walk it was made is not in these lines)"))
         ratios = [w["actual"] / w["expected"] for w in whole]
         print("      " + quantiles(ratios))
@@ -336,16 +348,27 @@ def reading(lines, show):
     print("  stores that ran to their end: %d; all of it went in %d, not all %d, not written %d" % (
         len(stores), sum(1 for o in stores if o.get("fit") is True), sum(1 for o in stores if o.get("fit") is False), sum(1 for o in stores if "fit" not in o)))
 
+    seen = [o for o in steps if isinstance(o.get("master"), dict)]
+    beside = [o for o in steps if o.get("op") in AT_MASTER and o.get("outcome") == "done" and o.get("ticks", 0) > 0]
+    print("\nHer master in sight (lines of 0.24.3 and later say so): %d steps; by word: %s" % (
+        len(seen), ", ".join("%s %d" % kv for kv in Counter(o.get("op") for o in seen).most_common()) or "none"))
+    print("  steps that end at her master's side by what they are (%s), done: %d; with him seen: %d" % (
+        ", ".join(sorted(AT_MASTER)), len(beside), sum(1 for o in beside if "master" in o)))
+    print("  (in play nearly all of these should have him seen: if they don't, the two values are not to be relied on)")
+
     work = [o for o in steps if o.get("op") == "work_as"]
     print("\nWork as: %d steps" % len(work))
     by_id = defaultdict(list)
     for o in steps:
         by_id[(o["_file"], o.get("in"))].append(o)
     for o in work[-show:]:
-        print("  day %s  %s at %s%s: worked %s of %s; gain %s%s; crops %s -> %s; %s" % (
+        m = o.get("master")
+        print("  day %s  %s at %s%s: worked %s of %s; gain %s%s; crops %s -> %s; %s%s" % (
             o.get("day"), o.get("task", "?"), where(o, by_id[(o["_file"], o.get("in"))]), ", " + o["season"] if o.get("season") else "",
             o.get("worked"), o.get("asked"), o.get("gain", {}), " (bag touched)" if o.get("bag_left") else "",
-            crops(o.get("crops")), crops(o.get("crops_end")), o.get("outcome")))
+            crops(o.get("crops")), crops(o.get("crops_end")), o.get("outcome"),
+            "; her master in sight %s ticks, nearest %s blocks%s" % (m.get("seen"), m.get("nearest", "?"),
+                " (AT HER SIDE: not her own yield)" if is_int(m.get("nearest")) and m["nearest"] <= WORK_RANGE else "") if isinstance(m, dict) else ""))
 
     print("\nRuns:")
     by_run = defaultdict(list)
