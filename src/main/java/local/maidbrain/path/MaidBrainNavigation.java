@@ -640,6 +640,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         Scope sc = scope();
         if (!ours(sc, goals)) {
             PathTrace.fallback(maid, "TLM's pathfinder (" + (on() ? "scope " + sc.name().toLowerCase() + " off, or a ship" : "her own pathfinder off") + ")");
+            tlmPlanned(sc, goals);
             return super.createPath(goals, regionOffset, offsetUpward, acc, followRange);
         }
         if (goals.isEmpty() || maid.getY() < level.getMinBuildHeight() || !canUpdatePath()) return null;
@@ -648,6 +649,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         Planner.Plan plan = instant(sc, goals, acc, about);
         if (plan.steps().isEmpty()) {
             PathTrace.fallback(maid, "TLM's pathfinder (" + plan.why() + ")");
+            tlmPlanned(sc, goals);
             return super.createPath(goals, regionOffset, offsetUpward, acc, followRange);
         }
         boolean wantsFull = false;
@@ -658,6 +660,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
                 Path tlm = super.createPath(goals, regionOffset, offsetUpward, acc, followRange);
                 if (tlm != null && tlm.canReach()) {
                     PathTrace.fallback(maid, "TLM's pathfinder found a way hers didn't (" + plan.why() + ")");
+                    tlmPlanned(sc, goals);
                     return tlm;
                 }
             }
@@ -698,6 +701,15 @@ public class MaidBrainNavigation extends MaidPathNavigation {
             return best;
         }
         return goals.iterator().next();
+    }
+
+    /**
+     * 0.24.3: her errand's walk planned by TLM's pathfinder (a ship on the way or at the goal, her own pathfinder off, or a
+     * way only TLM's found): the outcome log's step line counts it (`path.tlm`), so a walk with no expected ticks says why.
+     * In play a walk home had none and no plan of hers (the user's test); the self-test's walk home has both.
+     */
+    private void tlmPlanned(Scope sc, Set<BlockPos> goals) {
+        if (sc == Scope.OWN && PathTrace.errandWalk(maid, goals)) local.maidbrain.outcomes.Outcomes.plannedByTlm(maid);
     }
 
     /** An instant search on the live world, kept for a second per start and goal. */

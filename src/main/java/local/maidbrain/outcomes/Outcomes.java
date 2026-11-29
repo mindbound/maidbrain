@@ -123,9 +123,13 @@ public final class Outcomes {
         final List<Errand.Step> steps = new ArrayList<>();
         int lastSeq = Integer.MIN_VALUE;
         @Nullable Walk walk;
-        int plans, longest, circling;
+        int plans, longest, circling, tlm;
         double walked;
         @Nullable Vec3 last;
+        /** 0.24.3 (Planner, the lead's decision): ticks she had her master in sight, the nearest she saw him, his last sighting. */
+        int masterSeen;
+        double masterNearest = Double.MAX_VALUE;
+        long masterSighting = -1;
         final Map<String, Integer> taken = new LinkedHashMap<>(), stored = new LinkedHashMap<>(), given = new LinkedHashMap<>();
         boolean containers;
         int known = -1, free;
@@ -304,6 +308,7 @@ public final class Outcomes {
                 if (d <= MAX_STRIDE) a.walked += d; // farther in a tick is a jump (a teleport, a portal), not walked
             }
             a.last = p;
+            master(maid, a, now);
         } catch (RuntimeException ex) {
             warn(ex);
         }
@@ -337,6 +342,23 @@ public final class Outcomes {
             close(maid, a, "done", null, null, null, now);
         } catch (RuntimeException ex) {
             warn(ex);
+        }
+    }
+
+    /**
+     * 0.24.3 (Planner's stage 1 of "What others do around her", the lead's decision): whether she has her master in sight
+     * this tick, as her recent events judge "seen now" (her track of him, from her sight only), and how near he was at
+     * each new sighting.
+     */
+    static void master(EntityMaid maid, Act a, long now) {
+        UUID owner = maid.getOwnerUUID();
+        if (owner == null) return;
+        local.maidbrain.senses.Tracks.Track t = local.maidbrain.senses.Tracks.of(maid).get(owner);
+        if (t == null || !t.seenWithin(now, local.maidbrain.senses.Events.SEEN_NOW)) return;
+        a.masterSeen++;
+        if (t.last != a.masterSighting && t.at != null) {
+            a.masterSighting = t.last;
+            a.masterNearest = Math.min(a.masterNearest, maid.position().distanceTo(t.at));
         }
     }
 
@@ -788,6 +810,13 @@ public final class Outcomes {
         }
     }
 
+    /** 0.24.3: her errand's walk planned by TLM's pathfinder instead of hers. */
+    public static void plannedByTlm(EntityMaid maid) {
+        if (!on()) return;
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null) a.tlm++;
+    }
+
     public static void circling(EntityMaid maid) {
         Act a = OPEN.get(maid.getUUID());
         if (a != null) a.circling++;
@@ -835,6 +864,7 @@ public final class Outcomes {
             path.addProperty("longest", a.longest);
             path.addProperty("walked", (int) Math.round(a.walked));
             path.addProperty("circling", a.circling);
+            if (a.tlm > 0) path.addProperty("tlm", a.tlm);
             o.add("path", path);
             if (a.walk != null) {
                 Walk w = a.walk;
@@ -850,6 +880,12 @@ public final class Outcomes {
                 if (w.to != null) wj.add("to_at", pos(w.to));
                 if (w.left) wj.addProperty("left", true);
                 o.add("walk", wj);
+            }
+            if (a.masterSeen > 0) {
+                JsonObject m = new JsonObject();
+                m.addProperty("seen", a.masterSeen);
+                if (a.masterNearest < Double.MAX_VALUE) m.addProperty("nearest", (int) Math.round(a.masterNearest));
+                o.add("master", m);
             }
             if (a.asked >= 0 && a.work == null) o.addProperty("asked", a.asked);
             if (!a.kinds.isEmpty()) {

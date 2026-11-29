@@ -194,6 +194,10 @@ final class OutcomesSelfTest {
         List<JsonObject> noFit = steps.stream().filter(o -> str(o, "op").equals("store") && str(o, "outcome").equals("done")
                 && num(o, "opened") > 0 && !o.has("fit")).toList();
         check("outcome log (0.24.2): every Store done with containers opened says whether all of it fit", noFit.isEmpty(), noFit.stream().limit(2).toList());
+        // 0.24.3: a walk TLM's pathfinder planned says so (the takeover test's walk with her own pathfinder switched off)
+        JsonObject tlm = first(steps, o -> o.has("path") && num(o.getAsJsonObject("path"), "tlm") > 0 && num(o.getAsJsonObject("path"), "plans") == 0
+                && o.has("walk") && !o.getAsJsonObject("walk").has("expected"));
+        check("outcome log (0.24.3): a walk planned by TLM's pathfinder counts it (path.tlm), and has no expected ticks of hers", tlm != null, tlm);
         JsonObject errand = first(errands, o -> o.has("errand") && o.has("hp") && o.has("bag"));
         check("outcome log: an errand: its kind, her health and bag when it began", errand != null, errand);
         List<JsonObject> waits = steps.stream().filter(o -> str(o, "op").equals("wait_until")).toList();

@@ -82,7 +82,7 @@ public final class Events {
     /** Kills more than half a minute apart are separate fights. */
     static final long FIGHT_GAP = 600;
     /** A creature in her glances of the last second and a half counts as seen at the moment (glances: every 10 ticks). */
-    static final long SEEN_NOW = 30;
+    public static final long SEEN_NOW = 30;
     /** How far a death or a hurt can be from her to matter (seen ones are nearer anyway). */
     static final double NEAR = 48;
 

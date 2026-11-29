@@ -56,8 +56,8 @@ import java.util.UUID;
 /**
  * 0.22.0: her hearing (step 8, layer 3; the plan in the roadmap's "Hearing and her recent events" tab, part 2). Her ears
  * are the sound census's hooks (0.9.3): every sound the server plays (with its volume and range), blocks broken (level
- * event 2001, with the block), and a few game events: a block broken or a door opened and by whom (to tell her own
- * doings from others'), a shot fired, lightning, an explosion. Wing flaps and the rest are dropped first.
+ * event 2001, with the block), and a few game events: a block broken, a door or (0.24.3) a container opened and by whom
+ * (to tell her own doings from others'), a shot fired, lightning, an explosion. Wing flaps and the rest are dropped first.
  * <p>
  * Per sound, the maids within its range; for each, how loud it is at her ears (falling off with distance as the game
  * does, then muffled along a line from the sound to her head, each block taking off a share by its kind: solid, wool,
@@ -327,7 +327,10 @@ public final class Hearing {
     static void onGameEvent(VanillaGameEvent event) {
         Holder<GameEvent> h = event.getVanillaEvent();
         if (OTHER_EVENTS.containsKey(h)) return;
-        boolean mark = h == GameEvent.BLOCK_DESTROY || h == GameEvent.BLOCK_OPEN || h == GameEvent.BLOCK_CLOSE || h == GameEvent.BLOCK_PLACE;
+        // 0.24.3: a container opened or closed too (a chest she opened herself was news to her: "the chests near you were just
+        // opening", the user's test); someone else's is theirs, and not news while she sees them
+        boolean mark = h == GameEvent.BLOCK_DESTROY || h == GameEvent.BLOCK_OPEN || h == GameEvent.BLOCK_CLOSE || h == GameEvent.BLOCK_PLACE
+                || h == GameEvent.CONTAINER_OPEN || h == GameEvent.CONTAINER_CLOSE;
         boolean shot = h == GameEvent.PROJECTILE_SHOOT, lightning = h == GameEvent.LIGHTNING_STRIKE, explode = h == GameEvent.EXPLODE;
         boolean silenced = !mark && !shot && !lightning && !explode && silencedShot(h);
         if (!mark && !shot && !lightning && !explode && !silenced) {

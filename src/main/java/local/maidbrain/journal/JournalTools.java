@@ -29,6 +29,11 @@ public final class JournalTools {
     /** At most this many entries her AI writes in one day. */
     static final int MAX_WRITES_PER_DAY = 40;
     static final int SEARCH_LIMIT = 12, READ_LIMIT = 60;
+    /**
+     * 0.24.3: a place named in a search: entries written within this many blocks of it, the last this many of them. 8, not
+     * more: Skadi's "pillager rocks" are 9 blocks from her camp, and at 12 the camp's own entries came in.
+     */
+    static final int NEAR_PLACE = 8, NEAR_LIMIT = 8;
 
     private JournalTools() {}
 
@@ -71,16 +76,79 @@ public final class JournalTools {
         if (all.isEmpty()) return days > 0 ? "Nothing in your journal from the last " + days + " days (today is day " + today + ")."
                 : "Your journal is empty so far.";
         List<JournalText.Hit> hits = JournalText.search(all, query, SEARCH_LIMIT);
-        if (hits.isEmpty()) {
+        // 0.24.3 (the user's choice): a place named in the query: what the household knows of it, and what she wrote near it
+        local.maidbrain.world.Places.Place place = placeIn(maid, query);
+        List<Journal.Entry> near = place == null ? List.of() : near(maid, all, place);
+        if (hits.isEmpty() && place == null) {
             return "Nothing in your journal matches \"" + Journal.clean(query, 100) + "\" (today is day " + today + "; " + all.size()
                     + " entries" + (days > 0 ? " in those days" : "") + "). Try other words, or journal_read for a day.";
         }
-        List<Journal.Entry> found = new ArrayList<>(hits.stream().map(JournalText.Hit::entry).toList());
+        StringBuilder sb = new StringBuilder("Today is day ").append(today).append('.');
+        if (place != null) {
+            sb.append(" The place: ").append(local.maidbrain.world.WorldTools.placeLine(maid, place)).append('.');
+            if (near.isEmpty()) sb.append("\nNothing in your journal was written near it.");
+            else {
+                sb.append("\nWritten near it (where you were within ").append(NEAR_PLACE).append(" blocks of it), oldest first:");
+                for (Journal.Entry e : near) sb.append("\n- ").append(JournalText.line(e, true));
+            }
+        }
+        List<Journal.Entry> found = new ArrayList<>(hits.stream().map(JournalText.Hit::entry).filter(e -> !near.contains(e)).toList());
         found.sort(Comparator.comparingInt(Journal.Entry::n));
-        StringBuilder sb = new StringBuilder("Today is day ").append(today).append(". ").append(found.size())
+        if (found.isEmpty()) return sb.toString();
+        sb.append(place != null ? "\nOther entries matching your words: " : " ").append(found.size())
                 .append(found.size() == 1 ? " entry matches" : " entries match").append(", oldest first:");
         for (Journal.Entry e : found) sb.append("\n- ").append(JournalText.line(e, true));
         return sb.toString();
+    }
+
+    /**
+     * 0.24.3: the household place the query names: the one whose name the query holds (the longest, if several), else
+     * the only one whose name holds the query. Null if none.
+     */
+    @org.jetbrains.annotations.Nullable
+    static local.maidbrain.world.Places.Place placeIn(EntityMaid maid, String query) {
+        MinecraftServer server = maid.getServer();
+        java.util.UUID owner = maid.getOwnerUUID();
+        if (server == null || owner == null) return null;
+        String q = JournalText.words(local.maidbrain.world.Places.key(query));
+        if (q.isBlank()) return null;
+        local.maidbrain.world.Places.Place best = null, only = null;
+        int within = 0;
+        for (local.maidbrain.world.Places.Place p : local.maidbrain.world.Places.get(server).all(owner)) {
+            String k = JournalText.words(local.maidbrain.world.Places.key(p.name()));
+            if (k.isBlank()) continue;
+            if (q.contains(k)) {
+                if (best == null || k.length() > JournalText.words(local.maidbrain.world.Places.key(best.name())).length()) best = p;
+            } else if (k.contains(q) && q.trim().length() >= 4) {
+                within++;
+                only = p;
+            }
+        }
+        return best != null ? best : within == 1 ? only : null;
+    }
+
+    /**
+     * 0.24.3: her entries written within {@link #NEAR_PLACE} blocks of the place (where she was), the last few, oldest first;
+     * not one naming another of the household's places (written there, but about that one: "Put away ... at storage room").
+     */
+    static List<Journal.Entry> near(EntityMaid maid, List<Journal.Entry> all, local.maidbrain.world.Places.Place p) {
+        List<String> others = new ArrayList<>();
+        MinecraftServer server = maid.getServer();
+        java.util.UUID owner = maid.getOwnerUUID();
+        if (server != null && owner != null) for (local.maidbrain.world.Places.Place o : local.maidbrain.world.Places.get(server).all(owner)) {
+            String k = JournalText.words(local.maidbrain.world.Places.key(o.name()));
+            if (!o.name().equals(p.name()) && !k.isBlank()) others.add(k);
+        }
+        String self = JournalText.words(local.maidbrain.world.Places.key(p.name()));
+        List<Journal.Entry> out = new ArrayList<>();
+        for (Journal.Entry e : all) {
+            if (e.pos() == null || !p.dim().equals(e.dim() == null ? "minecraft:overworld" : e.dim())) continue;
+            if (e.pos().distSqr(p.pos()) > (double) NEAR_PLACE * NEAR_PLACE) continue;
+            String w = JournalText.words(e.text());
+            if (!w.contains(self) && others.stream().anyMatch(w::contains)) continue;
+            out.add(e);
+        }
+        return out.size() > NEAR_LIMIT ? new ArrayList<>(out.subList(out.size() - NEAR_LIMIT, out.size())) : out;
     }
 
     public static String read(EntityMaid maid, long day) {
@@ -171,7 +239,8 @@ public final class JournalTools {
         public String summary(EntityMaid maid) {
             return "Search your journal for older entries by words (things, places, people, events), when what you need isn't among "
                     + "the entries in your context: where something is, what someone told you, what happened before. Returns the "
-                    + "matching entries with their day, time and place.";
+                    + "closest matching entries with their day, time and place. Name one of your household's places to also get what "
+                    + "you know of it and what you wrote while near it.";
         }
 
         @Override

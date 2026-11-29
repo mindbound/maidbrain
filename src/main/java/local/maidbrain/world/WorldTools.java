@@ -516,6 +516,33 @@ public final class WorldTools {
         return "";
     }
 
+    /**
+     * One place as place_list says it: "storeroom: 34 blocks north-east (12, 64, -30); flour; you looked into 2 containers
+     * there on day 5; marked by Bob on day 3". 0.24.3: also for journal_search, when she's asked about a place.
+     */
+    public static String placeLine(EntityMaid maid, Places.Place p) {
+        MinecraftServer server = maid.getServer();
+        UUID owner = maid.getOwnerUUID();
+        String dim = maid.level().dimension().location().toString();
+        StringBuilder sb = new StringBuilder(p.name()).append(": ").append(Places.whereFrom(p, dim, maid.blockPosition())).append(" (").append(coords(p.pos())).append(')');
+        if (!p.note().isEmpty()) sb.append("; ").append(p.note());
+        List<ContainerMemory.Seen> seen = ContainerMemory.at(maid, p);
+        if (!seen.isEmpty()) sb.append("; you looked into ").append(seen.size()).append(seen.size() == 1 ? " container" : " containers").append(" there on ")
+                .append(ContainerMemory.when(maid, seen));
+        if (server == null || owner == null) return sb.toString();
+        if (Places.get(server).isSafe(owner, p)) sb.append("; a safe place");
+        if (MapWaypoints.fromMap(p)) sb.append("; from your master's map");
+        else if (p.terms().own()) {
+            String l = lasts(server, p.terms());
+            sb.append(p.terms().maker().equals(maid.getUUID().toString()) ? "; your own" : "; " + p.markedBy() + "'s own").append(" (marked on day ").append(p.day())
+                    .append(l.isEmpty() ? ", for good" : ", " + l).append(')');
+        } else {
+            String l = lasts(server, p.terms());
+            sb.append("; marked by ").append(p.markedBy()).append(" on day ").append(p.day()).append(l.isEmpty() ? "" : ", " + l);
+        }
+        return sb.toString();
+    }
+
     public static String list(EntityMaid maid) {
         MinecraftServer server = maid.getServer();
         UUID owner = maid.getOwnerUUID();
@@ -523,24 +550,7 @@ public final class WorldTools {
         List<Places.Place> all = sorted(maid, Places.get(server).all(owner));
         if (all.isEmpty()) return "Your household hasn't named any places yet. When your master names one, mark it with place_mark.";
         StringBuilder sb = new StringBuilder("Your household's places (" + all.size() + "), nearest first:");
-        String dim = maid.level().dimension().location().toString();
-        for (Places.Place p : all.subList(0, Math.min(LIST_LIMIT, all.size()))) {
-            sb.append("\n- ").append(p.name()).append(": ").append(Places.whereFrom(p, dim, maid.blockPosition())).append(" (").append(coords(p.pos())).append(')');
-            if (!p.note().isEmpty()) sb.append("; ").append(p.note());
-            List<ContainerMemory.Seen> seen = ContainerMemory.at(maid, p);
-            if (!seen.isEmpty()) sb.append("; you looked into ").append(seen.size()).append(seen.size() == 1 ? " container" : " containers").append(" there on ")
-                    .append(ContainerMemory.when(maid, seen));
-            if (Places.get(server).isSafe(owner, p)) sb.append("; a safe place");
-            if (MapWaypoints.fromMap(p)) sb.append("; from your master's map");
-            else if (p.terms().own()) {
-                String l = lasts(server, p.terms());
-                sb.append(p.terms().maker().equals(maid.getUUID().toString()) ? "; your own" : "; " + p.markedBy() + "'s own").append(" (marked on day ").append(p.day())
-                        .append(l.isEmpty() ? ", for good" : ", " + l).append(')');
-            } else {
-                String l = lasts(server, p.terms());
-                sb.append("; marked by ").append(p.markedBy()).append(" on day ").append(p.day()).append(l.isEmpty() ? "" : ", " + l);
-            }
-        }
+        for (Places.Place p : all.subList(0, Math.min(LIST_LIMIT, all.size()))) sb.append("\n- ").append(placeLine(maid, p));
         if (all.size() > LIST_LIMIT) sb.append("\n(and ").append(all.size() - LIST_LIMIT).append(" more, farther away)");
         return sb.toString();
     }

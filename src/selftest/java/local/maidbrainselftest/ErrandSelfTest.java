@@ -1174,6 +1174,38 @@ final class ErrandSelfTest {
         s.then("come here: back home after", 2000, () -> {}, () -> Errands.get(sakuya) == null, () -> check("come_here done: back home, reported",
                 lastText(sakuya, "errand_done").equals("Back home after staying near you.") && Math.sqrt(sakuya.blockPosition().distSqr(home2)) < MaidRange.work()
                         && sakuya.isHomeModeEnable(), lastText(sakuya, "errand_done") + " | " + sakuya.blockPosition()));
+        // 0.24.3: in play, a put-away's walk back home (home mode) had none of her pathfinder's plans in the outcome log
+        s.then("outcome log (0.24.3): a put-away from her home area; the walk home", 2600, () -> {
+            sakuya.getMaidInv().setStackInSlot(2, new ItemStack(Items.COBBLESTONE, 2));
+            last = WorldTools.putAway(sakuya, "storeroom", List.of(), true);
+            masterShown = 0;
+            masterWas = SelfTest.p.position();
+        }, () -> {
+            // 0.24.3 (Planner's stage 1): on her way home she sees her master 3 blocks off for a second (the test's master
+            // is no entity her glances find, so the sighting is given to her as her sight would)
+            Errand e = Errands.get(sakuya);
+            if (e != null && e.step() != null && e.step().type() == Errand.Type.RETURN && masterShown < 20) {
+                masterShown++;
+                SelfTest.p.moveTo(sakuya.getX() + 3, sakuya.getY(), sakuya.getZ(), 0, 0); // where her track puts him: where he is
+                local.maidbrain.senses.Tracks.saw(sakuya, new local.maidbrain.senses.Sight.Seen(SelfTest.p, sakuya.getOwnerUUID(), "MaidBrainTester", "someone", 3,
+                        sakuya.position().add(3, 0, 0), local.maidbrain.senses.Sight.Where.CENTRE, true, false, false, null), level.getGameTime());
+            }
+            return e == null;
+        }, () -> {
+            SelfTest.p.moveTo(masterWas.x, masterWas.y, masterWas.z, 0, 0);
+            local.maidbrain.outcomes.OutcomeFiles.flush();
+            com.google.gson.JsonObject back = null, store = null;
+            for (var o : local.maidbrain.outcomes.OutcomeFiles.read(server, sakuya.getUUID())) {
+                if (o.has("op") && o.get("op").getAsString().equals("return")) back = o;
+                if (o.has("op") && o.get("op").getAsString().equals("store")) store = o;
+            }
+            var w = back == null || !back.has("walk") ? null : back.getAsJsonObject("walk");
+            check("outcome log (0.24.3): the walk home after a put-away has her pathfinder's plans and expected ticks",
+                    w != null && w.has("expected") && back.getAsJsonObject("path").get("plans").getAsInt() > 0 && sakuya.isHomeModeEnable(), back);
+            var m = back == null || !back.has("master") ? null : back.getAsJsonObject("master");
+            check("outcome log (0.24.3): the walk home says she saw her master, for how long and how near; the put-away before it doesn't",
+                    m != null && m.get("seen").getAsInt() >= 20 && m.get("nearest").getAsInt() == 3 && store != null && !store.has("master"), back + " | " + store);
+        });
         s.then("come here: to follow", 2000, () -> {
             last = WorldTools.comeHere(sakuya, "follow", 0);
             check("come_here: to follow from now on", last.endsWith("then you'll follow them from now on (your home area is kept for later)."), last);
@@ -1191,6 +1223,8 @@ final class ErrandSelfTest {
 
     static BlockPos obs;
     static long dayBefore;
+    static int masterShown;
+    static net.minecraft.world.phys.Vec3 masterWas;
 
     static net.minecraft.world.entity.monster.Husk husk(BlockPos at) {
         var h = net.minecraft.world.entity.EntityType.HUSK.create(level);

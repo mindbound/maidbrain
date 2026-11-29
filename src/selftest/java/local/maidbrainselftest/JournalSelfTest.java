@@ -98,6 +98,28 @@ final class JournalSelfTest {
             check("journal_search: plural and stem ('chests', 'storerooms')", JournalTools.search(kaguya, "chests storerooms", 0).contains("north chest"), "");
             String s3 = JournalTools.search(kaguya, "dragon", 0);
             check("journal_search: says when nothing matches", s3.startsWith("Nothing in your journal matches \"dragon\""), s3);
+            // 0.24.3: asked about "pillager rocks north-east", twelve entries came back, most only "north-east", and her AI
+            // took "six paces north-west" from a golem's (the user's test): now the words weigh by how rare they are
+            JournalTools.write(kaguya, "Saw a Gilded Golem about fifteen paces north-east, and a Decimator six paces north-west.", "saw", 3);
+            JournalTools.write(kaguya, "Heard a gunshot from somewhere to the north-east.", "happened", 2);
+            JournalTools.write(kaguya, "Fire caught at the home area, first west then north-east.", "happened", 2);
+            JournalTools.write(kaguya, "Killed three Pillagers and another Pillager near the north-east rocks.", "happened", 3);
+            String s5 = JournalTools.search(kaguya, "pillager rocks north-east", 0);
+            check("journal_search (0.24.3): the entry about the pillager rocks, not those that only share \"north-east\"",
+                    s5.contains("north-east rocks") && !s5.contains("Golem") && !s5.contains("gunshot") && !s5.contains("Fire"), s5);
+            // ... and a place named: what the household knows of it, and what she wrote near it, words in common or not
+            BlockPos rocks = kaguya.blockPosition().offset(30, 0, 0);
+            local.maidbrain.world.Places.get(server).mark(SelfTest.p.getUUID(),
+                    new local.maidbrain.world.Places.Place("pillager rocks", "minecraft:overworld", rocks, "", "test", 4));
+            net.minecraft.world.phys.Vec3 was = kaguya.position();
+            kaguya.teleportTo(rocks.getX() + 0.5, rocks.getY(), rocks.getZ() + 2.5);
+            JournalTools.write(kaguya, "Killed a Creeper by the stones.", "happened", 2);
+            kaguya.teleportTo(was.x, was.y, was.z);
+            String s6 = JournalTools.search(kaguya, "what about pillager rocks", 0);
+            check("journal_search (0.24.3): a place named: the place, what she wrote near it (a Creeper killed there), the entries naming it",
+                    s6.contains("The place: pillager rocks: 30 blocks east") && s6.contains("Written near it") && s6.contains("Creeper by the stones")
+                            && s6.contains("Other entries matching your words") && s6.contains("north-east rocks"), s6);
+            local.maidbrain.world.Places.get(server).remove(SelfTest.p.getUUID(), "pillager rocks");
             ow.setDayTime(9 * 24000 + 1000); // day 10
             String s4 = JournalTools.search(kaguya, "iron", 3);
             check("journal_search: only the last days when asked", s4.startsWith("Nothing in your journal from the last 3 days (today is day 10)"), s4);

@@ -397,6 +397,18 @@ final class HearingSelfTest {
             check("hearing: a door she opened herself isn't heard as news by her; Akatsuki beside her hears it",
                     Hearing.recent(hibiki).isEmpty() && Hearing.recent(akatsuki).size() == 1,
                     Hearing.recent(hibiki).stream().map(HearingSelfTest::d).toList() + " | " + Hearing.recent(akatsuki).stream().map(HearingSelfTest::d).toList());
+            // 0.24.3: a chest she opened herself (as her container steps do: the sound with no player, the game event hers) was
+            // news to her ("the chests near you were just opening", the user's test); now it's her own doing, like a door
+            Hearing.clear(hibiki);
+            Hearing.clear(akatsuki);
+            Hearing.clearRays();
+            BlockPos chestAt = o.offset(-3, 1, -3);
+            ow.playSound(null, chestAt, SoundEvents.CHEST_OPEN, SoundSource.BLOCKS, 0.5f, 1f);
+            ow.gameEvent(hibiki, GameEvent.CONTAINER_OPEN, chestAt);
+            Hearing.flush(server);
+            check("hearing (0.24.3): a chest she opened herself isn't news to her; Akatsuki beside her hears it",
+                    Hearing.recent(hibiki).isEmpty() && Hearing.recent(akatsuki).size() == 1,
+                    Hearing.recent(hibiki).stream().map(HearingSelfTest::d).toList() + " | " + Hearing.recent(akatsuki).stream().map(HearingSelfTest::d).toList());
             akatsuki.discard();
             Hearing.refresh(ow);
 
