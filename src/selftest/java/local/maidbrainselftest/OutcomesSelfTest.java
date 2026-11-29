@@ -177,6 +177,10 @@ final class OutcomesSelfTest {
                 routineSteps.size() + " routine steps");
         JsonObject expected = first(steps, o -> o.has("walk") && o.getAsJsonObject("walk").has("expected"));
         check("outcome log: a walk with the pathfinder's expected ticks", expected != null, expected);
+        // 0.24.1 (Planner): when in the walk that plan was searched
+        List<JsonObject> unstamped = steps.stream().filter(o -> o.has("walk") && o.getAsJsonObject("walk").has("expected")
+                && !(o.getAsJsonObject("walk").has("planned_at") && num(o.getAsJsonObject("walk"), "planned_at") <= num(o.getAsJsonObject("walk"), "expected"))).toList();
+        check("outcome log (0.24.1): every walk's expected says when its plan was made (planned_at, no later than expected)", unstamped.isEmpty(), unstamped.stream().limit(2).toList());
         // 0.24.0: the walk back skipped as she goes straight on had a line, done in no time over 44 blocks
         List<JsonObject> instant = steps.stream().filter(o -> str(o, "outcome").equals("done") && o.has("walk")
                 && num(o.getAsJsonObject("walk"), "actual") == 0 && num(o.getAsJsonObject("walk"), "dist") > 6).toList();

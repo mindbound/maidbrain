@@ -896,6 +896,21 @@ final class ErrandSelfTest {
                     first.equals("Went to The Storeroom; going straight on from there to the next errand (gate).") && second.equals("Went to gate and came to you.")
                             && remilia.distanceTo(SelfTest.p) < 6, first + " | " + second + " | " + remilia.distanceTo(SelfTest.p));
         });
+        // 0.24.1 (Planner): a walk back left out partway, as a second errand comes while she's on her way back, is flagged
+        s.then("the walk back left out partway (0.24.1)", 2400, () -> WorldTools.goTo(remilia, "gate", "return", 0), () -> {
+            Errand e = Errands.get(remilia);
+            return e != null && e.step() != null && e.step().type() == Errand.Type.RETURN && remilia.blockPosition().distSqr(gate) > 64;
+        }, () -> last = WorldTools.goTo(remilia, "storeroom", "return", 0));
+        s.then("... she goes on to the storeroom; the walk back's line says it was left", 2400, () -> {}, () -> Errands.get(remilia) == null, () -> {
+            local.maidbrain.outcomes.OutcomeFiles.flush();
+            var lines = local.maidbrain.outcomes.OutcomeFiles.read(server, remilia.getUUID());
+            com.google.gson.JsonObject back = null;
+            for (var o : lines) // the walk back to the gate's errand (the storeroom's own walk back comes after it, whole)
+                if (o.has("op") && o.get("op").getAsString().equals("return") && o.has("walk") && o.getAsJsonObject("walk").has("left")) back = o;
+            var w = back == null ? null : back.getAsJsonObject("walk");
+            check("outcome log (0.24.1): the walk back she left partway is done, with left and how far short", w != null && back.get("outcome").getAsString().equals("done")
+                    && w.has("left") && w.get("left").getAsBoolean() && w.has("short") && w.get("short").getAsInt() > 0, back);
+        });
         s.then("killed on the way", 20, () -> WorldTools.goTo(remilia, "storeroom", "return", 0), () -> remilia.getBrain().isActive(Errands.ERRAND.get()), () -> {
             int failedBefore = reports(remilia, "errand_failed").size();
             for (int i = 0; i < remilia.getMaidInv().getSlots(); i++) remilia.getMaidInv().setStackInSlot(i, ItemStack.EMPTY); // nothing for Flandre to pick up

@@ -65,7 +65,11 @@ public final class Outcomes {
         final int dist;
         @Nullable final String fromPlace;
         @Nullable Long expected, actual;
+        /** 0.24.1 (Planner): when in the walk the plan that set {@code expected} was searched, ticks from its start. */
+        @Nullable Long plannedAt;
         boolean partial, reached;
+        /** 0.24.1 (Planner): left out partway (she went on to the next errand, or her master was gone). */
+        boolean left;
         int shortBy;
 
         Walk(long start, long pausedAtStart, BlockPos from, @Nullable BlockPos to, @Nullable String fromPlace) {
@@ -342,7 +346,7 @@ public final class Outcomes {
     /**
      * A plain errand's step left out before she did anything for it (the walk back skipped as she goes straight on to
      * the next errand, or with nowhere to go back to): no line, as there was no action. Left out partway, its walk ends
-     * there, short by what was left.
+     * there with {@code left} (0.24.1), short by what was left (not known with no fixed target).
      */
     public static void skipped(EntityMaid maid, Errand e) {
         if (!on()) return;
@@ -350,8 +354,11 @@ public final class Outcomes {
         Act a = OPEN.get(id);
         if (a == null || a.errand != e || a.routine) return;
         if (a.steps.size() == 1 && a.steps.getFirst() == e.step() && a.walked == 0) OPEN.remove(id);
-        else if (a.walk != null && a.walk.actual == null && a.walk.to != null) // partway: it ends where she turned to the next
-            endWalk(a, maid.level().getGameTime(), (int) Math.round(Math.sqrt(maid.blockPosition().distSqr(a.walk.to))));
+        else if (a.walk != null && a.walk.actual == null) { // partway: it ends where she turned to the next, flagged (0.24.1)
+            a.walk.left = true;
+            endWalk(a, maid.level().getGameTime(), a.walk.to == null ? -1 // no fixed target: how far short isn't known
+                    : (int) Math.round(Math.sqrt(maid.blockPosition().distSqr(a.walk.to))));
+        }
     }
 
     /** Whether {@code next} belongs to the same action as {@code cur}: a walk and what it was for. */
@@ -761,13 +768,15 @@ public final class Outcomes {
         }
         Walk w = a.walk;
         if (w == null || w.actual != null || w.reached) return;
-        long e = Math.max(0, startedAt - w.start) + Math.round(plan.cost());
+        long at = Math.max(0, startedAt - w.start), e = at + Math.round(plan.cost());
         if (plan.reached()) {
             w.expected = e;
+            w.plannedAt = at;
             w.partial = false;
             w.reached = true;
         } else if (w.expected == null) {
             w.expected = e;
+            w.plannedAt = at;
             w.partial = true;
         }
     }
@@ -826,11 +835,13 @@ public final class Outcomes {
                 if (w.dist >= 0) wj.addProperty("dist", w.dist);
                 if (w.expected != null) wj.addProperty("expected", w.expected);
                 if (w.expected != null) wj.addProperty("partial", w.partial);
+                if (w.expected != null && w.plannedAt != null) wj.addProperty("planned_at", w.plannedAt);
                 wj.addProperty("actual", w.actual == null ? 0 : w.actual);
                 if (w.shortBy >= 0) wj.addProperty("short", w.shortBy);
                 if (w.fromPlace != null) wj.addProperty("from", w.fromPlace);
                 wj.add("from_at", pos(w.from));
                 if (w.to != null) wj.add("to_at", pos(w.to));
+                if (w.left) wj.addProperty("left", true);
                 o.add("walk", wj);
             }
             if (a.asked >= 0 && a.work == null) o.addProperty("asked", a.asked);
