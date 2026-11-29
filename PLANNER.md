@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 07:25 (the outcome log's fields, by name and type, answered to Core: `planner/outcome-log-fields.md`; two asks in it are the lead's to decide; see "Open threads").
+Last updated: 2026-11-29, 07:30 (the lead decided the two asks on the outcome log: raw lines 60 game days, step lines for plain errands too).
+Before that: 2026-11-29, 07:25 (the outcome log's fields, by name and type, answered to Core: `planner/outcome-log-fields.md`; see "Open threads").
 Before that: 2026-11-28, 22:35 (what may be written by hand, and what may not: Planner's assessment at the lead's request, a new section before "NAL for what she believes"; the post-mortem's drawing on a Whiteboard).
 Before that: 2026-11-28, 22:20 (a post-mortem of the NARS experiment, for the lead's review: the weaknesses found, and the reasoner that would have fitted; see "Open threads").
 Before that: 2026-11-28, 21:37 (the NARS experiment is closed, by the lead's verdict; what is kept and what it means for the planner; see "Open threads").
@@ -485,11 +486,12 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     2 hours 20 minutes of play, and the simulator is to be checked against lines, not sums). A guess of the roll-up
     is given in case raw lines cannot stay: steps keyed by kind and place and not by the routine's version, a
     histogram for the walk's ratio, `work_as` lines never rolled up.
-  - **Two asks beyond what was approved on 2026-11-27, the lead's to decide:** raw lines 60 game days where the
-    design has 7; step lines for a plain errand's steps too.
+  - **Two asks beyond what was approved on 2026-11-27, decided by the lead at 07:28, both yes:** raw lines 60
+    game days where the design has 7 (so no roll-up for the planner for now); step lines for a plain errand's
+    steps too. Told to Core on the channel.
   - **Seen in the source and told to Core:** `ContainerSteps` writes her container memory after the items are
     moved, so what she "found" has to be taken as the container is opened.
-  - **Waits for:** Core's reply and the lead's word on the two asks. Once lines exist: two weeks of them are read
+  - **Waits for:** Core's reply, and then the build (0.24.0). Once lines exist: two weeks of them are read
     before any statistic is fixed.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
   Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No

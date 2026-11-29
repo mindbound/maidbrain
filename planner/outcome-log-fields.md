@@ -21,8 +21,8 @@ Names checked against the source at 6edba22 (0.23.5); what was looked at is list
 4. **Predictions: later.** One name is reserved. The two predictions her code already makes (how long a walk
    will take; how many she believes are in a chest) are in the fields above, and that is where "finding out"
    starts.
-5. **Two asks go beyond what was approved on 2026-11-27** and are the lead's to decide: the longer keeping of
-   raw lines, and step lines for plain errands as well as for a routine's actions.
+5. **Two asks go beyond what was approved on 2026-11-27:** the longer keeping of raw lines, and step lines for
+   plain errands as well as for a routine's actions. **The lead decided both at 07:28: yes.**
 
 **Need** in the tables: **M** a step model or a kill criterion cannot be had without it; **W** wanted: cheap
 at the hook, and it lets past days be replayed through the simulator once that exists; **L** later.
@@ -157,7 +157,9 @@ goes stale, and every opened container gives one, whatever the step.
 
 ## The roll-up
 
-**Asked: none yet for the planner, and raw lines kept 60 game days.**
+**Asked: none yet for the planner, and raw lines kept 60 game days.** Decided by the lead (07:28): 60 days it
+is. The guess further down is then not needed now; it stays as the starting point for when a roll-up is
+specified from real lines.
 
 - Seven game days are 2 hours 20 minutes of play. The roadmap has the simulator wait until the log holds "a
   week or two of in-game days"; with seven days of raw lines, what the simulator would be checked against is
@@ -194,7 +196,10 @@ goes stale, and every opened container gives one, whatever the step.
 
 ## Two asks beyond what was approved on 2026-11-27
 
-Both are in Core's area and the lead's to decide.
+Both are in Core's area and were the lead's to decide. **Decided 2026-11-29, 07:28, in Planner's chat: both
+go in.** On the first: "60 days is perfectly reasonable (we don't have to worry at all for these
+few-megs-a-piece storage requirements cases)". On the second: step lines for plain errands "can go in as well,
+they shouldn't be difficult to add".
 
 1. **Raw lines kept 60 game days** (`outcomes.days`), where the design of 2026-11-23 has 7.
 2. **Step lines for a plain errand's steps too,** not only for a routine's actions. A `take` asked for by
