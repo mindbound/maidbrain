@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 14:05 (0.24.2 mends what the self-test's lines showed; the first 17 lines of play read: right, and what they already say; see "Open threads").
+Last updated: 2026-11-29, 14:11 (the lead's answers on the first lines of play: Bone Meal on the crops, her screen opened for food, the 75 seeds; see "Open threads").
+Before that: 2026-11-29, 14:05 (0.24.2 mends what the self-test's lines showed; the first 17 lines of play read: right, and what they already say; see "Open threads").
 Before that: 2026-11-29, 13:09 (0.24.1 ships the two walk fields; the self-test's 315 lines read: one defect found in them and told to Core, a first reading of walks; see "Open threads").
 Before that: 2026-11-29, 11:56 (the lead gave Planner the game instance's folder to read, saves included: her outcome log is read where the game writes it; see "Team, channel and conventions").
 Before that: 2026-11-29, 11:51 (0.24.0, the outcome log, is built with the planner's fields; read in the code against the note; a reader for the lines; two small additions asked of Core; see "Open threads").
@@ -552,11 +553,19 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       mix the two. To look at per container once there are more lines.
     - **The failed fetch was foretold by her own memory** (she believed none was there). The simulator would
       have flagged it; her master had asked by name, so flagging is all it should have done.
-    - **Work as:** 37 Wheat from a field she remembered as 24 crops. One line.
+    - **Work as:** 37 Wheat from a field she remembered as 24 crops. **The lead had put Bone Meal on some of the
+      crops (14:09),** a cause neither of Planner's two guesses had. That line (`s-o3cg-3`, day 60) is kept out
+      of any yield figure. The lead's hand in a step is something the log cannot see.
     - **Two observations told to Core (14:03), no change asked:** one walk of nine ran with no plan of hers
-      counted (so no `expected`); `bag_left` was true on the one Work as, which the code sets when a TLM screen of
-      hers is opened, whatever is moved. **Asked the lead** whether that was it. If her screen is the usual way to
-      the console, the flag will be on most lines and a finer one is to be asked of Core.
+      counted (so no `expected`; Core's guess: TLM's home-area behaviour setting its own walk target);
+      `bag_left` was true on the one Work as, which the code sets when a TLM screen of hers is opened, whatever
+      is moved. **The lead (14:09):** yes, her screen was opened in the test, to put food in. By the lines the food
+      went in after the run, so on that step nothing was moved. Watched in further lines before a finer flag is
+      asked of Core.
+    - **The 75 seeds were the lead's** (14:09): her memory of that chest went wrong because someone else used it.
+    - **Core read the same 17 lines on its own** (message of 14:04) and came to the same three points.
+    - **Put to the lead (14:12), not decided:** a way for the lead to mark an outcome as one they had a hand in,
+      so that it is not learned from (it would fit the feedback buttons Core plans for 0.24.3).
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.

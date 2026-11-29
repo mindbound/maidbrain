@@ -313,13 +313,19 @@ before the answers come; no statistic is taken from them.
   place had just shown that her memory of it goes wrong within hours.
 - **Work as, one line:** Farm at the field for 2 game hours in autumn, 24 of 24 crops ripe in her memory as she
   began (seen 25 ticks before), none ripe at the end; 1,977 of 1,999 ticks with the task on; her bag gained 37
-  Wheat and 94 Wheat Seeds. More Wheat than the crops she remembered: either the field is larger than what she has
-  seen of it, or crops ripened again within the two hours. Which, more lines will say. It is the reason the yield
-  is to be learned and not written down.
+  Wheat and 94 Wheat Seeds. More Wheat than the crops she remembered. Planner listed two causes (a field larger
+  than what she has seen, crops ripening again) and **neither was it: the lead had put Bone Meal on some of the
+  crops while she worked** (the lead, 14:09). Two things follow. This line (`s-o3cg-3`, day 60) is not her yield
+  and is kept out of any yield figure. And the lead at her side is a cause the log cannot see: a line says what
+  her bag gained, not who helped. Lines from test runs are the likeliest to carry it.
 - **`bag_left` was true on that line** with no pause. In the code it is set when a TLM screen of hers is opened by
-  her master during the step, or by TLM's Wireless IO, whether or not anything was moved. Asked the lead which it
-  was. If her screen is how the lead usually gets to the console, the flag will be on most lines of play and say
-  little.
+  her master during the step, or by TLM's Wireless IO, whether or not anything was moved. The lead did open her
+  screen during the test, to put food in her bag (14:09). By the lines the food went in later: her bag has 3
+  Golden Bread at the start of the run and of the put-away after it, 11 the next morning, and `gain` holds no
+  food. So on this step the flag came from a screen opened with nothing moved in it. One case: how often the flag
+  is set in play is watched before a finer one is asked of Core.
+- **The 75 seeds were the lead's** (14:09), which is the reading above: her memory of that chest went wrong
+  because someone else used it.
 - **The bag on run and errand lines is most of their size:** she carries 43 kinds of item, about 1.3 KB a line.
   17 lines are 14 KB. At the 60 game days kept this is still small.
 
