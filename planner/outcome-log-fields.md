@@ -258,6 +258,17 @@ one value in `walk`, `v` stays 1; the reader takes lines with and without them):
 | `walk.planned_at` | int, ticks | how far into the walk the plan behind `expected` was searched (0 or a few ticks: a plan made as she set out) |
 | `walk.left` | bool, only when true | she left this walk out partway; with no fixed target (her master gone) `short` is then left out |
 
+A third addition, asked on 2026-11-29 at 14:21 **for 0.24.3** (the lead's decision of the same hour; the reason is
+under "The first lines of play", and the plan is the roadmap's tab *What others do around her*):
+
+| Field | Type | What |
+|---|---|---|
+| `master.seen` | int, ticks | on a step line, only when she saw her master during the step: for how many ticks she had him in sight |
+| `master.nearest` | int, blocks | the closest she saw him during the step |
+
+From her sight's track of him: what she saw, and nothing she did not. A Work as line with `master.nearest` inside
+her work range is read as "her master was at her side", and its yield is kept apart from her own.
+
 ### Found in the lines (the self-test's, 0.24.0; told to Core at 13:08)
 
 The first three were mended the same day in **0.24.2** (commit 1edf18c): an action's first start stands, a

@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 14:11 (the lead's answers on the first lines of play: Bone Meal on the crops, her screen opened for food, the 75 seeds; see "Open threads").
+Last updated: 2026-11-29, 14:22 (the lead's decision: she is to notice what her master does around her; stage 1, two values on a step line, asked of Core for 0.24.3; a roadmap tab written by Planner; see "Open threads").
+Before that: 2026-11-29, 14:11 (the lead's answers on the first lines of play: Bone Meal on the crops, her screen opened for food, the 75 seeds; see "Open threads").
 Before that: 2026-11-29, 14:05 (0.24.2 mends what the self-test's lines showed; the first 17 lines of play read: right, and what they already say; see "Open threads").
 Before that: 2026-11-29, 13:09 (0.24.1 ships the two walk fields; the self-test's 315 lines read: one defect found in them and told to Core, a first reading of walks; see "Open threads").
 Before that: 2026-11-29, 11:56 (the lead gave Planner the game instance's folder to read, saves included: her outcome log is read where the game writes it; see "Team, channel and conventions").
@@ -564,8 +565,21 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       asked of Core.
     - **The 75 seeds were the lead's** (14:09): her memory of that chest went wrong because someone else used it.
     - **Core read the same 17 lines on its own** (message of 14:04) and came to the same three points.
-    - **Put to the lead (14:12), not decided:** a way for the lead to mark an outcome as one they had a hand in,
-      so that it is not learned from (it would fit the feedback buttons Core plans for 0.24.3).
+  - **What others do around her (the lead's decision, 14:14 and 14:18).** Planner had proposed a mark the lead sets
+    by hand on an outcome they had a hand in. The lead chose the general way: she notices and remembers what her
+    master does around her, as far as she perceives it, so that a change has a cause she can trace. Fewer
+    untraceable changes, not none. The mark is dropped. Of the day's three cases she would have perceived two (the
+    Bone Meal, her bag) and not the third (the seeds, 40 blocks away).
+    - **Stage 1, into 0.24.3 (the lead):** a step line gets `master.seen` (ticks she had him in sight) and
+      `master.nearest` (blocks), from her sight's track of him, only when she saw him. Asked of Core at 14:21.
+      A Work as line with him inside her work range is read as "her master was at her side", its yield kept apart.
+    - **Stages 2 and 3, later, not scheduled, Core's to design:** another's act as a remembered event; then use (a
+      container's memory says someone was at it since she looked; a step line says what she noticed others doing
+      there; the planner's models take both into account).
+    - **The roadmap:** the lead allowed Planner to write this in itself. A new tab, *What others do around her*
+      (https://claude.ai/artifact/GKPLxU8QpKyTpMw8rv1BwX#0aa1adfc-825c; file 0aa1adfc-825c, body 4057300e-cc93),
+      after *Hearing and her recent events*. Core's tabs and the main tab were not touched; linking it there is
+      Core's. This one tab is Planner's to keep; the convention otherwise stands (Core keeps the roadmap).
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.
