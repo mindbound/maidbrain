@@ -212,19 +212,22 @@ they shouldn't be difficult to add".
 Core built the log on 2026-11-29 (0.24.0, commit 41168da) with every field of this note marked needed or wanted,
 by these names and types; `pred` is reserved and nothing writes it. Planner read `outcomes/Outcomes.java`,
 `OutcomeFiles.java` and the hooks in `Errands`, `ContainerSteps`, `Runner`, `WorkAs` and `MaidBrainNavigation`
-against this note the same day (11:50). **The code, not lines:** the self-test's files were not within reach, so
-nothing here has been checked on a line a game wrote.
+against this note the same day (11:50), and at 13:05 the lines themselves: the 315 a full self-test run of 0.24.0
+wrote (9 maids; 173 steps, 38 runs, 71 errands; Core's copy in `claude-tmp\claude\outcomes-selftest-0.24.0\`).
+Those are scripted lines from a flat test world. No line of play has been read yet.
 
-Nothing was found that is wrong. What the code does beyond what the names say, and so how a reader has to take the
-lines (the reader, `planner/experiments/outcomes/read_outcomes.py`, does):
+In the code nothing was found that is wrong. In the lines one defect was, which the code reading had missed (the
+first point under "Found in the lines" below). What the code does beyond what the names say, and so how a reader
+has to take the lines (the reader, `planner/experiments/outcomes/read_outcomes.py`, does):
 
 - **`walk.expected` is not always a plan made as she set out.** It is the ticks from the walk's start to the search
   of the first plan that reached, plus that plan's cost. Within her pathfinder's budget the two are the same to a
   few ticks. On a walk too long for it, every plan is partial until she is near, and `expected` is then mostly ticks
   she had already walked: such a walk reads close to 1 whatever happened. The lines of 0.24.0 don't say which case a
-  walk is (asked of Core: `walk.planned_at`, below).
+  walk is; since 0.24.1 `walk.planned_at` does (below).
 - **A walk ends a few blocks before its target** (an errand counts her arrived within 2.5 blocks; the plan's cost is
-  to the block). Short walks therefore read below 1. The ratio is read by distance.
+  to the block). Short walks therefore read below 1. The ratio is read by distance, and the difference in ticks
+  beside it.
 - **A step that was set aside and picked up later (`paused` above 0) walks again** from wherever she then is, and
   the same `walk` holds both walks' ticks with the first walk's `dist`, `from_at` and `expected`. Its walk is left out
   of the walk figures.
@@ -232,8 +235,9 @@ lines (the reader, `planner/experiments/outcomes/read_outcomes.py`, does):
   with the walk back to where they began.
 - **A walk left out partway** (the walk back, when another errand came in on the way) is written `done` with
   `short` what was left. In 0.24.0 nothing else writes `done` with `short` above 0, so it can be told from a walk
-  that fell short (`failed`), but only by knowing that (asked of Core: `walk.left`, below). A walk left out before
-  she took a step has no line, which is right: nothing happened, and the rule that leaves it out is our own code.
+  that fell short (`failed`), but only by knowing that; since 0.24.1 it is flagged (`walk.left`, below). A walk left
+  out before she took a step has no line, which is right: nothing happened, and the rule that leaves it out is our
+  own code.
 - **`short` missing** on a step that did not end `done`: how far short is not known. It is not 0.
 - **A kind's `believed` and `found` are not of the same thing** when she opened fewer containers than she knows
   there (`opened` below `known`): `believed` is of every container she remembers at the place, `found` of the ones
@@ -246,13 +250,44 @@ lines (the reader, `planner/experiments/outcomes/read_outcomes.py`, does):
 - **What was under way when the server stopped has no line**, and a step may so point (`in`) at a run whose line
   comes much later, or at none. Missing lines, not wrong ones; a long Work as cut by quitting is the likeliest loss.
 
-Two additions asked of Core on the channel on 2026-11-29 (both one value in `walk`, `v` stays 1; the reader takes
-lines with and without them):
+Two additions asked of Core on the channel on 2026-11-29, **built the same day as 0.24.1** (commit de9380a; both
+one value in `walk`, `v` stays 1; the reader takes lines with and without them):
 
 | Field | Type | What |
 |---|---|---|
 | `walk.planned_at` | int, ticks | how far into the walk the plan behind `expected` was searched (0 or a few ticks: a plan made as she set out) |
-| `walk.left` | bool, only when true | she left this walk out partway |
+| `walk.left` | bool, only when true | she left this walk out partway; with no fixed target (her master gone) `short` is then left out |
+
+### Found in the lines (the self-test's, 0.24.0; told to Core at 13:08)
+
+- **A container step's start is recorded twice when its visit starts over** (5 of the 62 container steps: four
+  picked up after being set aside, one with no pause). `ContainerSteps` calls `Outcomes.containersStart` whenever the
+  step has no visit, and the second call appends the kinds again and overwrites `believed`, `age`, `free_believed`
+  and `known`. Such a line lists a kind twice (so `moved` summed over `kinds` is double `items`), and a Take's
+  `believed` is then her memory after she had already taken. `items`, `boxes`, `opened` and `found` are right. Still
+  so in 0.24.1. Until it is mended: the checker reports the line ("the same kind twice"), and a Take's `believed` is
+  read only on steps never set aside.
+- **`fit` is missing on a Store that had put everything away before it was set aside** (2 lines): the step picked
+  up had nothing left to do. `moved` against `asked` tells.
+- **A Work as line has no `place`:** the step names none (she works where she stands), so the line has `at` only.
+  The reader takes the place of the step before it in the same run, if that ended there. Asked of Core as a want.
+- **`crops_end` is her memory, with its `age`,** and that age can be most of the step: in the one full Work as of
+  the self-test she last looked at the field 507 ticks before the end of 600.
+- **`return` for a maid with a home area arrives at the edge of that area,** many blocks before `to_at` (46 blocks
+  asked, 37 walked). It is read with the walks to her master, apart from walks to a place.
+- **`term` is Ecliptic Seasons' own name in capitals** (`SPRING_EQUINOX`); `season` is lower case.
+
+### A first reading, and what it is worth
+
+On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by
+**a constant, not a ratio**: actual minus expected is -4 ticks at the quarter, the median and the three quarters,
+and the median is -4 in each of the three distance bands (the least is -15, the most +37). The ratios by distance
+(0.78 under 16 blocks, 0.93 from 16 to 48, 0.97 from 48) are that constant and little more. She counts as arrived
+2.5 blocks before the target, which is where the ticks go.
+
+This is a flat test world with scripted walks: it says how the two numbers relate when nothing is in the way, and
+that the reader should look at the difference as well as the ratio. It is not a statistic of play, and none is
+fixed from it.
 
 ## Examples
 

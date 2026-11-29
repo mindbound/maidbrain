@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 11:56 (the lead gave Planner the game instance's folder to read, saves included: her outcome log is read where the game writes it; see "Team, channel and conventions").
+Last updated: 2026-11-29, 13:09 (0.24.1 ships the two walk fields; the self-test's 315 lines read: one defect found in them and told to Core, a first reading of walks; see "Open threads").
+Before that: 2026-11-29, 11:56 (the lead gave Planner the game instance's folder to read, saves included: her outcome log is read where the game writes it; see "Team, channel and conventions").
 Before that: 2026-11-29, 11:51 (0.24.0, the outcome log, is built with the planner's fields; read in the code against the note; a reader for the lines; two small additions asked of Core; see "Open threads").
 Before that: 2026-11-29, 07:30 (the lead decided the two asks on the outcome log: raw lines 60 game days, step lines for plain errands too).
 Before that: 2026-11-29, 07:25 (the outcome log's fields, by name and type, answered to Core: `planner/outcome-log-fields.md`; see "Open threads").
@@ -514,18 +515,36 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     `believed` is of every container at the place and its `found` only of those opened, so her memory is judged from
     `boxes`.
   - **The reader:** `planner/experiments/outcomes/read_outcomes.py` checks every line against the note and prints a
-    first reading (no statistic is fitted). Tried on nine lines made by hand from Core's code (`sample.jsonl`) and
-    on ten lines made wrong on purpose, all ten caught. It has not read a line a game wrote.
-  - **Asked of Core on the channel (11:52), both one value in `walk`:** `planned_at` (how far into the walk the plan
-    behind `expected` was searched) and `left` (she left the walk out partway). Additive; the reader takes lines
-    with and without them. Also asked: a copy of the self-test's outcome files where Planner can read them.
+    first reading (no statistic is fitted). Tried on nine lines made by hand from Core's code (`sample.jsonl`), on
+    ten lines made wrong on purpose (all ten caught), and since 13:05 on the self-test's 315.
+  - **Asked of Core on the channel (11:52), both one value in `walk`, and built the same day as 0.24.1 (commit
+    de9380a; its jar seen in `mods` at 13:04):** `planned_at` (how far into the walk the plan behind `expected` was
+    searched) and `left` (she left the walk out partway). Additive; the reader takes lines with and without them.
+    Her track record, the daily line, detail on failures and the feedback buttons moved to 0.24.2.
+  - **The self-test's lines read (13:05):** Core put a full run's 9 files in
+    `claude-tmp\claude\outcomes-selftest-0.24.0\` (315 lines of 0.24.0). The checker passed all of them; reading
+    them by eye then found what it had not been written to see, and it was taught afterwards. Details in the note,
+    "Found in the lines":
+    - **One defect, told to Core at 13:08:** a container step's start is recorded twice when its visit starts over
+      (5 of 62 container steps; four after being set aside, one with no pause). The line then lists its kind twice,
+      and a Take's `believed` is her memory after she had already taken. `items`, `boxes` and `found` are right. The
+      checker reports these lines; a Take's `believed` is read only on steps never set aside. Still so in 0.24.1.
+    - **Two smaller things, told with it:** `fit` missing on a Store that had put everything away before it was set
+      aside; a Work as line has no `place` (asked as a want: those lines are kept with no limit).
+    - **Lesson for Planner:** the code reading called the build clean, and it was not. A checker written from the
+      same reading agrees with it. Lines are read by eye before a format is called right.
+  - **A first reading of walks (the self-test's flat world, 59 walks to a place):** her pathfinder's ticks are off
+    by a constant, not a ratio: actual minus expected is -4 ticks at the quarter, the median and the three quarters,
+    in every distance band. The ratio by distance (0.78, 0.93, 0.97) is that constant. So the reader prints the
+    difference beside the ratio. Scripted walks on flat ground: no statistic is fixed from it.
   - **Waits for:** lines. From the self-test (Core) for the format; from play for everything else. A log of play
     is in the world's save (`data/maidbrain/outcomes/<her uuid>.jsonl`), which Planner reads in place since
     11:54 (the instance's folder, see "Team, channel and conventions"; not into git: it holds coordinates). At
-    11:55 0.24.0 was in `mods` and loaded (the game started at 11:44), and `New World` had no `outcomes` folder
-    yet: no errand or run had ended under it. Two weeks of lines are read before any statistic is fixed; the
-    checker runs on the first day's.
-  - **Then, on Core's side:** 0.24.1 (her track record, the daily line, detail on failures, the lead's feedback
+    13:04 0.24.1 was in `mods` and `New World` had no `outcomes` folder yet: the lead had not played since (the
+    launch at 11:44 went to the main menu only, to try two mod updates). The lead's test run is next. Two weeks
+    of lines are read before any statistic is fixed; the checker runs on the first day's, and the first lines are
+    read by eye.
+  - **Then, on Core's side:** 0.24.2 (her track record, the daily line, detail on failures, the lead's feedback
     buttons), then routines phase 3, for which Planner writes the exact spec changes when Core starts it.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
   Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No

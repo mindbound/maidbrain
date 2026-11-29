@@ -14,8 +14,12 @@ the format: the main `README.md`, *The outcome log*; what the planner asked for 
   Work as steps one by one, runs by routine and version.
 
 `sample.jsonl` is nine lines **made by hand** from Core's code (`outcomes/Outcomes.java` at 0.24.0), to try the
-reader on. No game wrote them: until the reader has been run over lines of the self-test or of play, it is checked
-against Planner's reading of the code only.
+reader on; no game wrote them.
+
+Run so far (2026-11-29): the 315 lines of a full self-test run of 0.24.0 (Core's copy,
+`claude-tmp\claude\outcomes-selftest-0.24.0\` on the PC). 5 lines with something wrong, all the same thing: a
+container step whose start was recorded twice lists its kind twice (told to Core). Reading those lines by eye is
+what found it; the check for it was added afterwards. No line of play yet.
 
 A log of real play holds coordinates of the lead's base. Such a file stays out of git, like the recordings. On
 the PC it is read where the game writes it (the reader only reads):

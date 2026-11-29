@@ -17,7 +17,10 @@ How it reads, where the lines leave a choice:
   - a walk left out partway is not a walk that fell short;
   - walks to her master are read apart from walks to a place: the target moves;
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
-    thing. A kind's believed is of every container she remembers at the place, its found only of those she opened.
+    thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
+  - a Take's believed is used only for steps never set aside: picked up again, the step's start is recorded a second
+    time (0.24.0, 0.24.1), believed is then her memory after she had already taken, and the kinds are listed twice.
+    The checker reports those lines.
 
 A log of real play holds coordinates of the lead's base: such a file stays out of git, like the recordings.
 """
@@ -174,6 +177,8 @@ def check_step(o, ids, bad, want):
             bad.append("moved %d of %s where %d were found" % (k["moved"], k.get("item"), k["found"]))
         if is_int(k.get("asked")) and k["asked"] > 0 and is_int(k.get("moved")) and k["moved"] > k["asked"]:
             bad.append("moved %d of %s where %d were asked" % (k["moved"], k.get("item"), k["asked"]))
+    if twice(o):
+        bad.append("the same kind twice (the step's start was recorded twice: a kind's believed and the moved summed over kinds are not to be trusted)")
     if "boxes" in o or "opened" in o or "known" in o:
         want("opened", lambda v: is_int(v) and v >= 0)
         want("known", lambda v: is_int(v) and v >= 0)
@@ -218,6 +223,16 @@ def check_step(o, ids, bad, want):
             bad.append("worked %d ticks in a step of %d" % (o["worked"], o["ticks"]))
     elif "asked" in o:
         want("asked", lambda v: is_int(v) and v >= 0)
+
+
+def twice(o):
+    """A take or a store whose kinds hold the same entry more than once. A routine's step names one kind, and a
+    plain errand's Take or Store names each kind once, so this is the step's start recorded again (0.24.0 and 0.24.1,
+    when she picks the step up after it was set aside). A hand-over may rightly name a kind twice: two asks joined."""
+    if o.get("op") not in ("take", "store") or not isinstance(o.get("kinds"), list):
+        return False
+    seen = [json.dumps(k, sort_keys=True) for k in o["kinds"] if isinstance(k, dict)]
+    return len(seen) != len(set(seen))
 
 
 def quantiles(values):
@@ -281,6 +296,9 @@ def reading(lines, show):
                 print("      %s blocks: %s" % ("%d and more" % lo if hi > 10 ** 6 else "%d to %d" % (lo, hi), quantiles(band)))
         if stamped:
             print("      made within %d ticks of setting out only: %s" % (AT_START, quantiles([w["actual"] / w["expected"] for w in whole if w.get("planned_at", 0) <= AT_START])))
+        if whole:
+            print("    actual - expected in ticks, the same walks (she counts as arrived a few blocks before the target):")
+            print("      " + quantiles([w["actual"] - w["expected"] for w in whole]))
         part = [w["actual"] / w["expected"] for w in got if w.get("expected") and w.get("partial")]
         print("    actual / expected, no plan reached (a lower bound was all she had): " + quantiles(part))
         speed = [w["dist"] / w["actual"] * 20 for w in got if w.get("dist", 0) >= 8]
@@ -303,16 +321,28 @@ def reading(lines, show):
         n, kinds, same = by_age[i]
         print("  %-15s %3d containers, %4d kinds, %4d as believed%s" % (names[i], n, kinds, same, "  (%.0f%%)" % (100 * same / kinds) if kinds else ""))
     print("  first looks: %d" % first)
-    takes = [(o, k) for o in steps if o.get("op") == "take" for k in o.get("kinds", []) if isinstance(k, dict) and k.get("item")]
-    knew = [(o, k) for o, k in takes if "believed" in k and k.get("asked", 0) > 0 and k["believed"] >= k["asked"]]
-    print("  takes of a counted kind: %d; she believed enough was there in %d, and got all of it in %d" % (
-        sum(1 for _, k in takes if k.get("asked", 0) > 0), len(knew), sum(1 for _, k in knew if k.get("moved", 0) >= k["asked"])))
+    takes = [(o, k) for o in steps if o.get("op") == "take" and not twice(o) and o.get("paused", 0) == 0
+             for k in o.get("kinds", []) if isinstance(k, dict) and k.get("item")]
+    counted = [(o, k) for o, k in takes if k.get("asked", 0) > 0]
+    knew = [(o, k) for o, k in counted if k.get("believed", -1) >= k["asked"]]
+    short = [(o, k) for o, k in counted if 0 <= k.get("believed", -1) < k["asked"]]
+    print("  takes of a counted kind, steps never set aside: %d" % len(counted))
+    print("    she believed enough was there in %d, and got all of it in %d" % (len(knew), sum(1 for _, k in knew if k.get("moved", 0) >= k["asked"])))
+    print("    she believed less than asked was there in %d, and got all of it all the same in %d" % (len(short), sum(1 for _, k in short if k.get("moved", 0) >= k["asked"])))
+    print("    she had no memory of the place in %d, and got all of it in %d" % (
+        sum(1 for _, k in counted if "believed" not in k), sum(1 for _, k in counted if "believed" not in k and k.get("moved", 0) >= k["asked"])))
+    stores = [o for o in steps if o.get("op") == "store" and o.get("outcome") in ("done", "failed")]
+    print("  stores that ran to their end: %d; all of it went in %d, not all %d, not written %d" % (
+        len(stores), sum(1 for o in stores if o.get("fit") is True), sum(1 for o in stores if o.get("fit") is False), sum(1 for o in stores if "fit" not in o)))
 
     work = [o for o in steps if o.get("op") == "work_as"]
     print("\nWork as: %d steps" % len(work))
+    by_id = defaultdict(list)
+    for o in steps:
+        by_id[(o["_file"], o.get("in"))].append(o)
     for o in work[-show:]:
         print("  day %s  %s at %s%s: worked %s of %s; gain %s%s; crops %s -> %s; %s" % (
-            o.get("day"), o.get("task", "?"), o.get("place", "?"), ", " + o["season"] if o.get("season") else "",
+            o.get("day"), o.get("task", "?"), where(o, by_id[(o["_file"], o.get("in"))]), ", " + o["season"] if o.get("season") else "",
             o.get("worked"), o.get("asked"), o.get("gain", {}), " (bag touched)" if o.get("bag_left") else "",
             crops(o.get("crops")), crops(o.get("crops_end")), o.get("outcome")))
 
@@ -340,6 +370,20 @@ def left_out(o):
     that is done with its walk short. Not a walk that failed to arrive."""
     w = o["walk"]
     return bool(w.get("left")) or (o.get("outcome") == "done" and w.get("short", 0) > 0)
+
+
+def where(o, siblings):
+    """Where a step was done: its place; else the place of the step before it in the same run or errand, if that
+    ended within 4 blocks of where this one began (a Work as names no place: she works where she stands); else the spot."""
+    if o.get("place"):
+        return o["place"]
+    before = [x for x in siblings if x.get("t", 0) <= o.get("t", 0) - o.get("ticks", 0) + 1 and x is not o and x.get("place")]
+    if before and is_pos(o.get("at")):
+        last = max(before, key=lambda x: x.get("t", 0))
+        end = (last.get("walk") or {}).get("to_at")
+        if is_pos(end) and (last.get("walk") or {}).get("short") == 0 and max(abs(a - b) for a, b in zip(end, o["at"])) <= 4:
+            return last["place"] + " (from the step before)"
+    return "%s" % (o.get("at"),)
 
 
 def crops(c):
