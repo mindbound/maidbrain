@@ -1,0 +1,246 @@
+# The outcome log: the fields the planner asks for
+
+2026-11-29, 07:25. Planner's answer to Core's request on the channel (`m1795929291121-core-outcome-fields`,
+"The outcome log is next: which fields do you want, by name and type?"). The log is Core's and so is its
+format; what is here are requests, each with what it is for, so that Core can cut knowingly. The lead's
+decisions as Core reports them (07:13): 0.24.0 is the log only, one line per outcome in
+`data/maidbrain/outcomes/<her uuid>.jsonl`; 0.24.1 is what she sees of it and the lead's feedback on an outcome.
+
+Names checked against the source at 6edba22 (0.23.5); what was looked at is listed at the end.
+
+## In short
+
+1. **Core's draft for every line: all of it kept.** Asked on top: typed names beside `what`, a pointer from a
+   step to its run, the time it was paused, and where she was.
+2. **The planner's four, as Core wrote them,** with a few numbers more: for `work_as` the ticks asked; for the
+   container steps what was asked and moved, and a small record per container opened; for a walk its
+   straight-line distance and how far short it ended.
+3. **The roll-up: not yet, for the planner.** Asked instead: raw lines kept 60 game days. Seven game days are
+   about two hours and twenty minutes of play, and a statistic chosen before the first line exists is a guess. A
+   guess is given all the same, in case the raw lines cannot stay.
+4. **Predictions: later.** One name is reserved. The two predictions her code already makes (how long a walk
+   will take; how many she believes are in a chest) are in the fields above, and that is where "finding out"
+   starts.
+5. **Two asks go beyond what was approved on 2026-11-27** and are the lead's to decide: the longer keeping of
+   raw lines, and step lines for plain errands as well as for a routine's actions.
+
+**Need** in the tables: **M** a step model or a kill criterion cannot be had without it; **W** wanted: cheap
+at the hook, and it lets past days be replayed through the simulator once that exists; **L** later.
+
+## What each number is for
+
+| The planner needs | To | From these fields |
+|---|---|---|
+| How long a walk takes against what the pathfinder said | Add the real spread to the travel times; kill criterion "duration off by more than 50% (median)" | `walk.expected`, `walk.actual`, `walk.partial`, `walk.dist`, `walk.short` |
+| How often a believed count is still right, by its age | The staleness of a belief (one rate, or one a place); `take` as an action that may find nothing | `kinds[].believed`, `.age`, `.found`; `boxes` |
+| How often a step ends how | Failure chances by why key, for each kind of step and place | `op`, `place`, `outcome`, `why`, `by` |
+| What a task yields, where, when | `work_as` as statistics and nothing else | `task`, `asked`, `worked`, `gain`, `bag_left`, `crops`, `season` |
+| How long handling takes | Step times beyond the walk | `ticks`, `paused`, `walk.actual`, `opened` |
+| Whether a run did what it was for, and in what time | Kill criterion "Brier above 0.15"; choosing between versions | run lines: `routine`, `hash`, `as`, `outcome`, `ticks`, `paused` |
+| The state a run started from | Replaying past runs in the simulator on the day it is written | `bag`, `at`, `def` lines |
+
+## Every line
+
+Core's names are kept. Types as asked; "absent" means the key is left out, not null.
+
+| Name | Type | Meaning | Need |
+|---|---|---|---|
+| `v` | int | Format version, 1 | Core's |
+| `id` | string | Core's | Core's |
+| `in` | string | On a step: the `id` of the run or errand it is part of. Absent elsewhere | M |
+| `t` | int | Game time when it ended | Core's |
+| `day` | int | The day, as her journal counts it | Core's |
+| `tod` | int | Ticks of the day when it ended, 0 to 23999 (`t` cannot give it once the day is set by command) | W |
+| `kind` | string | `errand`, `run`, `step`; `def` if the lines below are taken | Core's |
+| `what` | string | Core's, for reading: the errand kind, the routine's name, the step as rendered | Core's |
+| `errand` | string | On an errand: `Errand.kind` ("fetch_items") | M |
+| `routine`, `hash`, `as` | string | On a run: its name, the hash of its JSON, and `once` or `task` | M |
+| `op` | string | On a step: its kind in the routine language's words (below) | M |
+| `line` | int | On a routine's step: its line in the routine as rendered (the "line N of M" of her context) | W |
+| `place` | string | The place it is about, as saved; absent if none | Core's |
+| `dim` | string | The dimension | W |
+| `at` | [int, int, int] | Where she stood when it began | W |
+| `outcome` | string | `done`, `failed`, `cancelled`, `stopped` | Core's |
+| `by` | string | Core's: who ended it and how. One string or two, as Core has it. The planner only tells "the world said no" (`failed`) from "someone called it off", and `outcome` does that | Core's |
+| `why` | {`key`: string, `args`: array} | The why key and its arguments | Core's |
+| `ticks` | int | Game ticks from its start to its end | Core's |
+| `paused` | int | Of those, the ticks it was set aside (an errand in between, the end of a shift, getting to safety, her own cancel). 0 if never | M |
+| `path` | {`plans`, `longest`, `walked`, `circling`: int} | Core's | Core's |
+| `items` | {`taken`, `stored`, `given`: {item id: int}} | By item id with a count. (`Errand.stored` and `.given` hold words today, "12 Wheat"; `actionStored` and `taken` hold ids.) | Core's; ids M |
+
+**`op`: one vocabulary for steps, the routine language's** (`Spec.STEPS`): `go_to`, `come_to_master`, `stay`,
+`work_as`, `take`, `store`, `look_in`, `look_around`, `hand_over`, `wait_until`. If a plain errand's steps get
+lines too (see "Two asks"), the same words by what the step does: GO_TO `go_to`, GO_TO_MASTER
+`come_to_master`, WAIT `stay`, TAKE `take`, STORE `store`, LOOK `look_in`, LOOK_AROUND `look_around`, GIVE
+`hand_over`, WORK `work_as`; the rest by their own names in lower case (`return`, `accompany`, `lead`, `follow`,
+`recover`, `flee`, `sit`). The planner's models are one a kind of step, whoever asked for the step.
+
+## 1. `work_as` steps
+
+Flat on the step line, as Core drafted.
+
+| Name | Type | Meaning | Need |
+|---|---|---|---|
+| `task` | string | TLM's task id | M |
+| `asked` | int | Ticks the step was to last (its hours times 1,000) | M |
+| `worked` | int | Ticks she was at it with the task switched on (paused time not counted) | M |
+| `gain` | {item id: int} | Her bag at the end minus at the start. Signed: seeds sown and bread eaten are negative. Kinds with no change left out | M |
+| `bag_left` | bool | Core's flag: items left her bag during the step for another reason, so `gain` is not the yield | M |
+| `crops` | {`ripe`, `total`, `age`: int} | At the start: the crop areas of her block memory within the task's reach of the spot, and the ticks since she last saw them. Absent if she never saw any | M |
+| `crops_end` | the same | At the end. With `crops` it says how much of the ripe she got, and from run to run how fast it grows back | W |
+| `season` | string | The season as the routine's `season` sensor gives it. Absent without Ecliptic Seasons | M |
+| `term` | string | The solar term. Absent without the mod | W |
+| `weather` | string | Her own reading where she stood at the start, the kind word (clear, rain, snow, thunder, fog) | W |
+
+`work_as` lines are few and each is one sample of a black box. Asked: **never rolled up**, kept as they are (see
+"The roll-up").
+
+## 2. `take`, `store`, `look_in`
+
+Core's `kinds` is kept for what was asked for, and a record per container is added. The first is what a
+`take`'s model reads (was what she believed there, there?); the second is the sample for how fast a belief
+goes stale, and every opened container gives one, whatever the step.
+
+| Name | Type | On | Meaning | Need |
+|---|---|---|---|---|
+| `kinds` | array | `take`, `store`, `hand_over` | One entry for each kind asked for | M |
+| `kinds[].item` | string | | The item id; empty if the words asked matched nothing | M |
+| `kinds[].query` | string | | The words asked, only when `item` is empty | W |
+| `kinds[].asked` | int | | How many were asked; 0 for all there is | M |
+| `kinds[].believed` | int | `take` | How many she believed were at the place when the step began (her container memory's total). Absent if she had never looked there | M |
+| `kinds[].age` | int | `take` | Ticks since the oldest of the looks that count rests on | M |
+| `kinds[].found` | int | `take` | How many were in the containers she opened, as she opened them, before she took any. The place's whole count only when `opened` equals `known` | M |
+| `kinds[].moved` | int | | How many she took, put away or handed over | M |
+| `opened` | int | all three | Containers she opened in this step | M |
+| `known` | int | all three | Containers at the place for this step (`Containers.at`) | M |
+| `free` | int | `store` | Free slots in the containers she opened, before she put anything in | M |
+| `free_believed` | int | `store` | Free slots she believed the place had when the step began (her memory's total). Absent if she had never looked there | W |
+| `fit` | bool | `store` | All of it went in | M |
+| `boxes` | array | all three | One entry for each container opened, set against her memory of it | M on `look_in`, W on the others |
+| `boxes[].at` | [int, int, int] | | The container | |
+| `boxes[].age` | int | | Ticks since she last looked in it. Absent on a first look, and then `kinds` and `same` are absent too | |
+| `boxes[].kinds` | int | | Kinds she believed were in it | |
+| `boxes[].same` | int | | Of those, the kinds found with the count she believed | |
+| `boxes[].diff` | array of {`item`, `believed`, `found`} | | The kinds that differ, and kinds new to her with `believed` 0. At most 8; absent if none | |
+| `boxes[].more` | int | | How many differing kinds were left out. Absent if none | |
+
+**One thing in the source to mind:** `ContainerSteps` writes her memory after it has moved the items (`take` or
+`store`, then `ContainerMemory.record`, around line 180). `found` and `boxes` are what the container held
+**when she opened it**, set against the memory as it was before this step touched it.
+
+## 3. Walks
+
+`walk`, on every step that begins with one (`go_to`, `come_to_master`, and the first walk of `take`, `store`,
+`look_in`, `hand_over`). The hops from one container to the next count as handling.
+
+| Name | Type | Meaning | Need |
+|---|---|---|---|
+| `dist` | int | Blocks in a straight line from where she set out to the target | M |
+| `expected` | int | Ticks the pathfinder gave. Suggested: the cost of the first plan that reaches the target, counted from the walk's start (the ticks already walked when it came are added); if none reached, the first plan's cost. Absent if no plan of ours was made (a ship, TLM's navigation) | M |
+| `partial` | bool | `expected` is from a plan that did not reach: a lower bound | M |
+| `actual` | int | Ticks from the walk's start to arriving or giving up | M |
+| `short` | int | Blocks short of the target when it ended (`bestDistance`); 0 if she arrived | M |
+| `from` | string | The place she set out from, if she stood at one; absent otherwise | W |
+| `from_at`, `to_at` | [int, int, int] | Where she set out and the target | W |
+
+## 4. Runs, errands, and three lines more
+
+| Name | Type | On | Meaning | Need |
+|---|---|---|---|---|
+| `actions` | int | run | Actions it ran | W |
+| `ended` | int | run | The line it was on when it ended without finishing | W |
+| `bag` | {item id: int} | run, errand | Her bag when it began | W |
+| `hp` | [int, int] | run, errand | Her health when it began and when it ended | W |
+| `pred` | string | run | Reserved: the id of a prediction it was started under. Nothing writes it until the simulator exists | L |
+| a `wait_until` line | step | | `op` `wait_until`, `asked` (its hours times 1,000), `ticks`, and `outcome` `done` when the condition came true (0 ticks if it already was) or `failed` with why `timeout`. It is not an action, so `Runner.actionEnded` does not see it today | W |
+| a `def` line | `kind` `def` | | `routine`, `hash`, `json`: written the first time a hash appears in her file, so that a run can be replayed after the routine store has let that version go (it keeps the first and the last 30) | W |
+
+## The roll-up
+
+**Asked: none yet for the planner, and raw lines kept 60 game days.**
+
+- Seven game days are 2 hours 20 minutes of play. The roadmap has the simulator wait until the log holds "a
+  week or two of in-game days"; with seven days of raw lines, what the simulator would be checked against is
+  gone before it is written. Roll-ups cannot be replayed.
+- Which statistic is right is not known before the first line. Yesterday's lesson was the same one: the first
+  measure chosen is seldom the one needed.
+- By Core's own estimate a busy day is about 150 lines and 30 KB; with the fields above perhaps twice that.
+  Sixty days are then under 4 MB a maid, less if old days are compressed.
+- Core's own roll-up for her track record (0.24.1) is another matter and not touched by this.
+
+**If raw lines cannot stay, the guess is this,** per subject and day:
+
+| What | Asked |
+|---|---|
+| Subjects for steps | `op` and `place`. **Not the routine's version:** a walk or a take is the same step whichever routine asks, and a key that resets at every edit starves the counts. For the walk's numbers `from` joins the key; for `work_as`, `task` and `season` |
+| Subjects for runs | `routine`, `hash`, `as` |
+| A level above each (a kind of step at any place) | Not stored. Counts, sums and bins add up, so the planner adds them itself, as long as the finest lines are kept with no time limit |
+| Outcomes | Counts by `outcome` and by `why.key` |
+| Times | `n`, `sum`, `sumsq` of `ticks - paused`, and of that minus `walk.actual` (handling) |
+| The walk's ratio `actual / expected` | A histogram, since the spread is skewed and the kill criterion is a median: 12 bins with edges 0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2, 3, 5. Only walks that arrived on a plan that reached; beside it counts of `partial` and of `short` above 0 |
+| Staleness | Per place and age (bins doubling from 1,000 ticks: under 1,000, to 2,000, to 4,000, and so on to 64,000 and over): containers looked in, kinds believed, kinds found the same. And for `take`: how often `believed` was at least `asked`, and of those how often `moved` was |
+| `work_as` | Not rolled up. Raw lines kept with no time limit: they are few, and a yield is drawn from the cases themselves, not from a mean and a spread |
+
+## Core's four questions
+
+1. **Which fields, what to add, drop or rename.** The tables above. Nothing dropped. Renamed: none of Core's;
+   typed names are added beside `what`.
+2. **The roll-up's subjects, and a level above.** Step kind and place, not the routine's version, for steps;
+   the version for runs. No level above: sums add.
+3. **A histogram in place of sum and sum of squares.** For the walk's ratio, yes, and beside the sums, not in
+   their place. For yields, neither: keep the lines.
+4. **A field for a prediction error now.** No. `pred` is reserved on run lines. What her code predicts today
+   is logged beside what happened: `walk.expected` beside `walk.actual`, `believed` beside `found`.
+
+## Two asks beyond what was approved on 2026-11-27
+
+Both are in Core's area and the lead's to decide.
+
+1. **Raw lines kept 60 game days** (`outcomes.days`), where the design of 2026-11-23 has 7.
+2. **Step lines for a plain errand's steps too,** not only for a routine's actions. A `take` asked for by
+   `fetch_items` runs the same code as a routine's, and is as good a sample. In the source every errand's step
+   ends in one place (`Errand.next`), which is why it looks cheap; if it is not, a routine's actions alone will
+   do.
+
+## Examples
+
+A routine's `take`:
+
+```json
+{"v":1,"id":"s-0412","in":"r-0409","t":1873412,"day":47,"tod":3120,"kind":"step","what":"Take 16 Wheat Seeds from storage room","op":"take","line":2,"place":"storage room","dim":"minecraft:overworld","at":[30,64,-12],"outcome":"done","ticks":112,"paused":0,"path":{"plans":3,"longest":22,"walked":24,"circling":0},"walk":{"dist":19,"expected":61,"partial":false,"actual":70,"short":0,"from":"Field","from_at":[30,64,-12],"to_at":[45,66,18]},"kinds":[{"item":"minecraft:wheat_seeds","asked":16,"believed":56,"age":5200,"found":56,"moved":16}],"opened":1,"known":4,"boxes":[{"at":[46,66,17],"age":5200,"kinds":3,"same":3}],"items":{"taken":{"minecraft:wheat_seeds":16}}}
+```
+
+A `work_as`:
+
+```json
+{"v":1,"id":"s-0413","in":"r-0409","t":1875640,"day":47,"tod":5348,"kind":"step","what":"Work as Farm for 2 hours","op":"work_as","line":4,"place":"Field","dim":"minecraft:overworld","at":[30,64,-12],"outcome":"done","ticks":2140,"paused":140,"task":"touhou_little_maid:farm","asked":2000,"worked":2000,"gain":{"minecraft:wheat":8,"minecraft:wheat_seeds":3},"bag_left":false,"crops":{"ripe":9,"total":30,"age":260},"crops_end":{"ripe":0,"total":30,"age":40},"season":"summer","term":"GRAIN_BUDS","weather":"clear"}
+```
+
+A `look_in` where one chest had changed:
+
+```json
+{"v":1,"id":"s-0431","in":"e-0430","t":1880020,"day":47,"tod":9728,"kind":"step","what":"Look in storage room","op":"look_in","place":"storage room","dim":"minecraft:overworld","at":[44,65,4],"outcome":"done","ticks":260,"paused":0,"walk":{"dist":14,"expected":44,"partial":false,"actual":47,"short":0,"to_at":[45,66,18]},"opened":4,"known":4,"boxes":[{"at":[44,66,17],"age":6608,"kinds":5,"same":5},{"at":[46,66,17],"age":6608,"kinds":3,"same":2,"diff":[{"item":"minecraft:wheat_seeds","believed":40,"found":64}]},{"at":[44,66,18],"age":41200,"kinds":2,"same":2},{"at":[46,66,18]}]}
+```
+
+A run:
+
+```json
+{"v":1,"id":"r-0409","t":1877900,"day":47,"tod":7608,"kind":"run","what":"Harvest (a3f9)","routine":"Harvest","hash":"a3f9","as":"task","place":"Field","outcome":"done","ticks":4720,"paused":140,"actions":5,"bag":{"minecraft:bread":4},"hp":[40,40],"items":{"taken":{"minecraft:wheat_seeds":16},"stored":{"minecraft:wheat":8,"minecraft:wheat_seeds":11}}}
+```
+
+The ids, hashes and numbers are made up; only the shapes are meant.
+
+## What was looked at in the source
+
+- `routine/Spec.java`: the step kinds (`STEPS`) and sensors, for `op` and `season`.
+- `world/Errand.java`: the step types, `Errand.kind`, `started` and `stepStarted`, `taken` (by id), `stored` and
+  `given` (words), `actionTaken` and `actionStored` (by id), `bestDistance`, and `next`, where every step ends.
+- `world/Errands.java`: `Outcome`, `Why(key, args)`, `done`, `fail`, `stop`, `cancel`, `end`, `walkTo`.
+- `world/ContainerSteps.java` and `ContainerMemory.java`: a container's memory is `Seen(dim, pos, time, slots,
+  free, kinds)`, written after the items are moved; `freeAt`; `Containers.at` for the containers of a place.
+- `routines/Runner.java` and `WorkAs.java`: `actionEnded`, `finished`, `stopTask`, `suspend`, the `Run`'s state;
+  a Work as step ends at `until` and puts her task back.
+- `path/Planner.java` and `BrainPath.java`: `Plan(steps, reached, expanded, nanos, cost, why)`, `partial()`, the
+  expected ticks of each step of a path.
+- `senses/BlockMemory.java`: an area's `count()` and `ripeness()`.
+- The roadmap's "Learning from experience" tab as exported on 2026-11-26 (the fields, the hooks, the sizes).

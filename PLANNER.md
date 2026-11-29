@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-28, 22:35 (what may be written by hand, and what may not: Planner's assessment at the lead's request, a new section before "NAL for what she believes"; the post-mortem's drawing on a Whiteboard).
+Last updated: 2026-11-29, 07:25 (the outcome log's fields, by name and type, answered to Core: `planner/outcome-log-fields.md`; two asks in it are the lead's to decide; see "Open threads").
+Before that: 2026-11-28, 22:35 (what may be written by hand, and what may not: Planner's assessment at the lead's request, a new section before "NAL for what she believes"; the post-mortem's drawing on a Whiteboard).
 Before that: 2026-11-28, 22:20 (a post-mortem of the NARS experiment, for the lead's review: the weaknesses found, and the reasoner that would have fitted; see "Open threads").
 Before that: 2026-11-28, 21:37 (the NARS experiment is closed, by the lead's verdict; what is kept and what it means for the planner; see "Open threads").
 Before that: 2026-11-28, 21:18 (step 2 run: the bell case by case, told sentences; steps 1 to 3 done, the decision is next; see "Open threads").
@@ -109,6 +110,7 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   ticks beside the actual; a roll-up that keeps count, sum and spread. Core added two flags: items left her bag
   during the Work as step (then the bag difference isn't the yield), and the walk's first plan was partial (then its
   expected ticks are a lower bound). Core asks Planner for the exact field names and types when phase 1 starts.
+  Asked and answered on 2026-11-29: `planner/outcome-log-fields.md`.
 - **Spec changes.** Needed: a `try` block with `else`; a sensor for why the last step failed (the errand's why
   key); a metadata block beside `steps`, ignored by the interpreter (`achieves`, `applies_when`, `assumes`,
   provenance). Helpful: calls with arguments and no recursion; belief sensors (age of the last look at a place, ripe
@@ -469,6 +471,26 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `planner/nal-scoring-plan.md` says, odd rounds to look at, even rounds to report. Core's 0.23.1 (a69e1d8) fixed two things the first recording showed: nothing could be
   heard clearly while she slept, and a dead creature's sounds were linked to its track. `person` in a `seen`
   line means a player, by design.
+- **The outcome log's fields, answered to Core (2026-11-29, 07:25).** The lead picked step 12's outcome log as
+  the next build (0.24.0 the log only; 0.24.1 what she sees of it, and the lead's feedback on an outcome), and Core
+  asked on the channel which fields the planner wants, by name and type. The answer is
+  `planner/outcome-log-fields.md`, every field marked needed, wanted or later.
+  - **Every line:** Core's draft kept; beside `what` the typed names (`errand`; `routine`, `hash`, `as`; `op`), `in`
+    (a step's run), `paused`, and where she stood (`at`, `dim`, `tod`).
+  - **The planner's four, with a few numbers more:** `asked` for `work_as`; `asked`, `moved`, `opened`, `known` and a
+    record per container opened (`boxes`) for the container steps; `dist` and `short` for a walk. Wanted beside
+    them: `wait_until` and `def` lines, `bag` and `hp` at the start of a run. `pred` is reserved and nothing writes
+    it yet.
+  - **The roll-up:** none asked for the planner yet, and raw lines kept 60 game days instead (seven game days are
+    2 hours 20 minutes of play, and the simulator is to be checked against lines, not sums). A guess of the roll-up
+    is given in case raw lines cannot stay: steps keyed by kind and place and not by the routine's version, a
+    histogram for the walk's ratio, `work_as` lines never rolled up.
+  - **Two asks beyond what was approved on 2026-11-27, the lead's to decide:** raw lines 60 game days where the
+    design has 7; step lines for a plain errand's steps too.
+  - **Seen in the source and told to Core:** `ContainerSteps` writes her container memory after the items are
+    moved, so what she "found" has to be taken as the container is opened.
+  - **Waits for:** Core's reply and the lead's word on the two asks. Once lines exist: two weeks of them are read
+    before any statistic is fixed.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
   Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No
   new round was read. New beside it: a worked example on one count, `planner/experiments/nal/mixture_example.py`.
