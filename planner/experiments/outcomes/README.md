@@ -17,5 +17,7 @@ the format: the main `README.md`, *The outcome log*; what the planner asked for 
 reader on. No game wrote them: until the reader has been run over lines of the self-test or of play, it is checked
 against Planner's reading of the code only.
 
-A log of real play holds coordinates of the lead's base. Such a file stays out of git, like the recordings; the
-place for a copy is `claude-tmp\planner\outcomes\` on the PC.
+A log of real play holds coordinates of the lead's base. Such a file stays out of git, like the recordings. On
+the PC it is read where the game writes it (the reader only reads):
+
+    PYTHONDONTWRITEBYTECODE=1 python3 read_outcomes.py "$HOME/mnt/minecraft/saves/New World/data/maidbrain/outcomes"

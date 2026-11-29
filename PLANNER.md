@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 11:51 (0.24.0, the outcome log, is built with the planner's fields; read in the code against the note; a reader for the lines; two small additions asked of Core; see "Open threads").
+Last updated: 2026-11-29, 11:56 (the lead gave Planner the game instance's folder to read, saves included: her outcome log is read where the game writes it; see "Team, channel and conventions").
+Before that: 2026-11-29, 11:51 (0.24.0, the outcome log, is built with the planner's fields; read in the code against the note; a reader for the lines; two small additions asked of Core; see "Open threads").
 Before that: 2026-11-29, 07:30 (the lead decided the two asks on the outcome log: raw lines 60 game days, step lines for plain errands too).
 Before that: 2026-11-29, 07:25 (the outcome log's fields, by name and type, answered to Core: `planner/outcome-log-fields.md`; see "Open threads").
 Before that: 2026-11-28, 22:35 (what may be written by hand, and what may not: Planner's assessment at the lead's request, a new section before "NAL for what she believes"; the post-mortem's drawing on a Whiteboard).
@@ -393,6 +394,14 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   its commit messages for the lead included (`maidbrain-commit-<topic>.txt`, and `ona-mb-commit-<topic>.txt` for
   the fork, for `git commit -F`); Core's stay in
   `claude-tmp\claude\`. Ask the lead before anything risky there.
+- **The game instance (the lead's offer, 2026-11-29, 11:54):** `C:\Games\Minecraft\instances\1.21.1\minecraft`
+  (in the PC shell `$HOME/mnt/minecraft`) is open to Planner, as it is to Core: `saves`, `logs`, `config`, `mods`.
+  **Planner only reads there.** Nothing is written, moved or renamed in it, no script is run from inside it, and
+  scripts that read it run with `PYTHONDONTWRITEBYTECODE=1`. The game may be running: a file can be half-written,
+  and a world's `.dat` files belong to the game. Her outcome log is `saves\<world>\data\maidbrain\outcomes\`
+  (the world in play is `New World`); the senses recordings are `logs\maidbrain-senses\`. What is read there holds
+  the coordinates of the lead's base: it is read in place or copied to `claude-tmp\planner\`, and not put in git,
+  the channel or the notes.
 - **Git (in effect since 2026-11-27; Core's proposal with the lead's changes).** The repo is
   https://github.com/mindbound/maidbrain, public, one branch (`main`). The PC folder is the lead's clone; only the
   lead commits, tags and pushes. The import is e0ad4f2 (tag v0.21.9, 269 files, `PLANNER.md` and `planner/` among
@@ -511,9 +520,11 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     behind `expected` was searched) and `left` (she left the walk out partway). Additive; the reader takes lines
     with and without them. Also asked: a copy of the self-test's outcome files where Planner can read them.
   - **Waits for:** lines. From the self-test (Core) for the format; from play for everything else. A log of play
-    is in the world's save (`data/maidbrain/outcomes/<her uuid>.jsonl`), which is not among Planner's folders: a
-    copy goes to `claude-tmp\planner\outcomes\` (the lead's to make, and not into git: it holds coordinates).
-    Two weeks of lines are read before any statistic is fixed; the checker can run on the first day's.
+    is in the world's save (`data/maidbrain/outcomes/<her uuid>.jsonl`), which Planner reads in place since
+    11:54 (the instance's folder, see "Team, channel and conventions"; not into git: it holds coordinates). At
+    11:55 0.24.0 was in `mods` and loaded (the game started at 11:44), and `New World` had no `outcomes` folder
+    yet: no errand or run had ended under it. Two weeks of lines are read before any statistic is fixed; the
+    checker runs on the first day's.
   - **Then, on Core's side:** 0.24.1 (her track record, the daily line, detail on failures, the lead's feedback
     buttons), then routines phase 3, for which Planner writes the exact spec changes when Core starts it.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
