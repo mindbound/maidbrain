@@ -1,0 +1,236 @@
+package local.maidbrain.outcomes;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import local.maidbrain.MaidBrain;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.storage.LevelResource;
+import org.jetbrains.annotations.Nullable;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * The outcome log's files (0.24.0): {@code data/maidbrain/outcomes/<her uuid>.jsonl} in the world, one JSON object a
+ * line, written on a thread of its own as her journal is. The first line written to a file in a server's run first
+ * drops what is older than {@code outcomes.days} game days (by game time, which a day set by command doesn't move),
+ * except a routine's {@code def} lines and Work as steps, which are kept with no limit (the planner's ask, 2026-11-29).
+ * A {@code def} line (the routine's JSON) goes in before the first line that names a hash the file doesn't hold yet.
+ */
+public final class OutcomeFiles {
+    private OutcomeFiles() {}
+
+    @Nullable private static ExecutorService io;
+    /** Per file, in this server's run: the hashes it holds a def line for (read the first time the file is written to). */
+    private static final Map<Path, Set<String>> DEFS = new HashMap<>();
+
+    public static Path dir(MinecraftServer server) {
+        return server.getWorldPath(LevelResource.ROOT).resolve("data").resolve("maidbrain").resolve("outcomes");
+    }
+
+    public static Path file(MinecraftServer server, UUID maid) {
+        return dir(server).resolve(maid + ".jsonl");
+    }
+
+    /** A routine's JSON, for its def line. */
+    record Def(String routine, String hash, String json) {}
+
+    /** Writes a line (and a def line first, if the file has none for its routine's hash yet). */
+    static void write(MinecraftServer server, UUID maid, JsonObject line, @Nullable Def def, long now, int days) {
+        Path path = file(server, maid);
+        String text = line.toString() + "\n";
+        executor().execute(() -> append(path, text, def, now, days));
+    }
+
+    private static void append(Path path, String text, @Nullable Def def, long now, int days) {
+        try {
+            Set<String> defs;
+            boolean first;
+            synchronized (OutcomeFiles.class) {
+                defs = DEFS.get(path);
+                first = defs == null;
+                if (first) {
+                    defs = java.util.Collections.synchronizedSet(new HashSet<>());
+                    DEFS.put(path, defs);
+                }
+            }
+            if (first) prune(path, now, days, defs);
+            Files.createDirectories(path.getParent());
+            StringBuilder sb = new StringBuilder();
+            if (def != null && !def.hash().isEmpty() && defs.add(def.hash())) {
+                JsonObject d = new JsonObject();
+                d.addProperty("v", Outcomes.V);
+                d.addProperty("kind", "def");
+                d.addProperty("t", now);
+                d.addProperty("routine", def.routine());
+                d.addProperty("hash", def.hash());
+                d.addProperty("json", def.json());
+                sb.append(d).append('\n');
+            }
+            sb.append(text);
+            Files.writeString(path, sb.toString(), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        } catch (IOException | RuntimeException e) {
+            MaidBrain.LOG.warn("Maid Brain: couldn't write to the outcome log {}", path, e);
+        }
+    }
+
+    /**
+     * Drops lines older than {@code days} game days (their {@code t}), keeping def lines and Work as steps; collects the
+     * hashes the file has def lines for. Rewrites the file only when something went.
+     */
+    public static int prune(Path path, long now, int days, Set<String> defs) throws IOException {
+        if (!Files.isRegularFile(path)) return 0;
+        List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
+        List<String> keep = new ArrayList<>(lines.size());
+        long oldest = now - days * 24000L;
+        int dropped = 0;
+        for (String line : lines) {
+            if (line.isBlank()) continue;
+            JsonObject o;
+            try {
+                o = JsonParser.parseString(line).getAsJsonObject();
+            } catch (RuntimeException e) {
+                keep.add(line); // not ours to judge: kept as it is
+                continue;
+            }
+            String kind = str(o, "kind");
+            if (kind.equals("def")) {
+                defs.add(str(o, "hash"));
+                keep.add(line);
+                continue;
+            }
+            JsonElement t = o.get("t");
+            boolean old = t != null && t.isJsonPrimitive() && t.getAsLong() < oldest;
+            if (old && !"work_as".equals(str(o, "op"))) {
+                dropped++;
+                continue;
+            }
+            keep.add(line);
+        }
+        if (dropped > 0) {
+            StringBuilder sb = new StringBuilder();
+            for (String l : keep) sb.append(l).append('\n');
+            Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
+            Files.writeString(tmp, sb.toString(), StandardCharsets.UTF_8);
+            Files.move(tmp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        return dropped;
+    }
+
+    private static String str(JsonObject o, String k) {
+        JsonElement e = o.get(k);
+        return e == null || !e.isJsonPrimitive() ? "" : e.getAsString();
+    }
+
+    /**
+     * Her log follows her to a new UUID (TLM's film brings a dead maid back as a new entity), as her journal does: the
+     * old lines first, then anything already written under the new UUID.
+     */
+    public static void move(MinecraftServer server, UUID from, UUID to) {
+        if (from.equals(to)) return;
+        flush();
+        Path a = file(server, from), b = file(server, to);
+        try {
+            if (!Files.isRegularFile(a)) return;
+            String old = Files.readString(a, StandardCharsets.UTF_8);
+            String now = Files.isRegularFile(b) ? Files.readString(b, StandardCharsets.UTF_8) : "";
+            Files.createDirectories(b.getParent());
+            Files.writeString(b, old + now, StandardCharsets.UTF_8);
+            Files.deleteIfExists(a);
+            synchronized (OutcomeFiles.class) {
+                DEFS.remove(a);
+                DEFS.remove(b);
+            }
+        } catch (IOException e) {
+            MaidBrain.LOG.warn("Maid Brain: couldn't move an outcome log from {} to {}", from, to, e);
+        }
+    }
+
+    /** Waits for the lines written so far to reach the disk. */
+    public static void flush() {
+        ExecutorService ex;
+        synchronized (OutcomeFiles.class) {
+            ex = io;
+        }
+        if (ex == null) return;
+        try {
+            ex.submit(() -> {}).get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            MaidBrain.LOG.warn("Maid Brain: waiting for the outcome log took too long", e);
+        }
+    }
+
+    /** At server stop: write everything; the next world has its own files. */
+    public static void stop() {
+        ExecutorService ex;
+        synchronized (OutcomeFiles.class) {
+            ex = io;
+            io = null;
+        }
+        if (ex != null) {
+            ex.shutdown();
+            try {
+                if (!ex.awaitTermination(10, TimeUnit.SECONDS)) MaidBrain.LOG.warn("Maid Brain: outcome lines still unwritten at shutdown");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        synchronized (OutcomeFiles.class) {
+            DEFS.clear();
+        }
+        Outcomes.clear();
+    }
+
+    /** For the self-test: the file's lines as JSON (after the writes so far). */
+    public static List<JsonObject> read(MinecraftServer server, UUID maid) {
+        flush();
+        List<JsonObject> out = new ArrayList<>();
+        Path path = file(server, maid);
+        if (!Files.isRegularFile(path)) return out;
+        try {
+            for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
+                if (line.isBlank()) continue;
+                try {
+                    out.add(JsonParser.parseString(line).getAsJsonObject());
+                } catch (RuntimeException ignored) {
+                }
+            }
+        } catch (IOException e) {
+            MaidBrain.LOG.warn("Maid Brain: couldn't read the outcome log {}", path, e);
+        }
+        return out;
+    }
+
+    /** For the self-test: the next write to this file prunes it again (as at the first write of a run). */
+    public static void forget(MinecraftServer server, UUID maid) {
+        flush();
+        synchronized (OutcomeFiles.class) {
+            DEFS.remove(file(server, maid));
+        }
+    }
+
+    private static synchronized ExecutorService executor() {
+        if (io == null) {
+            io = Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "Maid Brain outcome log");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        return io;
+    }
+}

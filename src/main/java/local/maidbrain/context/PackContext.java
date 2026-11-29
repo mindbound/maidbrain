@@ -95,6 +95,12 @@ public final class PackContext {
             register.registerContext(SEASON, item("maidbrain_season", "Season", Seasons::season));
         }
 
+        static String term(EntityMaid maid) {
+            var api = com.teamtea.eclipticseasons.api.EclipticSeasonsApi.getInstance();
+            if (!api.isSeasonEnabled(maid.level())) return null;
+            return api.getSolarTerm(maid.level()).name();
+        }
+
         static String mainSeason(EntityMaid maid) {
             var api = com.teamtea.eclipticseasons.api.EclipticSeasonsApi.getInstance();
             if (!api.isSeasonEnabled(maid.level())) return "none";
@@ -295,6 +301,17 @@ public final class PackContext {
      * 0.17.0, the routine sensor season(): "Spring", "Summer", "Autumn" or "Winter" from Ecliptic Seasons, else "none"
      * (no seasons in this world or without the mod).
      */
+    /** 0.24.0, for the outcome log: the solar term's name (Ecliptic Seasons' own, "GRAIN_BUDS"), or null without the mod or seasons. */
+    @org.jetbrains.annotations.Nullable
+    public static String solarTerm(EntityMaid maid) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("eclipticseasons")) return null;
+        try {
+            return Seasons.term(maid);
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     public static String seasonName(EntityMaid maid) {
         if (!net.neoforged.fml.ModList.get().isLoaded("eclipticseasons")) return "none";
         try {

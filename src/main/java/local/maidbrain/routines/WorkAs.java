@@ -61,7 +61,7 @@ public final class WorkAs {
         return s != null && s.type() == Errand.Type.WORK && !e.workBefore.isEmpty();
     }
 
-    static float radius() {
+    public static float radius() {
         try {
             return com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig.MAID_WORK_RANGE.get();
         } catch (RuntimeException | LinkageError e) {
@@ -106,6 +106,7 @@ public final class WorkAs {
             e.workBefore = maid.getTask().getUid().toString();
             Errands.saveNow(maid);
             switchTask(level, maid, task);
+            local.maidbrain.outcomes.Outcomes.workBegan(maid, s, now); // 0.24.0
             return;
         }
         if (now >= s.until()) {
@@ -113,6 +114,7 @@ public final class WorkAs {
             Errands.advanceStep(maid, e, now);
             return;
         }
+        local.maidbrain.outcomes.Outcomes.workTick(maid); // 0.24.0: a tick at it
         Brain<EntityMaid> brain = maid.getBrain();
         if (!brain.isActive(Activity.WORK) && maid.canBrainMoving()) brain.setActiveActivityIfPossible(Activity.WORK);
     }
@@ -120,6 +122,7 @@ public final class WorkAs {
     /** Puts her task back after a Work as step (also when it's cut off). */
     public static void restore(EntityMaid maid, Errand e) {
         if (e.workBefore.isEmpty() || !(maid.level() instanceof ServerLevel level)) return;
+        if (e.step() != null) local.maidbrain.outcomes.Outcomes.workEnded(maid, e.step(), level.getGameTime()); // 0.24.0
         IMaidTask before = TaskManager.findTask(ResourceLocation.tryParse(e.workBefore)).orElse(TaskManager.getIdleTask());
         e.workBefore = "";
         Errands.saveNow(maid);

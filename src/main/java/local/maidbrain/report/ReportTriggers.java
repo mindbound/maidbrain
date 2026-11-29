@@ -295,6 +295,7 @@ public final class ReportTriggers {
             if (!e.getKey().getUUID().equals(e.getValue())) {
                 ReportStore.get(server).move(e.getValue(), e.getKey().getUUID());
                 local.maidbrain.journal.Journal.move(server, e.getValue(), e.getKey().getUUID());
+                local.maidbrain.outcomes.OutcomeFiles.move(server, e.getValue(), e.getKey().getUUID()); // 0.24.0
                 local.maidbrain.senses.Events.onRevived(e.getKey(), e.getValue()); // 0.21.0: a new UUID: brought back from a film
             }
         }

@@ -116,6 +116,12 @@ public final class Runner {
 
         /** 0.21.5: this run's own id: the places it marks for itself go when it ends. */
         public String id = Long.toHexString(java.util.concurrent.ThreadLocalRandom.current().nextLong());
+        /**
+         * 0.24.0, the outcome log: when the run began (game time; 0: not yet), when it was paused (0: it isn't), and the
+         * ticks it spent paused so far; and (not saved) whether its line is written.
+         */
+        public long began, pausedAt, pausedTicks;
+        public transient boolean logged;
 
         public Run(String name, String json, boolean task) {
             this.name = name;
@@ -185,6 +191,9 @@ public final class Runner {
             if (restartAt != 0) t.putLong("restartAt", restartAt);
             if (safetySince != 0) t.putLong("safetySince", safetySince);
             if (failedAt != null) t.putString("failedAt", failedAt);
+            if (began != 0) t.putLong("began", began);
+            if (pausedAt != 0) t.putLong("pausedAt", pausedAt);
+            if (pausedTicks != 0) t.putLong("pausedTicks", pausedTicks);
             return t;
         }
 
@@ -247,6 +256,9 @@ public final class Runner {
             r.restartAt = t.getLong("restartAt");
             r.safetySince = t.getLong("safetySince");
             r.failedAt = t.contains("failedAt") ? t.getString("failedAt") : null;
+            r.began = t.getLong("began");
+            r.pausedAt = t.getLong("pausedAt");
+            r.pausedTicks = t.getLong("pausedTicks");
             return r;
         }
     }
@@ -304,7 +316,10 @@ public final class Runner {
         if (t.isEmpty()) maid.removeData(DATA.get());
         else maid.setData(DATA.get(), t);
         Errand e = Errands.get(maid);
-        if (isTask(e)) Errands.endQuietly(maid, "her routine was changed");
+        if (isTask(e)) {
+            local.maidbrain.outcomes.Outcomes.endBy(maid, "master", "routine_changed"); // 0.24.0
+            Errands.endQuietly(maid, "her routine was changed");
+        }
     }
 
     private static final java.util.Map<java.util.UUID, Run> TASK_RUNS = new java.util.concurrent.ConcurrentHashMap<>();
@@ -428,8 +443,10 @@ public final class Runner {
             Errands.routineEnded(maid, false, new Errands.Why("routine_unreadable"));
             return false;
         }
+        local.maidbrain.outcomes.Outcomes.runTick(maid, r, now); // 0.24.0
         boolean inWork = e.step() != null && e.step().type() == Errand.Type.WORK;
         if (r.task && !inWork && !onTask(maid) && !WorkAs.switching(maid)) {
+            local.maidbrain.outcomes.Outcomes.runEnded(maid, r, "cancelled", null, null, "master", "task_changed", now);
             Errands.endQuietly(maid, "her task was changed");
             saveTaskRun(maid, null);
             return false;
@@ -512,6 +529,7 @@ public final class Runner {
         Built b = build(level, maid, r, a, now);
         String line = Render.step(a.step());
         if (b.why() != null) {
+            local.maidbrain.outcomes.Outcomes.actionCouldNotStart(maid, r, a.step(), b.why(), now); // 0.24.0
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, line, "failed: " + b.why());
             Interp.actionEnded(r.st, false, b.why());
             r.failedAt = line;
@@ -520,6 +538,7 @@ public final class Runner {
             return false;
         }
         if (b.steps().isEmpty()) { // 0.21.1: nothing to do (a Store of "taken" with nothing left to put away): done, without the walk
+            local.maidbrain.outcomes.Outcomes.actionSkipped(maid, r, now); // 0.24.0: one picked up after a pause is done now
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, line, b.skipped() == null ? "nothing to do" : b.skipped());
             Interp.actionEnded(r.st, true, null);
             r.failedAt = null;
@@ -536,6 +555,7 @@ public final class Runner {
         }
         r.waitChecked = now;
         e.setSteps(b.steps(), now); // a new action for the errand's own counts (0.21.1: Errand.actionTaken and the four marks)
+        local.maidbrain.outcomes.Outcomes.actionStarted(maid, e, r, a.step(), now); // 0.24.0
         e.actionTaken.addAll(r.actionTaken); // a Take picked up after a pause: what it had taken by then counts, once
         e.actionStored.addAll(r.actionStored); // 0.21.2: and what a Store had put away
         local.maidbrain.mind.MindTrace.routineStep(maid, r.name, line, "started");
@@ -714,6 +734,7 @@ public final class Runner {
         Program.Step act = r.action();
         if (act != null && act.kind.equals("wait_until")) {
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), "the time was up");
+            local.maidbrain.outcomes.Outcomes.actionTimedOut(maid, r, now); // 0.24.0
             r.st.lastWorked = false;
             r.st.failure = null;
             r.st.actionBlock = null;
@@ -735,6 +756,7 @@ public final class Runner {
     }
 
     static void actionEnded(EntityMaid maid, Errand e, Run r, boolean worked, @Nullable String why, long now) {
+        local.maidbrain.outcomes.Outcomes.actionEnded(maid, r, worked, why, now); // 0.24.0
         Program.Step act = r.action();
         if (act != null) local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), worked ? "done" : "failed: " + why);
         Interp.actionEnded(r.st, worked, why);
@@ -761,6 +783,7 @@ public final class Runner {
             r.timedAt = maid.blockPosition();
             Program.Step act = r.action();
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, act == null ? "between steps" : Render.step(act), "no way back (" + why.told().getString() + "), going on here");
+            local.maidbrain.outcomes.Outcomes.clearFailure(maid); // 0.24.0: not the action's end
             e.setSteps(List.of(here), maid.level().getGameTime());
             save(maid, e, r);
             return true;
@@ -804,6 +827,7 @@ public final class Runner {
                 keepItems(r, e);
             }
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, act == null ? "between steps" : Render.step(act), "paused: " + why);
+            local.maidbrain.outcomes.Outcomes.paused(maid, r, now); // 0.24.0
             saveTaskRun(maid, r);
         }
         Errands.endQuietly(maid, "paused (" + why + ")");
@@ -928,6 +952,7 @@ public final class Runner {
     }
 
     static void finished(EntityMaid maid, Errand e, Run r, @Nullable String failure, long now) {
+        local.maidbrain.outcomes.Outcomes.runEnded(maid, r, failure == null ? "done" : "failed", null, failure, null, null, now); // 0.24.0
         if (maid.getOwnerUUID() != null && maid.getServer() != null) Places.get(maid.getServer()).forgetRun(maid.getOwnerUUID(), r.id); // 0.21.5
         Program.Step at = r.action();
         String where = r.failedAt != null ? r.failedAt : at == null ? null : Render.step(at);
@@ -952,6 +977,7 @@ public final class Runner {
 
     /** Her routine task stops: back to Idle, with a report of which routine stopped, where, and why. */
     static void stopTask(EntityMaid maid, Run r, String why, @Nullable Object where) {
+        local.maidbrain.outcomes.Outcomes.runEnded(maid, r, "stopped", null, why, "game", null, maid.level().getGameTime()); // 0.24.0 (after a failure: written already)
         String at = where instanceof Program.Step s ? Render.step(s) : where instanceof String w ? w : null;
         saveTaskRun(maid, null);
         Errand e = Errands.get(maid);
@@ -1019,6 +1045,15 @@ public final class Runner {
             left = s.until() - maid.level().getGameTime();
         }
         return r.name + ", at line " + (all.indexOf(act) + 1) + " of " + all.size() + " (" + Render.step(act) + ")" + (left > 0 ? ", " + minutes(left) + " left" : "");
+    }
+
+    /** 0.24.0: a step's line in its routine as rendered (the "line N of M" of her context), 0 if it isn't there. */
+    public static int lineOf(Run r, @Nullable Program.Step act) {
+        Program p = r.program();
+        if (p == null || act == null) return 0;
+        List<Program.Step> all = new ArrayList<>();
+        flat(p.steps, all);
+        return all.indexOf(act) + 1;
     }
 
     static void flat(List<Program.Step> steps, List<Program.Step> out) {

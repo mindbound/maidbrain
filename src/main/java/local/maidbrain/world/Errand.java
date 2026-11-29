@@ -275,6 +275,15 @@ public final class Errand {
     /** 0.17.2: its end is recorded (journal, report list, Mind tab) but not told again: the routine's last action reported. */
     public transient boolean quietEnd;
     public String workBefore = "";
+    /** 0.24.0, the outcome log: this errand's id in it (saved, so its steps' lines point to it after a reload). */
+    public String logId = "";
+    /** 0.24.0, not saved: counts the steps begun (a new step, a routine's next action, the errand begun), for the outcome log. */
+    public transient int seq;
+
+    /** 0.24.0: how near she got to where she was walking (blocks; {@link Double#MAX_VALUE} before any check). */
+    public double bestDistance() {
+        return bestDistance;
+    }
 
     /** 0.17.0, a routine's next action: these steps, from now. */
     public void setSteps(List<Step> next, long now) {
@@ -282,6 +291,7 @@ public final class Errand {
         steps.addAll(next);
         index = 0;
         stepStarted = now;
+        seq++;
         Step s = step();
         if (s != null && (s.type() == Type.WAIT || s.type() == Type.ACCOMPANY) && s.until() == 0) steps.set(0, s.until(now + s.count() * 1000L));
         if (s != null && s.until() < 0) steps.set(0, s.until(now - s.until())); // 0.17.2: ticks from when the step starts
@@ -384,6 +394,7 @@ public final class Errand {
 
     /** Begins it now (a queued errand when its turn comes). */
     void activate(long gameTime, boolean homeMode) {
+        seq++;
         this.started = gameTime;
         this.stepStarted = gameTime;
         this.homeMode = homeMode;
@@ -422,6 +433,7 @@ public final class Errand {
 
     void next(long gameTime) {
         index++;
+        seq++;
         stepStarted = gameTime;
         Step s = step();
         if (s != null && (s.type() == Type.WAIT || s.type() == Type.ACCOMPANY) && s.until() == 0) {
@@ -475,6 +487,7 @@ public final class Errand {
         if (sitBack != null) t.put("sitBack", sitBack.save());
         if (routine != null) t.put("routine", routine);
         if (!workBefore.isEmpty()) t.putString("workBefore", workBefore);
+        if (!logId.isEmpty()) t.putString("logId", logId);
         return t;
     }
 
@@ -525,6 +538,7 @@ public final class Errand {
             for (Tag x : t.getList("notes", Tag.TAG_STRING)) e.notes.add(x.getAsString());
             if (t.contains("routine", Tag.TAG_COMPOUND)) e.routine = t.getCompound("routine");
             e.workBefore = t.getString("workBefore");
+            e.logId = t.getString("logId");
             e.looked = t.getString("looked");
             e.seen = t.getString("seen");
             if (t.contains("check", Tag.TAG_COMPOUND)) e.check = t.getCompound("check");

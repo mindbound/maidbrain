@@ -382,6 +382,7 @@ public final class Errands {
 
     /** Failed: reported with why; the next waiting errand starts (it may still work out). */
     static void fail(EntityMaid maid, Why why) {
+        local.maidbrain.outcomes.Outcomes.failing(maid, why); // 0.24.0: for the step's line
         Errand e = get(maid);
         if (local.maidbrain.routines.Runner.isRoutine(e) && !e.routineEnding && local.maidbrain.routines.Runner.stepFailed(maid, e, why)) return; // 0.17.0
         end(maid, Outcome.FAILED, why, true, false);
@@ -489,6 +490,7 @@ public final class Errands {
         if (p == null || p.current == null || !(maid.level() instanceof ServerLevel level)) return;
         Errand e = p.current;
         if (e.step() != null && e.step().type() == Errand.Type.WORK) local.maidbrain.routines.WorkAs.restore(maid, e); // 0.17.0
+        local.maidbrain.outcomes.Outcomes.errandEnded(maid, e, outcome, why, report, trace, level.getGameTime()); // 0.24.0
         int dropped = dropQueue ? p.queue.size() : 0;
         if (dropQueue) p.queue.clear();
         Errand next = p.queue.isEmpty() ? null : p.queue.removeFirst();
@@ -721,6 +723,7 @@ public final class Errands {
         if (!brain.hasMemoryValue(ON_ERRAND.get())) brain.setMemory(ON_ERRAND.get(), Unit.INSTANCE);
         Errand.Step ws = e.step();
         if (ws != null && ws.type() == Errand.Type.WORK) { // 0.17.0: Work as runs from here, in her work activity
+            local.maidbrain.outcomes.Outcomes.tick(maid, e, now); // 0.24.0
             if (local.maidbrain.routines.Runner.isRoutine(e) && !local.maidbrain.routines.Runner.tick(level, maid, e, now)) return;
             if (get(maid) == e && e.step() == ws) local.maidbrain.routines.WorkAs.tick(level, maid, e, ws, now);
             return;
@@ -744,6 +747,7 @@ public final class Errands {
             return;
         }
         if (s.type() == Errand.Type.WORK) return; // 0.17.0: from the keeper
+        local.maidbrain.outcomes.Outcomes.tick(maid, e, now); // 0.24.0: the outcome log follows her steps
         net.minecraft.world.phys.Vec3 here = maid.position();
         if (e.lastSeen != null && e.lastSeenTime == now - 1 && e.lastSeen.distanceToSqr(here) > JUMP * JUMP) {
             stop(maid, new Why("called_away")); // a Servant Bell, a Trumpet, a command: someone wants her elsewhere
@@ -786,6 +790,7 @@ public final class Errands {
                     Plan waiting = plan(maid);
                     if (waiting != null && !waiting.queue.isEmpty()) { // 0.13.1: another errand waits: on to it; the last one comes to her master
                         e.goingOn = waiting.queue.getFirst().what;
+                        local.maidbrain.outcomes.Outcomes.skipped(maid, e); // 0.24.0: no line for a walk she leaves out
                         e.index = e.steps.size() - 1;
                         advance(maid, e, now);
                         return;
@@ -841,6 +846,7 @@ public final class Errands {
                     return;
                 }
                 MaidItems.Given given = MaidItems.giveTo(maid, player, s.item(), s.label(), s.count());
+                local.maidbrain.outcomes.Outcomes.gave(maid, s.item(), s.count(), given.count()); // 0.24.0
                 if (given.count() > 0) {
                     e.given.add(given.describe());
                     Errand.takeOff(e.carried, s.item(), given.count()); // 0.21.1: handed over: no longer "taken" for a later Store
@@ -870,12 +876,14 @@ public final class Errands {
                 Plan waiting = plan(maid);
                 if (waiting != null && !waiting.queue.isEmpty()) { // 0.12.1: another errand waits: on to it from here, not back first
                     e.goingOn = waiting.queue.getFirst().what;
+                    local.maidbrain.outcomes.Outcomes.skipped(maid, e); // 0.24.0: no line for a walk she leaves out
                     advance(maid, e, now);
                     return;
                 }
                 if (e.homeMode) {
                     BlockPos home = homeCenter(maid);
                     if (home == null) {
+                        local.maidbrain.outcomes.Outcomes.skipped(maid, e);
                         advance(maid, e, now);
                         return;
                     }
@@ -886,6 +894,7 @@ public final class Errands {
                 } else {
                     LivingEntity owner = masterOf.apply(maid);
                     if (owner == null || owner.level() != level) {
+                        local.maidbrain.outcomes.Outcomes.skipped(maid, e);
                         advance(maid, e, now); // following takes over once her master is about again
                         return;
                     }
@@ -914,6 +923,7 @@ public final class Errands {
     }
 
     static void advance(EntityMaid maid, Errand e, long now) {
+        local.maidbrain.outcomes.Outcomes.advancing(maid, e, now); // 0.24.0: before the step changes
         e.next(now);
         maid.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         maid.getBrain().eraseMemory(MemoryModuleType.PATH);
@@ -1000,6 +1010,27 @@ public final class Errands {
     }
 
     enum Walk { WALKING, ARRIVED, STUCK }
+
+    /**
+     * 0.24.0, for the outcome log: where a walking step goes, as it begins (a place's spot; where her master stands; her
+     * home area's centre or her master for going back), or null.
+     */
+    @Nullable
+    public static BlockPos walkTarget(EntityMaid maid, Errand.Step s) {
+        return switch (s.type()) {
+            case GO_TO -> s.pos();
+            case GO_TO_MASTER -> {
+                LivingEntity owner = masterOf.apply(maid);
+                yield owner == null || owner.level() != maid.level() ? null : owner.blockPosition();
+            }
+            case RETURN -> {
+                if (maid.isHomeModeEnable()) yield maid.getRestrictCenter();
+                LivingEntity owner = masterOf.apply(maid);
+                yield owner == null || owner.level() != maid.level() ? null : owner.blockPosition();
+            }
+            default -> null;
+        };
+    }
 
     /**
      * Walks towards a spot or an entity: the walk target set again every two seconds (TLM's and vanilla's walking do

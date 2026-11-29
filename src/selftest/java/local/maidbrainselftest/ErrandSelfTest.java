@@ -130,6 +130,7 @@ final class ErrandSelfTest {
             if (t < 40) return false; // the forced chunks load first (an entity added to a chunk still loading is lost)
             if (!setUp) {
                 setUp = true;
+                OutcomesSelfTest.since = level.getGameTime(); // 0.24.0: this run's lines from here
                 setUpWorld();
                 staticChecks();
                 a = scriptA();
@@ -186,6 +187,7 @@ final class ErrandSelfTest {
                 farthestFromHome = Math.max(farthestFromHome, Math.sqrt(flandre.blockPosition().distSqr(home)));
             }
             if (a.finished && b.finished && c.finished && d.finished && e.finished && f.finished && g.finished && pf.finished && pq.finished && pm.finished && pt.finished && pr.finished && pu.finished) {
+                OutcomesSelfTest.run(s); // 0.24.0: the outcome log the scripts left
                 cleanUp();
                 return true;
             }

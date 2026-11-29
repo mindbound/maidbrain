@@ -82,6 +82,12 @@ public final class PathTrace {
                 + (acc > 0 ? " within " + acc : "") + " (" + who + ")";
     }
 
+    /** 0.24.0: whether a search is for her errand's walk (its goals hold her walk target, and that walk is her errand's). */
+    static boolean errandWalk(EntityMaid maid, java.util.Set<net.minecraft.core.BlockPos> goals) {
+        var wt = maid.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET).orElse(null);
+        return wt != null && goals.contains(wt.getTarget().currentBlockPosition()) && local.maidbrain.world.Errands.isErrandWalk(maid, wt);
+    }
+
     static void fallback(EntityMaid maid, String why) {
         FALLBACKS.incrementAndGet();
         if (maid.getNavigation() instanceof MaidBrainNavigation nav && nav.scope() == MaidBrainNavigation.Scope.OWN) MindTrace.path(maid, "left her way to " + why, "fallback");

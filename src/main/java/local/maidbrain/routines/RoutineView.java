@@ -196,6 +196,7 @@ public final class RoutineView {
                 result(player, maid, e.name(), true, "\"" + e.name() + "\" is " + her + "'s routine now: she runs it over and over in her work shift.", List.of());
             }
             case STOP -> { // 0.17.3: the same stop as her cancel_errand "routine" (Idle also in a Work as step)
+                local.maidbrain.outcomes.Outcomes.endBy(maid, "master", "stop"); // 0.24.0
                 boolean was = Runner.stopForGood(maid) != null;
                 result(player, maid, p.name(), was, was ? her + " stopped her routine." : her + " isn't running a routine.", List.of());
             }

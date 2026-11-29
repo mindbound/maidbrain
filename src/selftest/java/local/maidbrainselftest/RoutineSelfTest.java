@@ -1622,7 +1622,7 @@ final class RoutineSelfTest {
             return e != null && e.step() != null && e.step().type() == Errand.Type.STORE && storedSoFar(e) == 2;
         }, () -> {
             net.minecraft.nbt.CompoundTag data = aya.getData(Errands.DATA.get()).copy();
-            Errands.cancel(aya, true);
+            local.maidbrain.outcomes.Outcomes.quietly(() -> Errands.cancel(aya, true)); // 0.24.0: a reload, not an end, for the outcome log
             aya.setData(Errands.DATA.get(), data);
             mark = now(); // the cancel is not this check's business
             check("routines (0.21.2): ... her errand is back from her saved data with 2 of 5 put away", Errands.get(aya) != null && storedSoFar(Errands.get(aya)) == 2,

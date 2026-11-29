@@ -703,6 +703,7 @@ public final class WorldTools {
     public static String cancel(EntityMaid maid, String which) {
         String w = which == null ? "" : which.trim().toLowerCase(java.util.Locale.ROOT);
         if (w.equals("routine")) {
+            local.maidbrain.outcomes.Outcomes.endBy(maid, "her", "cancel_routine"); // 0.24.0
             String name = local.maidbrain.routines.Runner.stopForGood(maid);
             if (name == null) return "You aren't running a routine (your task isn't Routine), so there's none to stop.";
             String usual = "You're back to your usual ways (" + (maid.isHomeModeEnable() ? "your home area" : "following your master") + ").";
@@ -720,6 +721,7 @@ public final class WorldTools {
         boolean all = !"current".equals(w);
         String stopped = you(Errands.doingNow(maid)) + " (asked: " + current.what + ")";
         List<Errand> waiting = Errands.queue(maid);
+        local.maidbrain.outcomes.Outcomes.endBy(maid, "her", "cancel_errand"); // 0.24.0
         Errands.cancel(maid, all);
         String usual = "You're back to your usual ways (" + (maid.isHomeModeEnable() ? "your home area" : "following your master") + ").";
         if (all) {

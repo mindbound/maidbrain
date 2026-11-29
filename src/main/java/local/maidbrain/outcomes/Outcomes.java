@@ -1,0 +1,1118 @@
+package local.maidbrain.outcomes;
+
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import local.maidbrain.MaidBrain;
+import local.maidbrain.MaidBrainConfig;
+import local.maidbrain.journal.Journal;
+import local.maidbrain.path.Planner;
+import local.maidbrain.routine.Program;
+import local.maidbrain.routine.Render;
+import local.maidbrain.routines.Runner;
+import local.maidbrain.routines.WorkAs;
+import local.maidbrain.senses.BlockMemory;
+import local.maidbrain.world.ContainerMemory;
+import local.maidbrain.world.Containers;
+import local.maidbrain.world.Errand;
+import local.maidbrain.world.Errands;
+import local.maidbrain.world.Places;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * The outcome log (0.24.0, roadmap step 12 phase 1): one line for each errand, each routine run and each step, with how
+ * it turned out, counted by code. Nothing of it reaches her yet (0.24.1 shows her a record from it). The fields are the
+ * design's of 2026-11-23 with the planner's (planner/outcome-log-fields.md, re-confirmed with Planner on 2026-11-29).
+ *
+ * <p>A step line is one action: a routine's action (a Take is its walk there and the taking), or a plain errand's step,
+ * a walk joined with what it was for (a walk to a place and the Take there; a walk to her master and the hand-over).
+ * {@code op} is the routine language's word for it either way. Her action under way is kept in memory (a routine
+ * paused for an errand keeps its own, to go on with); what was under way when the server stopped is lost.
+ */
+public final class Outcomes {
+    public static final int V = 1;
+
+    private Outcomes() {}
+
+    /** Her walk at the start of an action. */
+    static final class Walk {
+        final long start, pausedAtStart;
+        final BlockPos from;
+        @Nullable final BlockPos to;
+        final int dist;
+        @Nullable final String fromPlace;
+        @Nullable Long expected, actual;
+        boolean partial, reached;
+        int shortBy;
+
+        Walk(long start, long pausedAtStart, BlockPos from, @Nullable BlockPos to, @Nullable String fromPlace) {
+            this.start = start;
+            this.pausedAtStart = pausedAtStart;
+            this.from = from;
+            this.to = to;
+            this.dist = to == null ? -1 : (int) Math.round(Math.sqrt(from.distSqr(to)));
+            this.fromPlace = fromPlace;
+        }
+    }
+
+    /** A Work as step. */
+    static final class Work {
+        String task = "";
+        long asked = -1, worked;
+        @Nullable Map<String, Integer> bagStart, gain;
+        boolean bagLeft;
+        @Nullable JsonObject crops, cropsEnd;
+        @Nullable String season, term, weather;
+    }
+
+    /** One kind asked for in a container step or a hand-over. */
+    static final class Kind {
+        final String query;
+        String id;
+        final int asked;
+        int moved = -1;
+
+        Kind(String query, String id, int asked) {
+            this.query = query;
+            this.id = id;
+            this.asked = asked;
+        }
+    }
+
+    /** Her action under way: a step line to be. */
+    static final class Act {
+        final String id, in;
+        final boolean routine;
+        @Nullable final String runId, block;
+        final int index;
+        @Nullable final Errand errand;
+        final long began;
+        final String dim;
+        final BlockPos at;
+        String op = "", what = "";
+        @Nullable Integer line;
+        @Nullable String place, routineName, hash, json;
+        long pausedAt, paused, asked = -1;
+        final List<Errand.Step> steps = new ArrayList<>();
+        int lastSeq = Integer.MIN_VALUE;
+        @Nullable Walk walk;
+        int plans, longest, circling;
+        double walked;
+        @Nullable Vec3 last;
+        final Map<String, Integer> taken = new LinkedHashMap<>(), stored = new LinkedHashMap<>(), given = new LinkedHashMap<>();
+        boolean containers;
+        int known = -1, free;
+        final Set<BlockPos> opened = new HashSet<>();
+        @Nullable Integer freeBelieved;
+        @Nullable Boolean fit;
+        @Nullable Map<String, Integer> believed;
+        long believedAge = -1;
+        final Map<String, Integer> found = new HashMap<>();
+        final List<Kind> kinds = new ArrayList<>();
+        final List<JsonObject> boxes = new ArrayList<>();
+        @Nullable Work work;
+        @Nullable Errands.Why why;
+
+        Act(String id, String in, boolean routine, @Nullable String runId, @Nullable String block, int index, @Nullable Errand errand,
+            long began, String dim, BlockPos at) {
+            this.id = id;
+            this.in = in;
+            this.routine = routine;
+            this.runId = runId;
+            this.block = block;
+            this.index = index;
+            this.errand = errand;
+            this.began = began;
+            this.dim = dim;
+            this.at = at;
+        }
+    }
+
+    /** What an errand or a run began with, and the items its steps moved. */
+    static final class Totals {
+        final long began;
+        @Nullable final Map<String, Integer> bag;
+        final int hp;
+        final BlockPos at;
+        final String dim;
+        final Map<String, Integer> taken = new LinkedHashMap<>(), stored = new LinkedHashMap<>(), given = new LinkedHashMap<>();
+
+        Totals(long began, @Nullable Map<String, Integer> bag, int hp, BlockPos at, String dim) {
+            this.began = began;
+            this.bag = bag;
+            this.hp = hp;
+            this.at = at;
+            this.dim = dim;
+        }
+    }
+
+    /** Who ended what comes next, and how (set just before; read by the end it is for). */
+    record Hint(String who, String how, long t) {}
+
+    /** A kind she was asked for in a container step, for the log. */
+    public record Want(String query, String id, int asked) {}
+
+    static final Map<UUID, Act> OPEN = new ConcurrentHashMap<>(), PAUSED = new ConcurrentHashMap<>();
+    static final Map<Errand, Totals> ERRANDS = Collections.synchronizedMap(new WeakHashMap<>());
+    static final Map<String, Totals> RUNS = new ConcurrentHashMap<>();
+    static final Map<UUID, Hint> END_BY = new ConcurrentHashMap<>();
+    static final AtomicLong SEQ = new AtomicLong();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((com.github.tartaricacid.touhoulittlemaid.api.event.MaidWirelessIOEvent.MaidToChest e) -> bagTouched(e.getMaid()));
+        NeoForge.EVENT_BUS.addListener((com.github.tartaricacid.touhoulittlemaid.api.event.MaidWirelessIOEvent.ChestToMaid e) -> bagTouched(e.getMaid()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerContainerEvent.Open e) -> {
+            if (e.getContainer() instanceof com.github.tartaricacid.touhoulittlemaid.inventory.container.AbstractMaidContainer c && c.getMaid() != null) bagTouched(c.getMaid());
+        });
+    }
+
+    /** While set (the self-test standing in for a reload), errands end without lines: nothing ended in play. */
+    private static volatile boolean quiet;
+
+    /** For the self-test: runs {@code r} with no lines written for the errands it ends (a reload, simulated). */
+    public static void quietly(Runnable r) {
+        quiet = true;
+        try {
+            r.run();
+        } finally {
+            quiet = false;
+        }
+    }
+
+    static boolean on() {
+        if (quiet) return false;
+        try {
+            return MaidBrainConfig.OUTCOMES.get();
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    static int days() {
+        try {
+            return MaidBrainConfig.OUTCOME_DAYS.get();
+        } catch (IllegalStateException e) {
+            return 60;
+        }
+    }
+
+    /** At server stop. */
+    static void clear() {
+        OPEN.clear();
+        PAUSED.clear();
+        ERRANDS.clear();
+        RUNS.clear();
+        END_BY.clear();
+    }
+
+    // --- ids ----------------------------------------------------------------------------------------------------------
+
+    static String newId(String prefix, long now) {
+        return prefix + "-" + Long.toString(now, 36) + "-" + Long.toString(SEQ.incrementAndGet(), 36);
+    }
+
+    static String errandId(Errand e, long now) {
+        if (e.logId.isEmpty()) e.logId = newId("e", now);
+        return e.logId;
+    }
+
+    static String runId(Runner.Run r) {
+        return "r-" + r.id;
+    }
+
+    /** A short hash of a routine's JSON: 8 hex digits of its SHA-1. */
+    public static String hash(String json) {
+        try {
+            byte[] d = MessageDigest.getInstance("SHA-1").digest(json.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 4; i++) sb.append(String.format("%02x", d[i]));
+            return sb.toString();
+        } catch (Exception e) {
+            return Integer.toHexString(json.hashCode());
+        }
+    }
+
+    // --- hints ----------------------------------------------------------------------------------------------------------
+
+    /** Who is about to end her errand or routine, and how (her cancel_errand, her master's stop in the editor). */
+    public static void endBy(EntityMaid maid, String who, String how) {
+        END_BY.put(maid.getUUID(), new Hint(who, how, maid.level().getGameTime()));
+    }
+
+    @Nullable
+    static Hint hint(EntityMaid maid, long now) {
+        Hint h = END_BY.remove(maid.getUUID());
+        return h != null && now - h.t() <= 5 ? h : null;
+    }
+
+    // --- from the errand engine ------------------------------------------------------------------------------------------
+
+    /** Every tick of her errand with a step to do (also a Work as step): a plain errand's action opens; her walk is counted. */
+    public static void tick(EntityMaid maid, Errand e, long now) {
+        if (!on() || e == null || maid.level().isClientSide) return;
+        Errand.Step s = e.step();
+        if (s == null) return;
+        try {
+            boolean routine = Runner.isRoutine(e);
+            UUID id = maid.getUUID();
+            Act a = OPEN.get(id);
+            if (!routine) {
+                totals(maid, e, now);
+                if (a == null || a.errand != e || a.routine) {
+                    if (a != null && !a.routine) close(maid, a, "cancelled", null, "game", "lost", now);
+                    a = new Act(newId("s", now), errandId(e, now), false, null, null, 0, e, now, dim(maid), maid.blockPosition());
+                    OPEN.put(id, a);
+                }
+            } else if (a == null || !a.routine) {
+                return; // a routine between its actions
+            }
+            if (a.lastSeq != e.seq) {
+                a.lastSeq = e.seq;
+                a.steps.add(s);
+                stepBegan(maid, a, s, now);
+            }
+            Vec3 p = maid.position();
+            if (a.last != null) {
+                double d = Math.sqrt(Math.pow(p.x - a.last.x, 2) + Math.pow(p.z - a.last.z, 2));
+                if (d <= MAX_STRIDE) a.walked += d; // farther in a tick is a jump (a teleport, a portal), not walked
+            }
+            a.last = p;
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    static boolean walkType(Errand.Type t) {
+        return t == Errand.Type.GO_TO || t == Errand.Type.GO_TO_MASTER || t == Errand.Type.RETURN;
+    }
+
+    private static void stepBegan(EntityMaid maid, Act a, Errand.Step s, long now) {
+        if (a.place == null && s.pos() != null) a.place = placeName(maid, s.label());
+        if (walkType(s.type()) && a.walk == null) {
+            a.walk = new Walk(now, a.paused, maid.blockPosition(), Errands.walkTarget(maid, s), placeAt(maid, maid.blockPosition(), 6));
+        }
+        if ((s.type() == Errand.Type.WAIT) && a.asked < 0 && s.until() > now) a.asked = s.until() - now;
+        if (s.type() == Errand.Type.WORK && a.work == null) a.work = new Work();
+    }
+
+    /** A step of her errand is done and the next begins: her walk ended if it was one; a plain errand's action closes unless the next step is part of it. */
+    public static void advancing(EntityMaid maid, Errand e, long now) {
+        if (!on()) return;
+        try {
+            Act a = OPEN.get(maid.getUUID());
+            Errand.Step cur = e.step();
+            if (a == null || cur == null) return;
+            if (a.walk != null && a.walk.actual == null && walkType(cur.type())) endWalk(a, now, 0);
+            if (a.routine || a.errand != e) return;
+            Errand.Step next = e.index + 1 < e.steps.size() ? e.steps.get(e.index + 1) : null;
+            if (continues(cur, next)) return;
+            OPEN.remove(maid.getUUID());
+            close(maid, a, "done", null, null, null, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** Farther than this in one tick is not walking (a teleport, a portal). */
+    static final double MAX_STRIDE = 4;
+
+    /**
+     * A plain errand's step left out before she did anything for it (the walk back skipped as she goes straight on to
+     * the next errand, or with nowhere to go back to): no line, as there was no action. Left out partway, its walk ends
+     * there, short by what was left.
+     */
+    public static void skipped(EntityMaid maid, Errand e) {
+        if (!on()) return;
+        UUID id = maid.getUUID();
+        Act a = OPEN.get(id);
+        if (a == null || a.errand != e || a.routine) return;
+        if (a.steps.size() == 1 && a.steps.getFirst() == e.step() && a.walked == 0) OPEN.remove(id);
+        else if (a.walk != null && a.walk.actual == null && a.walk.to != null) // partway: it ends where she turned to the next
+            endWalk(a, maid.level().getGameTime(), (int) Math.round(Math.sqrt(maid.blockPosition().distSqr(a.walk.to))));
+    }
+
+    /** Whether {@code next} belongs to the same action as {@code cur}: a walk and what it was for. */
+    static boolean continues(Errand.Step cur, @Nullable Errand.Step next) {
+        if (next == null) return false;
+        Errand.Type c = cur.type(), n = next.type();
+        if (c == Errand.Type.GO_TO && (n == Errand.Type.TAKE || n == Errand.Type.STORE || n == Errand.Type.LOOK))
+            return Objects.equals(cur.pos(), next.pos()) && Objects.equals(cur.dim(), next.dim());
+        return (c == Errand.Type.GO_TO_MASTER || c == Errand.Type.GIVE) && n == Errand.Type.GIVE;
+    }
+
+    private static void endWalk(Act a, long now, int shortBy) {
+        Walk w = a.walk;
+        if (w == null || w.actual != null) return;
+        w.actual = Math.max(0, now - w.start - (a.paused - w.pausedAtStart));
+        w.shortBy = shortBy;
+    }
+
+    /** One of her errand's steps failed (why): kept for the step line. */
+    public static void failing(EntityMaid maid, Errands.Why why) {
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null) a.why = why;
+    }
+
+    /** 0.17.2's "no way back": the action goes on where she is, so that failure is not its end. */
+    public static void clearFailure(EntityMaid maid) {
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null) a.why = null;
+    }
+
+    /**
+     * Her errand ends: its action (if one is under way) and the errand get their lines; for a routine's errand, the run
+     * does, unless it is only paused or already written.
+     */
+    public static void errandEnded(EntityMaid maid, Errand e, Errands.Outcome outcome, @Nullable Errands.Why why, boolean report,
+                                   @Nullable String trace, long now) {
+        if (!on()) return;
+        try {
+            Hint h = hint(maid, now);
+            String out, who = null, how = null;
+            switch (outcome) {
+                case DONE -> out = "done";
+                case FAILED -> out = "failed";
+                default -> {
+                    if (report) {
+                        out = "stopped";
+                        who = "master";
+                        how = why == null ? null : why.key();
+                    } else {
+                        out = "cancelled";
+                        if (trace != null && trace.contains("safety")) who = "safety";
+                        else if (h != null) {
+                            who = h.who();
+                            how = h.how();
+                        } else who = "her";
+                    }
+                }
+            }
+            Errands.Why w = why;
+            if (w == null && outcome == Errands.Outcome.FAILED && !maid.isAlive()) w = new Errands.Why("died");
+            if (Runner.isRoutine(e)) {
+                Runner.Run r = Runner.run(maid, e);
+                if (r != null && !r.logged && r.pausedAt == 0) runEnded(maid, r, out, w, null, who, how, now);
+                return;
+            }
+            Act a = OPEN.get(maid.getUUID());
+            if (a != null && a.errand == e) {
+                OPEN.remove(maid.getUUID());
+                close(maid, a, out, w != null ? w : a.why, who, how, now);
+            }
+            writeErrand(maid, e, out, w, who, how, now);
+            ERRANDS.remove(e);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    // --- from the routine engine ---------------------------------------------------------------------------------------
+
+    /** Every tick of a run: when it began; a pause behind it ends. */
+    public static void runTick(EntityMaid maid, Runner.Run r, long now) {
+        if (!on()) return;
+        if (r.began == 0) {
+            r.began = now;
+            RUNS.put(runId(r), new Totals(now, bag(maid), hp(maid), maid.blockPosition(), dim(maid)));
+        }
+        if (r.pausedAt != 0) {
+            r.pausedTicks += Math.max(0, now - r.pausedAt);
+            r.pausedAt = 0;
+        }
+    }
+
+    /** A routine's action begins (its errand steps are set), or picks up after a pause. */
+    public static void actionStarted(EntityMaid maid, Errand e, Runner.Run r, Program.Step act, long now) {
+        if (!on()) return;
+        try {
+            UUID id = maid.getUUID();
+            String run = runId(r);
+            Act p = PAUSED.remove(id);
+            if (p != null && run.equals(p.runId) && Objects.equals(p.block, r.st.actionBlock) && p.index == r.st.actionIndex) {
+                p.paused += Math.max(0, now - p.pausedAt);
+                p.pausedAt = 0;
+                p.lastSeq = Integer.MIN_VALUE;
+                p.last = null;
+                OPEN.put(id, p);
+                return;
+            }
+            if (p != null) close(maid, p, "cancelled", null, "game", "not picked up", now);
+            Act old = OPEN.remove(id);
+            if (old != null) close(maid, old, "cancelled", null, "game", "lost", now);
+            Act a = new Act(newId("s", now), run, true, run, r.st.actionBlock, r.st.actionIndex, e, now, dim(maid), maid.blockPosition());
+            a.op = act.kind;
+            a.what = Render.step(act);
+            a.line = Runner.lineOf(r, act);
+            routineOf(a, r);
+            OPEN.put(id, a);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** A routine's action couldn't start (its place gone, nothing left to take, ...): a step line of its own. */
+    public static void actionCouldNotStart(EntityMaid maid, Runner.Run r, Program.Step act, String why, long now) {
+        if (!on()) return;
+        try {
+            Act a = new Act(newId("s", now), runId(r), true, runId(r), r.st.actionBlock, r.st.actionIndex, null, now, dim(maid), maid.blockPosition());
+            a.op = act.kind;
+            a.what = Render.step(act);
+            a.line = Runner.lineOf(r, act);
+            routineOf(a, r);
+            close(maid, a, "failed", new Errands.Why("start", why), null, null, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /**
+     * A routine's action had nothing to do (0.21.1: nothing left of it after a pause): if it was the one paused, it is
+     * done now; one that never began writes nothing.
+     */
+    public static void actionSkipped(EntityMaid maid, Runner.Run r, long now) {
+        if (!on()) return;
+        UUID id = maid.getUUID();
+        Act p = PAUSED.get(id);
+        if (p != null && runId(r).equals(p.runId) && Objects.equals(p.block, r.st.actionBlock) && p.index == r.st.actionIndex) {
+            PAUSED.remove(id);
+            p.paused += Math.max(0, now - p.pausedAt);
+            close(maid, p, "done", null, null, null, now);
+        }
+    }
+
+    /** A routine's action ended, done or failed (a Wait until whose condition came true is done). */
+    public static void actionEnded(EntityMaid maid, Runner.Run r, boolean worked, @Nullable String why, long now) {
+        if (!on()) return;
+        try {
+            Act a = OPEN.get(maid.getUUID());
+            if (a == null || !a.routine || !runId(r).equals(a.runId)) return;
+            OPEN.remove(maid.getUUID());
+            if (worked) close(maid, a, "done", null, null, null, now);
+            else close(maid, a, "failed", a.why != null ? a.why : new Errands.Why("step", why == null ? "" : why), null, null, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** A Wait until ran out of time. */
+    public static void actionTimedOut(EntityMaid maid, Runner.Run r, long now) {
+        if (!on()) return;
+        Act a = OPEN.get(maid.getUUID());
+        if (a == null || !a.routine || !runId(r).equals(a.runId)) return;
+        OPEN.remove(maid.getUUID());
+        close(maid, a, "failed", new Errands.Why("timeout"), null, null, now);
+    }
+
+    /** Her routine task pauses (an errand comes in, her shift ends, she gets to safety, she paused it): its action waits for it. */
+    public static void paused(EntityMaid maid, Runner.Run r, long now) {
+        if (!on()) return;
+        r.pausedAt = now;
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null && a.routine && runId(r).equals(a.runId)) {
+            OPEN.remove(maid.getUUID());
+            a.pausedAt = now;
+            PAUSED.put(maid.getUUID(), a);
+        }
+    }
+
+    /** A run ended (done, failed, stopped, cancelled): its line, once; an action of it under way or paused ends with it. */
+    public static void runEnded(EntityMaid maid, Runner.Run r, String out, @Nullable Errands.Why why, @Nullable String whyText,
+                                @Nullable String who, @Nullable String how, long now) {
+        if (!on() || r.logged) return;
+        r.logged = true;
+        if (r.began == 0) return; // it never began: nothing ran
+        try {
+            UUID id = maid.getUUID();
+            String run = runId(r);
+            String stepOut = out.equals("done") ? "cancelled" : out;
+            Act a = OPEN.get(id);
+            if (a != null && a.routine && run.equals(a.runId)) {
+                OPEN.remove(id);
+                close(maid, a, stepOut, out.equals("failed") ? (a.why != null ? a.why : why) : why, who, how, now);
+            }
+            Act p = PAUSED.get(id);
+            if (p != null && run.equals(p.runId)) {
+                PAUSED.remove(id);
+                close(maid, p, stepOut, why, who, how, now);
+            }
+            Totals tt = RUNS.remove(run);
+            JsonObject o = head(maid, run, null, "run", r.name + " (" + hash(r.json) + ")", now);
+            o.addProperty("routine", r.name);
+            o.addProperty("hash", hash(r.json));
+            o.addProperty("as", r.task ? "task" : "once");
+            tail(o, out, why != null ? why : whyText == null ? null : new Errands.Why("routine", whyText), who, how);
+            o.addProperty("ticks", Math.max(0, now - r.began));
+            o.addProperty("paused", r.pausedTicks + (r.pausedAt != 0 ? Math.max(0, now - r.pausedAt) : 0));
+            o.addProperty("actions", r.st.actions);
+            if (!out.equals("done") && r.action() != null) o.addProperty("ended", Runner.lineOf(r, r.action()));
+            if (tt != null && tt.bag != null) o.add("bag", counts(tt.bag));
+            if (tt != null) {
+                JsonArray hp = new JsonArray();
+                hp.add(tt.hp);
+                hp.add(hp(maid));
+                o.add("hp", hp);
+                items(o, tt.taken, tt.stored, tt.given);
+            }
+            write(maid, o, new OutcomeFiles.Def(r.name, hash(r.json), r.json), now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    // --- containers, hand-overs, items ------------------------------------------------------------------------------------
+
+    /** A container step begins: the containers at the place, and what her memory said of them before. */
+    public static void containersStart(EntityMaid maid, Errand.Step s, List<BlockPos> all, List<Want> wants, long now) {
+        Act a = act(maid);
+        if (a == null) return;
+        try {
+            a.containers = true;
+            a.known = all.size();
+            List<ContainerMemory.Seen> mem = memoryAt(maid, s);
+            if (!mem.isEmpty()) {
+                Map<String, Integer> b = new HashMap<>();
+                long oldest = Long.MAX_VALUE;
+                int free = 0;
+                for (ContainerMemory.Seen x : mem) {
+                    for (ContainerMemory.Kind k : x.kinds()) b.merge(k.id(), k.count(), Integer::sum);
+                    oldest = Math.min(oldest, x.time());
+                    free += x.free();
+                }
+                a.believed = b;
+                a.believedAge = Math.max(0, now - oldest);
+                a.freeBelieved = free;
+            }
+            for (Want w : wants) a.kinds.add(new Kind(w.query(), w.id(), w.asked()));
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** She opened a container (before taking or putting away): what it held, set against her memory of it. */
+    public static void containerOpened(EntityMaid maid, Errand.Step s, BlockPos c, IItemHandler h, long now) {
+        Act a = act(maid);
+        if (a == null || !a.opened.add(c.immutable())) return;
+        try {
+            Map<String, Integer> held = new LinkedHashMap<>();
+            for (int i = 0; i < h.getSlots(); i++) {
+                ItemStack st = h.getStackInSlot(i);
+                if (!st.isEmpty()) held.merge(BuiltInRegistries.ITEM.getKey(st.getItem()).toString(), st.getCount(), Integer::sum);
+            }
+            held.forEach((k, v) -> a.found.merge(k, v, Integer::sum));
+            a.free += Containers.free(h);
+            JsonObject b = new JsonObject();
+            b.add("at", pos(c));
+            ContainerMemory.Seen old = null;
+            for (ContainerMemory.Seen x : ContainerMemory.all(maid)) if (x.dim().equals(s.dim()) && x.pos().equals(c)) old = x;
+            if (old != null) {
+                Map<String, Integer> believed = new LinkedHashMap<>();
+                for (ContainerMemory.Kind k : old.kinds()) believed.merge(k.id(), k.count(), Integer::sum);
+                b.addProperty("age", Math.max(0, now - old.time()));
+                b.addProperty("kinds", believed.size());
+                int same = 0;
+                for (Map.Entry<String, Integer> en : believed.entrySet()) if (Objects.equals(held.get(en.getKey()), en.getValue())) same++;
+                b.addProperty("same", same);
+                JsonArray diff = new JsonArray();
+                int more = 0;
+                Set<String> ids = new java.util.LinkedHashSet<>(believed.keySet());
+                ids.addAll(held.keySet());
+                for (String k : ids) {
+                    int was = believed.getOrDefault(k, 0), is = held.getOrDefault(k, 0);
+                    if (was == is) continue;
+                    if (diff.size() >= 8) {
+                        more++;
+                        continue;
+                    }
+                    JsonObject d = new JsonObject();
+                    d.addProperty("item", k);
+                    d.addProperty("believed", was);
+                    d.addProperty("found", is);
+                    diff.add(d);
+                }
+                if (!diff.isEmpty()) b.add("diff", diff);
+                if (more > 0) b.addProperty("more", more);
+            }
+            a.boxes.add(b);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** A container step ends: the kinds as she resolved them (a loose name), and for putting away whether all of it went in. */
+    public static void containersEnd(EntityMaid maid, List<Want> resolved, @Nullable Boolean fit) {
+        Act a = act(maid);
+        if (a == null) return;
+        for (int i = 0; i < Math.min(resolved.size(), a.kinds.size()); i++) {
+            if (a.kinds.get(i).id.isEmpty()) a.kinds.get(i).id = resolved.get(i).id();
+        }
+        if (fit != null) a.fit = fit;
+    }
+
+    /** A hand-over step: what was asked and how many she handed over. */
+    public static void gave(EntityMaid maid, String id, int asked, int moved) {
+        Act a = act(maid);
+        if (a == null) return;
+        Kind k = new Kind("", id, asked);
+        k.moved = moved;
+        a.kinds.add(k);
+        if (moved > 0) a.given.merge(id, moved, Integer::sum);
+    }
+
+    /** Items she took, put away or handed over in this action (by id). */
+    public static void moved(EntityMaid maid, String what, String id, int n) {
+        Act a = act(maid);
+        if (a == null || n <= 0 || id.isEmpty()) return;
+        (what.equals("taken") ? a.taken : what.equals("stored") ? a.stored : a.given).merge(id, n, Integer::sum);
+    }
+
+    // --- Work as ------------------------------------------------------------------------------------------------------
+
+    /** Her task is switched for a Work as step: what she has, the crops there, the season and the weather. */
+    public static void workBegan(EntityMaid maid, Errand.Step s, long now) {
+        Act a = act(maid);
+        if (a == null) return;
+        try {
+            Work w = a.work == null ? a.work = new Work() : a.work;
+            w.task = s.item();
+            if (w.asked < 0) w.asked = Math.max(0, s.until() - now);
+            if (w.bagStart == null) {
+                w.bagStart = bag(maid);
+                if (s.pos() != null) w.crops = crops(maid, s.pos(), now);
+                String season = local.maidbrain.context.PackContext.seasonName(maid);
+                w.season = season == null || season.equals("none") ? null : season.toLowerCase(java.util.Locale.ROOT);
+                w.term = local.maidbrain.context.PackContext.solarTerm(maid);
+                w.weather = local.maidbrain.senses.Weather.here(maid).kind();
+            }
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** A tick of Work as with her task switched on. */
+    public static void workTick(EntityMaid maid) {
+        Act a = act(maid);
+        if (a != null && a.work != null) a.work.worked++;
+    }
+
+    /** Her task is put back after Work as (its end, or cut off): what she gained, the crops there now. */
+    public static void workEnded(EntityMaid maid, Errand.Step s, long now) {
+        Act a = act(maid);
+        if (a == null || a.work == null || a.work.bagStart == null) return;
+        try {
+            Map<String, Integer> end = bag(maid), gain = new LinkedHashMap<>();
+            Set<String> ids = new java.util.LinkedHashSet<>(a.work.bagStart.keySet());
+            ids.addAll(end.keySet());
+            for (String k : ids) {
+                int d = end.getOrDefault(k, 0) - a.work.bagStart.getOrDefault(k, 0);
+                if (d != 0) gain.put(k, d);
+            }
+            a.work.gain = gain;
+            if (a.paused > 0) a.work.bagLeft = true; // paused in between: what she did meanwhile is in it too
+            if (s.pos() != null) a.work.cropsEnd = crops(maid, s.pos(), now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** Something else moved items in or out of her bag (her master in her inventory, TLM's Wireless IO). */
+    static void bagTouched(@Nullable EntityMaid maid) {
+        if (maid == null || maid.level().isClientSide) return;
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null && a.work != null && WorkAs.working(maid)) a.work.bagLeft = true;
+    }
+
+    // --- her pathfinder --------------------------------------------------------------------------------------------------
+
+    /**
+     * A plan of her pathfinder for her errand's walk, searched from where she was at {@code startedAt}: counted; the
+     * first that reaches the target sets the walk's expected ticks (else the first plan's, as a lower bound).
+     */
+    public static void planned(EntityMaid maid, Planner.Plan plan, long startedAt) {
+        if (!on()) return;
+        Act a = OPEN.get(maid.getUUID());
+        if (a == null) return;
+        a.plans++;
+        if (plan.steps().size() > 1) {
+            Planner.Step s0 = plan.steps().getFirst(), s1 = plan.steps().getLast();
+            a.longest = Math.max(a.longest, (int) Math.round(Math.sqrt(Math.pow(s0.x() - s1.x(), 2) + Math.pow(s0.z() - s1.z(), 2))));
+        }
+        Walk w = a.walk;
+        if (w == null || w.actual != null || w.reached) return;
+        long e = Math.max(0, startedAt - w.start) + Math.round(plan.cost());
+        if (plan.reached()) {
+            w.expected = e;
+            w.partial = false;
+            w.reached = true;
+        } else if (w.expected == null) {
+            w.expected = e;
+            w.partial = true;
+        }
+    }
+
+    public static void circling(EntityMaid maid) {
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null) a.circling++;
+    }
+
+    // --- the lines -------------------------------------------------------------------------------------------------------
+
+    /** Her action under way, for the hooks inside a step. */
+    @Nullable
+    static Act act(EntityMaid maid) {
+        return on() ? OPEN.get(maid.getUUID()) : null;
+    }
+
+    static Totals totals(EntityMaid maid, Errand e, long now) {
+        return ERRANDS.computeIfAbsent(e, k -> new Totals(e.started, bag(maid), hp(maid), maid.blockPosition(), dim(maid)));
+    }
+
+    private static void close(EntityMaid maid, Act a, String out, @Nullable Errands.Why why, @Nullable String who, @Nullable String how, long now) {
+        try {
+            if (!a.routine) {
+                a.op = op(a.steps);
+                a.what = what(a.steps, a.op);
+            }
+            if (a.walk != null && a.walk.actual == null) {
+                int shortBy = 0;
+                Errand e = a.errand != null ? a.errand : Errands.get(maid);
+                if (!out.equals("done")) {
+                    double best = e == null ? Double.MAX_VALUE : e.bestDistance();
+                    if (best == Double.MAX_VALUE && a.walk.to != null) best = Math.sqrt(maid.blockPosition().distSqr(a.walk.to));
+                    shortBy = best == Double.MAX_VALUE ? -1 : (int) Math.round(best);
+                }
+                endWalk(a, now, shortBy);
+            }
+            JsonObject o = head(maid, a.id, a.in, "step", a.what, now);
+            o.addProperty("op", a.op);
+            if (a.line != null && a.line > 0) o.addProperty("line", a.line);
+            if (a.place != null) o.addProperty("place", a.place);
+            o.addProperty("dim", a.dim);
+            o.add("at", pos(a.at));
+            tail(o, out, why, who, how);
+            o.addProperty("ticks", Math.max(0, now - a.began));
+            o.addProperty("paused", a.paused);
+            JsonObject path = new JsonObject();
+            path.addProperty("plans", a.plans);
+            path.addProperty("longest", a.longest);
+            path.addProperty("walked", (int) Math.round(a.walked));
+            path.addProperty("circling", a.circling);
+            o.add("path", path);
+            if (a.walk != null) {
+                Walk w = a.walk;
+                JsonObject wj = new JsonObject();
+                if (w.dist >= 0) wj.addProperty("dist", w.dist);
+                if (w.expected != null) wj.addProperty("expected", w.expected);
+                if (w.expected != null) wj.addProperty("partial", w.partial);
+                wj.addProperty("actual", w.actual == null ? 0 : w.actual);
+                if (w.shortBy >= 0) wj.addProperty("short", w.shortBy);
+                if (w.fromPlace != null) wj.addProperty("from", w.fromPlace);
+                wj.add("from_at", pos(w.from));
+                if (w.to != null) wj.add("to_at", pos(w.to));
+                o.add("walk", wj);
+            }
+            if (a.asked >= 0 && a.work == null) o.addProperty("asked", a.asked);
+            if (!a.kinds.isEmpty()) {
+                JsonArray ks = new JsonArray();
+                for (Kind k : a.kinds) {
+                    JsonObject kj = new JsonObject();
+                    kj.addProperty("item", k.id);
+                    if (k.id.isEmpty() && !k.query.isEmpty()) kj.addProperty("query", k.query);
+                    kj.addProperty("asked", k.asked);
+                    if (a.op.equals("take") && !k.id.isEmpty()) {
+                        if (a.believed != null) {
+                            kj.addProperty("believed", a.believed.getOrDefault(k.id, 0));
+                            kj.addProperty("age", a.believedAge);
+                        }
+                        kj.addProperty("found", a.found.getOrDefault(k.id, 0));
+                    }
+                    int moved = k.moved >= 0 ? k.moved : (a.op.equals("take") ? a.taken : a.op.equals("store") ? a.stored : a.given).getOrDefault(k.id, 0);
+                    kj.addProperty("moved", moved);
+                    ks.add(kj);
+                }
+                o.add("kinds", ks);
+            }
+            if (a.containers) {
+                o.addProperty("opened", a.opened.size());
+                o.addProperty("known", Math.max(0, a.known));
+                if (a.op.equals("store")) {
+                    o.addProperty("free", a.free);
+                    if (a.freeBelieved != null) o.addProperty("free_believed", a.freeBelieved);
+                    if (a.fit != null) o.addProperty("fit", a.fit);
+                }
+                JsonArray bx = new JsonArray();
+                a.boxes.forEach(bx::add);
+                o.add("boxes", bx);
+            }
+            items(o, a.taken, a.stored, a.given);
+            if (a.work != null) {
+                Work w = a.work;
+                if (!w.task.isEmpty()) o.addProperty("task", w.task);
+                o.addProperty("asked", Math.max(0, w.asked));
+                o.addProperty("worked", w.worked);
+                if (w.gain != null) o.add("gain", counts(w.gain));
+                o.addProperty("bag_left", w.bagLeft);
+                if (w.crops != null) o.add("crops", w.crops);
+                if (w.cropsEnd != null) o.add("crops_end", w.cropsEnd);
+                if (w.season != null) o.addProperty("season", w.season);
+                if (w.term != null) o.addProperty("term", w.term);
+                if (w.weather != null) o.addProperty("weather", w.weather);
+            }
+            Totals t = a.routine ? (a.runId == null ? null : RUNS.get(a.runId)) : a.errand == null ? null : ERRANDS.get(a.errand);
+            if (t != null) {
+                a.taken.forEach((k, v) -> t.taken.merge(k, v, Integer::sum));
+                a.stored.forEach((k, v) -> t.stored.merge(k, v, Integer::sum));
+                a.given.forEach((k, v) -> t.given.merge(k, v, Integer::sum));
+            }
+            write(maid, o, a.json == null ? null : new OutcomeFiles.Def(a.routineName, a.hash, a.json), now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    private static void writeErrand(EntityMaid maid, Errand e, String out, @Nullable Errands.Why why, @Nullable String who, @Nullable String how, long now) {
+        Totals t = ERRANDS.get(e);
+        JsonObject o = head(maid, errandId(e, now), null, "errand", e.what, now);
+        o.addProperty("errand", e.kind);
+        for (Errand.Step s : e.steps) {
+            String p = s.pos() == null ? null : placeName(maid, s.label());
+            if (p != null) {
+                o.addProperty("place", p);
+                break;
+            }
+        }
+        o.addProperty("dim", t != null ? t.dim : dim(maid));
+        o.add("at", pos(t != null ? t.at : maid.blockPosition()));
+        tail(o, out, why, who, how);
+        o.addProperty("ticks", Math.max(0, now - e.started));
+        o.addProperty("paused", 0);
+        if (t != null && t.bag != null) o.add("bag", counts(t.bag));
+        JsonArray hp = new JsonArray();
+        hp.add(t != null ? t.hp : hp(maid));
+        hp.add(hp(maid));
+        o.add("hp", hp);
+        if (t != null) items(o, t.taken, t.stored, t.given);
+        write(maid, o, null, now);
+    }
+
+    private static JsonObject head(EntityMaid maid, String id, @Nullable String in, String kind, String what, long now) {
+        JsonObject o = new JsonObject();
+        o.addProperty("v", V);
+        o.addProperty("id", id);
+        if (in != null) o.addProperty("in", in);
+        o.addProperty("t", now);
+        MinecraftServer server = maid.getServer();
+        if (server != null) {
+            o.addProperty("day", Journal.today(server));
+            o.addProperty("tod", Math.floorMod(server.overworld().getDayTime(), 24000L));
+        }
+        o.addProperty("kind", kind);
+        o.addProperty("what", what);
+        return o;
+    }
+
+    private static void tail(JsonObject o, String out, @Nullable Errands.Why why, @Nullable String who, @Nullable String how) {
+        o.addProperty("outcome", out);
+        if (who != null) o.addProperty("by", who);
+        if (how != null) o.addProperty("how", how);
+        if (why != null && !out.equals("done")) o.add("why", why(why));
+    }
+
+    static JsonObject why(Errands.Why w) {
+        JsonObject o = new JsonObject();
+        o.addProperty("key", w.key());
+        JsonArray args = new JsonArray();
+        for (Object x : w.args()) {
+            if (x instanceof Number n) args.add(n);
+            else if (x instanceof Boolean b) args.add(b);
+            else args.add(String.valueOf(x));
+        }
+        o.add("args", args);
+        return o;
+    }
+
+    private static void items(JsonObject o, Map<String, Integer> taken, Map<String, Integer> stored, Map<String, Integer> given) {
+        if (taken.isEmpty() && stored.isEmpty() && given.isEmpty()) return;
+        JsonObject it = new JsonObject();
+        if (!taken.isEmpty()) it.add("taken", counts(taken));
+        if (!stored.isEmpty()) it.add("stored", counts(stored));
+        if (!given.isEmpty()) it.add("given", counts(given));
+        o.add("items", it);
+    }
+
+    static JsonObject counts(Map<String, Integer> m) {
+        JsonObject o = new JsonObject();
+        m.forEach(o::addProperty);
+        return o;
+    }
+
+    static JsonArray pos(BlockPos p) {
+        JsonArray a = new JsonArray();
+        a.add(p.getX());
+        a.add(p.getY());
+        a.add(p.getZ());
+        return a;
+    }
+
+    private static void write(EntityMaid maid, JsonObject o, @Nullable OutcomeFiles.Def def, long now) {
+        MinecraftServer server = maid.getServer();
+        if (server == null) return;
+        OutcomeFiles.write(server, maid.getUUID(), o, def, now, days());
+    }
+
+    private static void routineOf(Act a, Runner.Run r) {
+        a.routineName = r.name;
+        a.hash = hash(r.json);
+        a.json = r.json;
+    }
+
+    /** A plain errand's action in the routine language's word: what the walk was for, else its one step. */
+    static String op(List<Errand.Step> steps) {
+        Errand.Type main = null;
+        for (Errand.Step s : steps) {
+            Errand.Type t = s.type();
+            if (t == Errand.Type.TAKE || t == Errand.Type.STORE || t == Errand.Type.LOOK || t == Errand.Type.GIVE) {
+                main = t;
+                break;
+            }
+        }
+        if (main == null && !steps.isEmpty()) main = steps.getFirst().type();
+        if (main == null) return "";
+        return switch (main) {
+            case GO_TO -> "go_to";
+            case GO_TO_MASTER -> "come_to_master";
+            case WAIT -> "stay";
+            case TAKE -> "take";
+            case STORE -> "store";
+            case LOOK -> "look_in";
+            case LOOK_AROUND -> "look_around";
+            case GIVE -> "hand_over";
+            case WORK -> "work_as";
+            default -> main.name().toLowerCase(java.util.Locale.ROOT);
+        };
+    }
+
+    static String what(List<Errand.Step> steps, String op) {
+        Errand.Step main = null;
+        for (Errand.Step s : steps) if (!walkType(s.type())) main = main == null ? s : main;
+        if (main == null && !steps.isEmpty()) main = steps.getFirst();
+        if (main == null) return op;
+        String items = String.join(", ", main.items().stream().map(Errand.Item::describe).toList());
+        return switch (main.type()) {
+            case TAKE -> "take " + (items.isEmpty() ? "" : items + " ") + "from " + main.label();
+            case STORE -> "store " + (items.isEmpty() ? main.item() : items) + " at " + main.label();
+            case LOOK -> "look in " + main.label();
+            case GIVE -> "hand over " + (main.count() > 0 ? main.count() + " " : "") + main.label();
+            case GO_TO -> "go to " + main.label();
+            case GO_TO_MASTER -> "come to her master";
+            case WAIT -> "stay at " + main.label();
+            default -> op.replace('_', ' ') + " (" + main.label() + ")";
+        };
+    }
+
+    // --- what she has, where she is -------------------------------------------------------------------------------------
+
+    static Map<String, Integer> bag(EntityMaid maid) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        IItemHandler b = maid.getAvailableBackpackInv();
+        for (int i = 0; i < b.getSlots(); i++) {
+            ItemStack st = b.getStackInSlot(i);
+            if (!st.isEmpty()) m.merge(BuiltInRegistries.ITEM.getKey(st.getItem()).toString(), st.getCount(), Integer::sum);
+        }
+        return m;
+    }
+
+    static int hp(EntityMaid maid) {
+        return Math.round(maid.getHealth());
+    }
+
+    static String dim(EntityMaid maid) {
+        return maid.level().dimension().location().toString();
+    }
+
+    /** The household place of this name, as saved; null if there's none (her master, "back", "where she is"). */
+    @Nullable
+    static String placeName(EntityMaid maid, String label) {
+        if (maid.getOwnerUUID() == null || maid.getServer() == null || label == null || label.isBlank()) return null;
+        Places.Place p = Places.get(maid.getServer()).find(maid.getOwnerUUID(), label);
+        return p == null ? null : p.name();
+    }
+
+    /** The nearest household place within {@code within} blocks of a spot, or null. */
+    @Nullable
+    static String placeAt(EntityMaid maid, BlockPos at, int within) {
+        if (maid.getOwnerUUID() == null || maid.getServer() == null) return null;
+        String dim = dim(maid), best = null;
+        double bd = (double) within * within;
+        for (Places.Place p : Places.get(maid.getServer()).all(maid.getOwnerUUID())) {
+            if (!p.dim().equals(dim)) continue;
+            double d = p.pos().distSqr(at);
+            if (d <= bd) {
+                bd = d;
+                best = p.name();
+            }
+        }
+        return best;
+    }
+
+    /** The containers she remembers in the place's box around a step's spot. */
+    static List<ContainerMemory.Seen> memoryAt(EntityMaid maid, Errand.Step s) {
+        if (s.pos() == null || s.dim() == null) return List.of();
+        int r = MaidBrainConfig.CONTAINER_RADIUS.get(), h = MaidBrainConfig.CONTAINER_HEIGHT.get();
+        BlockPos c = s.pos();
+        List<ContainerMemory.Seen> out = new ArrayList<>();
+        for (ContainerMemory.Seen x : ContainerMemory.all(maid)) {
+            if (x.dim().equals(s.dim()) && Math.abs(x.pos().getX() - c.getX()) <= r && Math.abs(x.pos().getZ() - c.getZ()) <= r
+                    && Math.abs(x.pos().getY() - c.getY()) <= h) out.add(x);
+        }
+        return out;
+    }
+
+    /** The crop areas of her block memory within the task's reach of a spot: ripe, total, ticks since she last saw them. */
+    @Nullable
+    static JsonObject crops(EntityMaid maid, BlockPos at, long now) {
+        float r = WorkAs.radius();
+        int ripe = 0, total = 0;
+        long last = -1;
+        for (BlockMemory.Entry en : BlockMemory.of(maid).in(BlockMemory.dim(maid.level()))) {
+            if (!en.isArea() || en.centre().distSqr(at) > (double) r * r) continue;
+            int[] rr = en.ripeness();
+            if (rr[1] == 0) continue;
+            ripe += rr[0];
+            total += rr[1];
+            last = Math.max(last, en.last);
+        }
+        if (total == 0) return null;
+        JsonObject o = new JsonObject();
+        o.addProperty("ripe", ripe);
+        o.addProperty("total", total);
+        o.addProperty("age", Math.max(0, now - last));
+        return o;
+    }
+
+    private static void warn(RuntimeException ex) {
+        MaidBrain.LOG.warn("Maid Brain: the outcome log missed a line", ex);
+    }
+}

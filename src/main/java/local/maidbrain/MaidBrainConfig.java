@@ -44,6 +44,9 @@ public final class MaidBrainConfig {
     /** 0.23.0: the senses recording. */
     public static final ModConfigSpec.BooleanValue RECORD_ON_LOAD;
     public static final ModConfigSpec.IntValue RECORD_MAX_MB;
+    /** 0.24.0: the outcome log (roadmap step 12, phase 1). */
+    public static final ModConfigSpec.BooleanValue OUTCOMES;
+    public static final ModConfigSpec.IntValue OUTCOME_DAYS;
     /** 0.21.5: places she marks by herself (infection, her diary). */
     public static final ModConfigSpec.BooleanValue AUTO_PLACES;
     /** 0.21.6: her places on the master's Xaero's Minimap. */
@@ -313,6 +316,12 @@ public final class MaidBrainConfig {
         ROUTINE_VALUES = common.comment("Most value pieces worked out in one tick (the rest waits for the next tick).").defineInRange("valuesPerTick", 200, 50, 5000);
         ROUTINE_RESTART_SECONDS = common.comment("As her task: seconds between the end of one run and the start of the next.")
                 .defineInRange("restartSeconds", 10, 1, 3600);
+        common.pop();
+        common.comment("The outcome log (0.24.0, roadmap step 12): Maid Brain counts how her errands, routine runs and their steps turn",
+                "out, one line each in data/maidbrain/outcomes/<her uuid>.jsonl in the world. Nothing of it reaches her yet.").push("outcomes");
+        OUTCOMES = common.comment("Keep the outcome log at all.").define("enabled", true);
+        OUTCOME_DAYS = common.comment("Game days its lines are kept (by game time; Work as steps and routines' definitions are kept with no limit).")
+                .defineInRange("days", 60, 1, 3650);
         common.pop();
         common.comment("Her Mind trace (the console's Mind tab): what went on in her AI, kept in memory only (the last 80 events per maid).")
                 .push("mind");

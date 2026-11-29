@@ -112,6 +112,9 @@ public class MaidBrainNavigation extends MaidPathNavigation {
     private Future<Planner.Plan> pending;
     private Set<BlockPos> pendingTargets = Set.of();
     private int pendingAccuracy;
+    /** 0.24.0, the outcome log: when the worker's search began (game time), and whether it was for her errand's walk. */
+    private long pendingAt;
+    private boolean pendingErrand;
     private final Map<Long, Cached> cache = new LinkedHashMap<>(16, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, Cached> e) {
@@ -395,6 +398,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         PathTrace.circling(maid, String.format(java.util.Locale.ROOT, "near %d, %d, %d for %d ticks: step %d of %d (%s to %d, %d, %d, her feet %.2f there, hers %.2f; %s, %s)",
                 Mth.floor(pos.x), Mth.floor(pos.y), Mth.floor(pos.z), CIRCLE_TICKS, i, p.getNodeCount(), p.move(i).name().toLowerCase(java.util.Locale.ROOT), n.x, n.y, n.z,
                 p.feet(i), pos.y, maid.onGround() ? "on the ground" : "in the air", maid.isInWater() ? "in water" : "dry"), scope);
+        local.maidbrain.outcomes.Outcomes.circling(maid); // 0.24.0
     }
 
     private static double horizontal(BrainPath p, int k, Vec3 pos) {
@@ -713,6 +717,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         Planner.Plan plan = new Planner(j).record(recordSearch).search(new Planner.Request(start, List.copyOf(goals), acc, speeds(sc, askedSpeed()), budget, 1.0, nanos));
         cache.put(key, new Cached(plan, tick));
         PathTrace.planned(maid, plan, sc, about);
+        if (sc == Scope.OWN && PathTrace.errandWalk(maid, goals)) local.maidbrain.outcomes.Outcomes.planned(maid, plan, level.getGameTime()); // 0.24.0
         return plan;
     }
 
@@ -746,6 +751,8 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         Planner.Request req = new Planner.Request(start, List.copyOf(goals), acc, speeds(sc, askedSpeed()), budget, dist > 64 ? 1.2 : 1.0, 2_000_000_000L);
         pendingTargets = goals;
         pendingAccuracy = acc;
+        pendingAt = level.getGameTime();
+        pendingErrand = sc == Scope.OWN && PathTrace.errandWalk(maid, goals);
         Scope sc0 = sc;
         long copyNanos = copy.copyNanos;
         boolean rec = recordSearch;
@@ -791,6 +798,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         super.moveTo(np, sp);
         reachedAt = tick;
         stuck = 0;
+        if (pendingErrand) local.maidbrain.outcomes.Outcomes.planned(maid, full, pendingAt); // 0.24.0
     }
 
     /** Plans again from where she is to the same goal; after three that didn't get her on, she gives up (stops). */

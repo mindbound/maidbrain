@@ -1,0 +1,236 @@
+package local.maidbrainselftest;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import local.maidbrain.outcomes.OutcomeFiles;
+import net.minecraft.server.MinecraftServer;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+import static local.maidbrainselftest.SelfTest.check;
+
+/**
+ * 0.24.0, the outcome log: its file kept short by game time (a unit check), then the lines the errand and routine
+ * scripts left, read back after them: well formed, pointing to each other, and with the fields
+ * planner/outcome-log-fields.md asks for on the steps those scripts ran.
+ */
+final class OutcomesSelfTest {
+    private OutcomesSelfTest() {}
+
+    /** Game time when the errand scripts began: only lines from then on are this run's. */
+    static long since;
+
+    static final Set<String> OPS = Set.of("go_to", "come_to_master", "stay", "work_as", "take", "store", "look_in", "look_around",
+            "hand_over", "wait_until", "return", "accompany", "lead", "follow", "recover", "flee", "sit");
+    static final Set<String> OUTCOMES = Set.of("done", "failed", "cancelled", "stopped");
+
+    static void run(MinecraftServer server) {
+        pruning();
+        if (!ErrandSelfTest.ONLY.isEmpty()) return; // only some scripts ran: their lines can't be expected
+        lines(server);
+    }
+
+    /** Old lines go; Work as steps and def lines stay; the hashes of the def lines are collected. */
+    static void pruning() {
+        try {
+            Path dir = Files.createTempDirectory("maidbrain-outcomes");
+            Path f = dir.resolve("test.jsonl");
+            long now = 2_000_000;
+            String old = "{\"v\":1,\"id\":\"s-1\",\"t\":100,\"kind\":\"step\",\"op\":\"take\",\"outcome\":\"done\"}";
+            String oldWork = "{\"v\":1,\"id\":\"s-2\",\"t\":150,\"kind\":\"step\",\"op\":\"work_as\",\"outcome\":\"done\"}";
+            String def = "{\"v\":1,\"kind\":\"def\",\"t\":90,\"routine\":\"R\",\"hash\":\"abcd1234\",\"json\":\"{}\"}";
+            String recent = "{\"v\":1,\"id\":\"s-3\",\"t\":" + (now - 1000) + ",\"kind\":\"step\",\"op\":\"go_to\",\"outcome\":\"done\"}";
+            Files.writeString(f, old + "\n" + oldWork + "\n" + def + "\n" + recent + "\n", StandardCharsets.UTF_8);
+            Set<String> defs = new HashSet<>();
+            int dropped = OutcomeFiles.prune(f, now, 60, defs);
+            List<String> left = Files.readAllLines(f, StandardCharsets.UTF_8);
+            check("outcome log: an old line goes (60 game days), a Work as step and a def line stay, the def's hash is known",
+                    dropped == 1 && left.size() == 3 && !left.contains(old) && left.contains(oldWork) && left.contains(def) && left.contains(recent)
+                            && defs.contains("abcd1234"), dropped + " dropped; " + left);
+            int again = OutcomeFiles.prune(f, now, 60, new HashSet<>());
+            check("outcome log: nothing more to drop, the file left as it is", again == 0 && Files.readAllLines(f, StandardCharsets.UTF_8).equals(left), again);
+            Files.deleteIfExists(f);
+            Files.deleteIfExists(dir);
+        } catch (Exception e) {
+            check("outcome log: pruning", false, e);
+        }
+    }
+
+    /** The lines of every maid's file from this run. */
+    static void lines(MinecraftServer server) {
+        OutcomeFiles.flush();
+        Path dir = OutcomeFiles.dir(server);
+        Map<String, List<JsonObject>> byFile = new HashMap<>();
+        try (Stream<Path> files = Files.isDirectory(dir) ? Files.list(dir) : Stream.empty()) {
+            for (Path p : files.toList()) {
+                if (!p.getFileName().toString().endsWith(".jsonl")) continue;
+                List<JsonObject> mine = new ArrayList<>();
+                for (String line : Files.readAllLines(p, StandardCharsets.UTF_8)) {
+                    if (line.isBlank()) continue;
+                    JsonObject o;
+                    try {
+                        o = JsonParser.parseString(line).getAsJsonObject();
+                    } catch (RuntimeException e) {
+                        check("outcome log: every line is JSON", false, p.getFileName() + ": " + line);
+                        continue;
+                    }
+                    if (num(o, "t") >= since) mine.add(o);
+                }
+                if (!mine.isEmpty()) byFile.put(p.getFileName().toString(), mine);
+            }
+        } catch (Exception e) {
+            check("outcome log: the files can be read", false, e);
+            return;
+        }
+        List<JsonObject> all = byFile.values().stream().flatMap(List::stream).toList();
+        List<JsonObject> steps = all.stream().filter(o -> str(o, "kind").equals("step")).toList();
+        List<JsonObject> errands = all.stream().filter(o -> str(o, "kind").equals("errand")).toList();
+        List<JsonObject> runs = all.stream().filter(o -> str(o, "kind").equals("run")).toList();
+        check("outcome log: the scripts left errand, run and step lines", steps.size() >= 20 && !errands.isEmpty() && !runs.isEmpty(),
+                byFile.size() + " files; " + errands.size() + " errands, " + runs.size() + " runs, " + steps.size() + " steps");
+
+        // Well formed, every one.
+        List<String> bad = new ArrayList<>();
+        for (Map.Entry<String, List<JsonObject>> f : byFile.entrySet()) {
+            Set<String> ids = new HashSet<>(), defs = new HashSet<>();
+            for (JsonObject o : f.getValue()) {
+                String kind = str(o, "kind");
+                if (num(o, "v") != 1) bad.add("v: " + o);
+                if (kind.equals("def")) {
+                    defs.add(str(o, "hash"));
+                    continue;
+                }
+                if (!Set.of("errand", "run", "step").contains(kind)) bad.add("kind: " + o);
+                if (!ids.add(str(o, "id"))) bad.add("id twice: " + str(o, "id"));
+                if (!OUTCOMES.contains(str(o, "outcome"))) bad.add("outcome: " + o);
+                long ticks = num(o, "ticks"), paused = num(o, "paused");
+                if (ticks < 0 || paused < 0 || paused > ticks + 1) bad.add("ticks/paused: " + o);
+                if (!o.has("day") || !o.has("tod") || !o.has("what")) bad.add("day/tod/what: " + o);
+                if (kind.equals("run") && !defs.contains(str(o, "hash"))) bad.add("run before its def: " + o);
+                if (kind.equals("step")) {
+                    if (!OPS.contains(str(o, "op"))) bad.add("op: " + o);
+                    if (!o.has("in") || !o.has("dim") || !o.has("at") || !o.has("path")) bad.add("in/dim/at/path: " + o);
+                    if (str(o, "in").startsWith("r-") && !defs.contains(routineHash(f.getValue(), str(o, "in")))
+                            && f.getValue().stream().anyMatch(x -> str(x, "id").equals(str(o, "in")))) bad.add("step's run without a def: " + o);
+                    if (o.has("walk") && (num(o.getAsJsonObject("walk"), "actual") > ticks + 1)) bad.add("walk longer than its step: " + o);
+                }
+                if (o.has("why") && !o.getAsJsonObject("why").has("key")) bad.add("why without a key: " + o);
+                if (str(o, "outcome").equals("done") && o.has("why")) bad.add("done with a why: " + o);
+            }
+        }
+        check("outcome log: every line well formed (v 1, kind, unique id, outcome, ticks and paused, def before a run's line)",
+                bad.isEmpty(), bad.size() + (bad.isEmpty() ? "" : ": " + bad.subList(0, Math.min(5, bad.size()))));
+
+        // The steps point to their errand or run.
+        int pointing = 0, found = 0;
+        List<String> lost = new ArrayList<>();
+        for (List<JsonObject> f : byFile.values()) {
+            Set<String> ends = new HashSet<>();
+            for (JsonObject o : f) if (!str(o, "kind").equals("step") && !str(o, "kind").equals("def")) ends.add(str(o, "id"));
+            for (JsonObject o : f) {
+                if (!str(o, "kind").equals("step") || !str(o, "in").startsWith("e-")) continue;
+                pointing++;
+                if (ends.contains(str(o, "in"))) found++;
+                else lost.add(str(o, "what"));
+            }
+        }
+        check("outcome log: a plain errand's steps point to its errand line", pointing > 0 && found >= pointing * 0.95,
+                found + " of " + pointing + (lost.isEmpty() ? "" : "; not found: " + lost.subList(0, Math.min(3, lost.size()))));
+
+        // The fields the planner asked for, on steps the scripts ran.
+        JsonObject take = first(steps, o -> str(o, "op").equals("take") && str(o, "outcome").equals("done") && o.has("walk") && o.has("kinds"));
+        check("outcome log: a Take: its walk (dist, actual, short 0) and what was asked, found and moved, the containers opened and known",
+                take != null && num(take.getAsJsonObject("walk"), "dist") >= 0 && num(take.getAsJsonObject("walk"), "actual") > 0
+                        && num(take.getAsJsonObject("walk"), "short") == 0 && kindsOk(take, "found") && num(take, "opened") >= 1 && num(take, "known") >= 1
+                        && take.has("boxes") && take.has("items"), take);
+        JsonObject store = first(steps, o -> str(o, "op").equals("store") && o.has("fit"));
+        check("outcome log: a Store: free slots found, whether all of it fit, what was moved", store != null && store.has("free") && kindsOk(store, null), store);
+        JsonObject look = first(steps, o -> str(o, "op").equals("look_in") && o.has("boxes") && o.getAsJsonArray("boxes").size() > 0);
+        check("outcome log: a look in: one box for each container opened", look != null && num(look, "opened") == look.getAsJsonArray("boxes").size(), look);
+        JsonObject seenBefore = first(steps, o -> o.has("boxes") && o.getAsJsonArray("boxes").asList().stream()
+                .anyMatch(b -> b.getAsJsonObject().has("age") && b.getAsJsonObject().has("kinds") && b.getAsJsonObject().has("same")));
+        check("outcome log: a container seen before: its age, the kinds believed in it, how many were found as believed", seenBefore != null, seenBefore);
+        JsonObject give = first(steps, o -> str(o, "op").equals("hand_over") && o.has("kinds"));
+        check("outcome log: a hand-over: what was asked and handed over", give != null && kindsOk(give, null), give);
+        JsonObject work = first(steps, o -> str(o, "op").equals("work_as") && o.has("task"));
+        check("outcome log: a Work as: the task, the ticks asked and worked, what she gained", work != null && num(work, "asked") > 0
+                && num(work, "worked") > 0 && work.has("gain") && work.has("bag_left"), work);
+        JsonObject failed = first(steps, o -> str(o, "outcome").equals("failed") && o.has("why"));
+        check("outcome log: a failed step with its why key", failed != null, failed);
+        JsonObject called = first(all, o -> (str(o, "outcome").equals("stopped") || str(o, "outcome").equals("cancelled")) && o.has("by"));
+        check("outcome log: something stopped or cancelled, saying by whom", called != null, called);
+        JsonObject run = first(runs, o -> o.has("routine") && o.has("hash") && o.has("as") && num(o, "actions") >= 1);
+        check("outcome log: a run: its routine, hash, how it ran, its actions", run != null, run);
+        List<JsonObject> routineSteps = steps.stream().filter(o -> str(o, "in").startsWith("r-")).toList();
+        check("outcome log: a routine's steps carry their line", !routineSteps.isEmpty() && routineSteps.stream().allMatch(o -> num(o, "line") >= 1),
+                routineSteps.size() + " routine steps");
+        JsonObject expected = first(steps, o -> o.has("walk") && o.getAsJsonObject("walk").has("expected"));
+        check("outcome log: a walk with the pathfinder's expected ticks", expected != null, expected);
+        // 0.24.0: the walk back skipped as she goes straight on had a line, done in no time over 44 blocks
+        List<JsonObject> instant = steps.stream().filter(o -> str(o, "outcome").equals("done") && o.has("walk")
+                && num(o.getAsJsonObject("walk"), "actual") == 0 && num(o.getAsJsonObject("walk"), "dist") > 6).toList();
+        check("outcome log: no walk done in no time from far off (a walk she left out has no line)", instant.isEmpty(), instant.stream().limit(2).toList());
+        // and a test's teleport is not walked: no more blocks walked than a walker could in the ticks the step took
+        List<JsonObject> leaps = steps.stream().filter(o -> o.has("path") && num(o.getAsJsonObject("path"), "walked") > 1 + 4 * num(o, "ticks")).toList();
+        check("outcome log: blocks walked within what the ticks allow (a teleport is not walked)", leaps.isEmpty(), leaps.stream().limit(2).toList());
+        JsonObject errand = first(errands, o -> o.has("errand") && o.has("hp") && o.has("bag"));
+        check("outcome log: an errand: its kind, her health and bag when it began", errand != null, errand);
+        List<JsonObject> waits = steps.stream().filter(o -> str(o, "op").equals("wait_until")).toList();
+        check("outcome log: a Wait until: the ticks it was to wait; failed only with why timeout (or it couldn't start)",
+                waits.stream().allMatch(OutcomesSelfTest::waitOk), waits.size() + " Wait until: " + waits.stream().filter(o -> !waitOk(o)).limit(2).toList());
+    }
+
+    static boolean waitOk(JsonObject o) {
+        String out = str(o, "outcome"), key = o.has("why") ? str(o.getAsJsonObject("why"), "key") : "";
+        if (key.equals("start")) return true;
+        if (!o.has("asked")) return false;
+        return !out.equals("failed") || key.equals("timeout") || key.equals("step");
+    }
+
+    static String routineHash(List<JsonObject> f, String runId) {
+        for (JsonObject o : f) if (str(o, "id").equals(runId)) return str(o, "hash");
+        return "";
+    }
+
+    static boolean kindsOk(JsonObject o, String need) {
+        if (!o.has("kinds")) return false;
+        for (JsonElement k : o.getAsJsonArray("kinds")) {
+            JsonObject kj = k.getAsJsonObject();
+            if (!kj.has("item") || !kj.has("asked") || !kj.has("moved")) return false;
+            if (need != null && !kj.has(need) && !str(kj, "item").isEmpty()) return false; // a loose name nothing matched has no count
+        }
+        return o.getAsJsonArray("kinds").size() > 0;
+    }
+
+    static JsonObject first(List<JsonObject> list, Predicate<JsonObject> p) {
+        for (JsonObject o : list) if (p.test(o)) return o;
+        return null;
+    }
+
+    static String str(JsonObject o, String k) {
+        if (o == null) return "";
+        JsonElement e = o.get(k);
+        return e == null || !e.isJsonPrimitive() ? "" : e.getAsString();
+    }
+
+    static long num(JsonObject o, String k) {
+        if (o == null) return -1;
+        JsonElement e = o.get(k);
+        try {
+            return e == null || !e.isJsonPrimitive() ? -1 : e.getAsLong();
+        } catch (RuntimeException ex) {
+            return -1;
+        }
+    }
+}

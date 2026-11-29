@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import local.maidbrain.outcomes.Outcomes;
 
 /**
  * The container steps of an errand (0.10.0): taking things from the containers at a place, putting things into them,
@@ -104,6 +105,7 @@ final class ContainerSteps {
         Visit vs = e.visit;
         if (vs == null) {
             vs = e.visit = start(level, maid, e, s);
+            local.maidbrain.outcomes.Outcomes.containersStart(maid, s, vs.all, wants(s, vs), now); // 0.24.0
             if (vs.all.isEmpty()) {
                 if (s.type() == Errand.Type.LOOK) {
                     e.looked = "";
@@ -173,6 +175,7 @@ final class ContainerSteps {
             case 1 -> {
                 maid.getLookControl().setLookAt(Vec3.atCenterOf(c));
                 if (now - vs.phaseAt < HANDLE_TICKS) return;
+                local.maidbrain.outcomes.Outcomes.containerOpened(maid, s, c, h, now); // 0.24.0: as she opened it, before anything moved
                 switch (s.type()) {
                     case TAKE -> take(maid, e, vs, c, h);
                     case STORE -> store(maid, e, vs, c, h);
@@ -368,10 +371,30 @@ final class ContainerSteps {
             if (!rest.isEmpty()) h.insertItem(i, rest, false); // shouldn't happen: it fit a moment ago
             int n = got.getCount() - rest.getCount();
             if (n <= 0) continue;
+            local.maidbrain.outcomes.Outcomes.moved(maid, "taken", w.id, n); // 0.24.0
             w.got += n;
             if (w.name.isEmpty()) w.name = got.getHoverName().getString();
             addTaken(e, w.query, w.id, w.name, n);
         }
+    }
+
+    /**
+     * 0.24.0, for the outcome log: the kinds a container step was asked for (a Take's as resolved so far; a Store's as
+     * listed, or what she set out to put away for "all" and "taken", 0 for all of it).
+     */
+    static List<Outcomes.Want> wants(Errand.Step s, Visit vs) {
+        List<Outcomes.Want> out = new ArrayList<>();
+        switch (s.type()) {
+            case TAKE -> {
+                for (Want w : vs.wants) out.add(new Outcomes.Want(w.query, w.id, w.count));
+            }
+            case STORE -> {
+                if (!s.items().isEmpty()) for (Errand.Item it : s.items()) out.add(new Outcomes.Want(it.query(), it.id(), it.count()));
+                else for (String id : vs.left.keySet()) out.add(new Outcomes.Want("", id, 0));
+            }
+            default -> {}
+        }
+        return out;
     }
 
     static void addTaken(Errand e, String query, String id, String name, int n) {
@@ -406,6 +429,7 @@ final class ContainerSteps {
                 if (!rest.isEmpty()) break; // that container is full for it
             }
             if (moved > 0) {
+                local.maidbrain.outcomes.Outcomes.moved(maid, "stored", en.getKey(), moved); // 0.24.0
                 e.stored.add(moved + " " + l.name);
                 Errand.takeOff(e.carried, en.getKey(), moved); // 0.21.1: put away: no longer "taken" for a later Store
                 Errand.add(e.actionStored, "", en.getKey(), l.name, moved, false); // 0.21.2: this Store's own count so far
@@ -458,6 +482,7 @@ final class ContainerSteps {
     }
 
     private static void finish(ServerLevel level, EntityMaid maid, Errand e, Errand.Step s, Visit vs, long now) {
+        local.maidbrain.outcomes.Outcomes.containersEnd(maid, wants(s, vs), s.type() == Errand.Type.STORE ? vs.left.values().stream().allMatch(l -> l.count <= 0) : null); // 0.24.0
         if (vs.phase > 0 && vs.i < vs.order.size()) Containers.close(level, maid, vs.order.get(vs.i), vs.front);
         if (vs.unreachable > 0) e.notes.add("you couldn't get to " + vs.unreachable + (vs.unreachable == 1 ? " container" : " containers") + " there");
         if (vs.busy > 0) e.notes.add(vs.busy + (vs.busy == 1 ? " container was" : " containers were") + " in use (someone had it open), so you left it");

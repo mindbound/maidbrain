@@ -34,6 +34,7 @@ public final class MaidBrain {
         local.maidbrain.senses.Events.register(); // 0.21.0: her recent events
         local.maidbrain.senses.Hearing.register(); // 0.22.0: her hearing
         local.maidbrain.senses.Recorder.register(); // 0.23.0: /maidbrain record: what she perceives, to a file
+        local.maidbrain.outcomes.Outcomes.register(); // 0.24.0: the outcome log (her bag touched during Work as)
         local.maidbrain.senses.Audible.register(modBus); // 0.22.0: what sounds are to her (a data map)
         local.maidbrain.world.PlaceSweep.register(); // 0.21.5: temporary places go
         local.maidbrain.world.PlaceSync.register(); // 0.21.6: her places on the master's map
@@ -62,6 +63,7 @@ public final class MaidBrain {
         NeoForge.EVENT_BUS.addListener(local.maidbrain.report.ReportTriggers::onServerTick);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
             local.maidbrain.journal.Journal.stop();
+            local.maidbrain.outcomes.OutcomeFiles.stop(); // 0.24.0
             local.maidbrain.mind.MindTrace.clear();
             local.maidbrain.journal.Diary.reset();
         });
