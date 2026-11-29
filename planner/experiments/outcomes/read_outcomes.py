@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+"""Reads her outcome log the way the planner's models will.
+
+    python3 read_outcomes.py FILE_OR_FOLDER [...] [--check-only] [--show N]
+
+The log is Core's (0.24.0): data/maidbrain/outcomes/<her uuid>.jsonl in a world, one JSON object a line. The fields
+are in planner/outcome-log-fields.md and in the README ("The outcome log").
+
+Two things are done here, and nothing is fitted:
+  1. every line is checked against what the planner asked for (names, types, what belongs on which line);
+  2. a first reading is printed: how steps ended, walks against what her pathfinder said, how well her memory of
+     containers held, what Work as gave, how runs went. Counts, medians, and the cases themselves where they are few.
+
+How it reads, where the lines leave a choice:
+  - a walk's ticks against her pathfinder's are counted only for steps that were never set aside (paused 0): a step
+    picked up later walks again from somewhere else, and its walk's ticks hold both walks;
+  - a walk left out partway is not a walk that fell short;
+  - walks to her master are read apart from walks to a place: the target moves;
+  - her memory of containers is judged container by container (boxes), where believed and found are of the same
+    thing. A kind's believed is of every container she remembers at the place, its found only of those she opened.
+
+A log of real play holds coordinates of the lead's base: such a file stays out of git, like the recordings.
+"""
+import argparse
+import glob
+import json
+import os
+import statistics
+import sys
+from collections import Counter, defaultdict
+
+OPS = {"go_to", "come_to_master", "stay", "work_as", "take", "store", "look_in", "look_around", "hand_over", "wait_until",
+       "return", "accompany", "lead", "follow", "recover", "flee", "sit"}
+OUTCOMES = {"done", "failed", "cancelled", "stopped"}
+AGES = (1000, 2000, 4000, 8000, 16000, 32000, 64000)
+RATIO_EDGES = (0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 3.0, 5.0)
+AT_START = 5  # a plan searched within this many ticks of setting out counts as made as she set out
+TO_MASTER = {"come_to_master", "hand_over", "return", "follow", "accompany", "lead"}  # the target is a person, or may be
+DIST_BANDS = ((0, 16), (16, 48), (48, 10 ** 9))  # a walk ends a few blocks before its target: short walks read low
+
+
+def load(paths):
+    """The lines of every file named (a folder: its .jsonl files), each with the file it came from and its number."""
+    files = []
+    for p in paths:
+        files += sorted(glob.glob(os.path.join(p, "*.jsonl"))) if os.path.isdir(p) else [p]
+    lines, broken = [], []
+    for f in files:
+        with open(f, encoding="utf-8") as fh:
+            for n, text in enumerate(fh, 1):
+                if not text.strip():
+                    continue
+                try:
+                    o = json.loads(text)
+                except ValueError as e:
+                    broken.append("%s:%d not JSON (%s)" % (os.path.basename(f), n, e))
+                    continue
+                o["_file"], o["_n"] = os.path.basename(f), n
+                lines.append(o)
+    return files, lines, broken
+
+
+def is_int(x):
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def is_pos(x):
+    return isinstance(x, list) and len(x) == 3 and all(is_int(v) for v in x)
+
+
+def is_counts(x):
+    return isinstance(x, dict) and all(isinstance(k, str) and is_int(v) for k, v in x.items())
+
+
+def check(o, ids):
+    """What is wrong with one line, as a list of words; empty if nothing."""
+    bad = []
+
+    def want(name, test, where=o, must=True):
+        if name not in where:
+            if must:
+                bad.append("no " + name)
+            return False
+        if not test(where[name]):
+            bad.append("%s is %r" % (name, where[name]))
+            return False
+        return True
+
+    want("v", lambda v: v == 1)
+    want("t", is_int)
+    kind = o.get("kind")
+    if kind == "def":
+        for name in ("routine", "hash", "json"):
+            want(name, lambda v: isinstance(v, str))
+        return bad
+    if kind not in ("errand", "run", "step"):
+        return bad + ["kind is %r" % kind]
+    want("id", lambda v: isinstance(v, str) and v)
+    want("day", is_int)
+    want("tod", lambda v: is_int(v) and 0 <= v < 24000)
+    want("what", lambda v: isinstance(v, str))
+    want("outcome", lambda v: v in OUTCOMES)
+    want("ticks", lambda v: is_int(v) and v >= 0)
+    want("paused", lambda v: is_int(v) and v >= 0)
+    if "why" in o:
+        w = o["why"]
+        if not (isinstance(w, dict) and isinstance(w.get("key"), str) and isinstance(w.get("args"), list)):
+            bad.append("why is %r" % (w,))
+        if o.get("outcome") == "done":
+            bad.append("a why on one that is done")
+    for name in ("by", "how", "place", "dim"):
+        want(name, lambda v: isinstance(v, str), must=False)
+    if "items" in o:
+        it = o["items"]
+        if not (isinstance(it, dict) and it and all(k in ("taken", "stored", "given") and is_counts(v) for k, v in it.items())):
+            bad.append("items is %r" % (it,))
+    want("bag", is_counts, must=False)
+    want("hp", lambda v: isinstance(v, list) and len(v) == 2 and all(is_int(x) for x in v), must=False)
+    if kind == "errand":
+        want("errand", lambda v: isinstance(v, str) and v)
+        want("at", is_pos)
+    elif kind == "run":
+        for name in ("routine", "hash"):
+            want(name, lambda v: isinstance(v, str) and v)
+        want("as", lambda v: v in ("once", "task"))
+        want("actions", lambda v: is_int(v) and v >= 0)
+        want("ended", is_int, must=False)
+    else:
+        check_step(o, ids, bad, want)
+    return bad
+
+
+def check_step(o, ids, bad, want):
+    want("op", lambda v: v in OPS)
+    if want("in", lambda v: isinstance(v, str) and v) and o["in"] not in ids:
+        bad.append("in %s: no such errand or run in the file" % o["in"])
+    want("at", is_pos)
+    want("line", lambda v: is_int(v) and v > 0, must=False)
+    if want("path", lambda v: isinstance(v, dict)):
+        for name in ("plans", "longest", "walked", "circling"):
+            want(name, lambda v: is_int(v) and v >= 0, where=o["path"])
+    active = o.get("ticks", 0) - o.get("paused", 0) if is_int(o.get("ticks")) and is_int(o.get("paused")) else None
+    if "walk" in o and want("walk", lambda v: isinstance(v, dict)):
+        w = o["walk"]
+        want("actual", lambda v: is_int(v) and v >= 0, where=w)
+        want("from_at", is_pos, where=w)
+        for name in ("dist", "expected", "short", "planned_at", "first"):
+            want(name, lambda v: is_int(v) and v >= 0, where=w, must=False)
+        want("to_at", is_pos, where=w, must=False)
+        want("from", lambda v: isinstance(v, str), where=w, must=False)
+        if ("expected" in w) != ("partial" in w):
+            bad.append("walk has expected without partial, or the other way")
+        want("partial", lambda v: isinstance(v, bool), where=w, must=False)
+        want("left", lambda v: isinstance(v, bool), where=w, must=False)
+        if active is not None and is_int(w.get("actual")) and w["actual"] > active + 1:
+            bad.append("walk took %d of the step's %d active ticks" % (w["actual"], active))
+    op = o.get("op")
+    if "kinds" in o and not isinstance(o["kinds"], list):
+        bad.append("kinds is %r" % (o["kinds"],))
+    for k in o["kinds"] if isinstance(o.get("kinds"), list) else []:
+        if not isinstance(k, dict):
+            bad.append("a kind is %r" % (k,))
+            continue
+        want("item", lambda v: isinstance(v, str), where=k)
+        want("asked", lambda v: is_int(v) and v >= 0, where=k)
+        want("moved", lambda v: is_int(v) and v >= 0, where=k)
+        for name in ("believed", "age", "found"):
+            want(name, lambda v: is_int(v) and v >= 0, where=k, must=False)
+        if ("believed" in k) != ("age" in k):
+            bad.append("a kind with believed and no age, or the other way")
+        if op == "take" and k.get("item") and "found" not in k:
+            bad.append("a take's kind with no found")
+        if is_int(k.get("found")) and is_int(k.get("moved")) and k["moved"] > k["found"]:
+            bad.append("moved %d of %s where %d were found" % (k["moved"], k.get("item"), k["found"]))
+        if is_int(k.get("asked")) and k["asked"] > 0 and is_int(k.get("moved")) and k["moved"] > k["asked"]:
+            bad.append("moved %d of %s where %d were asked" % (k["moved"], k.get("item"), k["asked"]))
+    if "boxes" in o or "opened" in o or "known" in o:
+        want("opened", lambda v: is_int(v) and v >= 0)
+        want("known", lambda v: is_int(v) and v >= 0)
+        if want("boxes", lambda v: isinstance(v, list)):
+            if is_int(o.get("opened")) and len(o["boxes"]) != o["opened"]:
+                bad.append("%d boxes for %d opened" % (len(o["boxes"]), o["opened"]))
+            for b in o["boxes"]:
+                if not isinstance(b, dict):
+                    bad.append("a box is %r" % (b,))
+                    continue
+                want("at", is_pos, where=b)
+                if "age" in b:
+                    for name in ("age", "kinds", "same"):
+                        want(name, lambda v: is_int(v) and v >= 0, where=b)
+                    if is_int(b.get("same")) and is_int(b.get("kinds")) and b["same"] > b["kinds"]:
+                        bad.append("a box with more the same than believed")
+                    changed = len(b.get("diff", [])) + b.get("more", 0)
+                    if is_int(b.get("same")) and is_int(b.get("kinds")) and changed < b["kinds"] - b["same"]:
+                        bad.append("a box whose diff is shorter than what changed")
+                elif "kinds" in b or "same" in b or "diff" in b:
+                    bad.append("a first look with kinds, same or diff")
+                for d in b.get("diff", []):
+                    if not (isinstance(d, dict) and isinstance(d.get("item"), str) and is_int(d.get("believed")) and is_int(d.get("found"))):
+                        bad.append("a diff entry is %r" % (d,))
+                    elif d["believed"] == d["found"]:
+                        bad.append("a diff entry that does not differ")
+        if op == "store":
+            want("free", lambda v: is_int(v) and v >= 0)
+            want("fit", lambda v: isinstance(v, bool), must=False)
+            want("free_believed", lambda v: is_int(v) and v >= 0, must=False)
+    if op == "work_as":
+        want("asked", lambda v: is_int(v) and v >= 0)
+        want("worked", lambda v: is_int(v) and v >= 0)
+        want("bag_left", lambda v: isinstance(v, bool))
+        want("task", lambda v: isinstance(v, str), must=False)
+        want("gain", is_counts, must=False)
+        for name in ("crops", "crops_end"):
+            want(name, lambda v: isinstance(v, dict) and all(is_int(v.get(x)) for x in ("ripe", "total", "age")) and v["ripe"] <= v["total"], must=False)
+        for name in ("season", "term", "weather"):
+            want(name, lambda v: isinstance(v, str), must=False)
+        if active is not None and is_int(o.get("worked")) and o["worked"] > o.get("ticks", 0) + 1:
+            bad.append("worked %d ticks in a step of %d" % (o["worked"], o["ticks"]))
+    elif "asked" in o:
+        want("asked", lambda v: is_int(v) and v >= 0)
+
+
+def quantiles(values):
+    v = sorted(values)
+    if not v:
+        return "none"
+    def q(p):
+        return v[min(len(v) - 1, int(p * len(v)))]
+    return "n %d  least %.2f  quarter %.2f  median %.2f  three quarters %.2f  most %.2f" % (len(v), v[0], q(0.25), statistics.median(v), q(0.75), v[-1])
+
+
+def bins(values, edges):
+    out = [0] * (len(edges) + 1)
+    for x in values:
+        out[sum(1 for e in edges if x >= e)] += 1
+    return out
+
+
+def reading(lines, show):
+    steps = [o for o in lines if o.get("kind") == "step"]
+    runs = [o for o in lines if o.get("kind") == "run"]
+    errands = [o for o in lines if o.get("kind") == "errand"]
+    days = [o["day"] for o in lines if is_int(o.get("day"))]
+    print("Lines: %d steps, %d runs, %d errands, %d routine texts; days %s" % (
+        len(steps), len(runs), len(errands), sum(1 for o in lines if o.get("kind") == "def"),
+        "%d to %d" % (min(days), max(days)) if days else "none"))
+
+    print("\nHow steps ended (cancelled and stopped say nothing about the world):")
+    by_op = defaultdict(Counter)
+    whys = defaultdict(Counter)
+    for o in steps:
+        by_op[o.get("op")][o.get("outcome")] += 1
+        if o.get("outcome") == "failed":
+            whys[o.get("op")][(o.get("why") or {}).get("key", "?")] += 1
+    for op in sorted(by_op, key=str):
+        c = by_op[op]
+        print("  %-15s done %3d  failed %3d  cancelled %3d  stopped %3d   %s" % (
+            op, c["done"], c["failed"], c["cancelled"], c["stopped"],
+            ", ".join("%s %d" % kv for kv in whys[op].most_common(4))))
+
+    walks = [o for o in steps if isinstance(o.get("walk"), dict)]
+    left = [o for o in walks if left_out(o)]
+    paused = [o for o in walks if not left_out(o) and o.get("paused", 0) > 0]
+    clean = [o for o in walks if not left_out(o) and o.get("paused", 0) == 0]
+    print("\nWalks: %d; left out partway %d, of a step that was set aside in between %d (both kept out of what follows)" % (len(walks), len(left), len(paused)))
+    print("  of the other %d: arrived %d, ended short %d, ended with how far short not known %d" % (
+        len(clean), sum(1 for o in clean if arrived(o)), sum(1 for o in clean if o["walk"].get("short", 0) > 0), sum(1 for o in clean if "short" not in o["walk"])))
+    for name, group in (("to a place", [o for o in clean if o.get("op") not in TO_MASTER]), ("to her master, who moves", [o for o in clean if o.get("op") in TO_MASTER])):
+        got = [o["walk"] for o in group if arrived(o)]
+        whole = [w for w in got if w.get("expected") and not w.get("partial")]
+        stamped = any("planned_at" in w for w in whole)
+        print("  %s (%d arrived):" % (name, len(got)))
+        print("    actual / expected, a plan that reached%s:" % ("" if stamped else " (when in the walk it was made is not in these lines)"))
+        ratios = [w["actual"] / w["expected"] for w in whole]
+        print("      " + quantiles(ratios))
+        if ratios:
+            print("      bins at %s: %s" % (", ".join("%g" % e for e in RATIO_EDGES), bins(ratios, RATIO_EDGES)))
+        for lo, hi in DIST_BANDS:
+            band = [w["actual"] / w["expected"] for w in whole if lo <= w.get("dist", -1) < hi]
+            if band:
+                print("      %s blocks: %s" % ("%d and more" % lo if hi > 10 ** 6 else "%d to %d" % (lo, hi), quantiles(band)))
+        if stamped:
+            print("      made within %d ticks of setting out only: %s" % (AT_START, quantiles([w["actual"] / w["expected"] for w in whole if w.get("planned_at", 0) <= AT_START])))
+        part = [w["actual"] / w["expected"] for w in got if w.get("expected") and w.get("partial")]
+        print("    actual / expected, no plan reached (a lower bound was all she had): " + quantiles(part))
+        speed = [w["dist"] / w["actual"] * 20 for w in got if w.get("dist", 0) >= 8]
+        print("    straight-line blocks a second, walks of 8 blocks and more: " + quantiles(speed))
+
+    print("\nHer memory of containers, by the ticks since she last looked (one count for each kind she believed there):")
+    by_age = defaultdict(lambda: [0, 0, 0])
+    first = 0
+    for o in steps:
+        for b in o.get("boxes", []) if isinstance(o.get("boxes"), list) else []:
+            if not isinstance(b, dict) or "age" not in b:
+                first += 1
+                continue
+            row = by_age[sum(1 for e in AGES if b["age"] >= e)]
+            row[0] += 1
+            row[1] += b.get("kinds", 0)
+            row[2] += b.get("same", 0)
+    names = ["under %d" % AGES[0]] + ["%d and over" % e for e in AGES]
+    for i in sorted(by_age):
+        n, kinds, same = by_age[i]
+        print("  %-15s %3d containers, %4d kinds, %4d as believed%s" % (names[i], n, kinds, same, "  (%.0f%%)" % (100 * same / kinds) if kinds else ""))
+    print("  first looks: %d" % first)
+    takes = [(o, k) for o in steps if o.get("op") == "take" for k in o.get("kinds", []) if isinstance(k, dict) and k.get("item")]
+    knew = [(o, k) for o, k in takes if "believed" in k and k.get("asked", 0) > 0 and k["believed"] >= k["asked"]]
+    print("  takes of a counted kind: %d; she believed enough was there in %d, and got all of it in %d" % (
+        sum(1 for _, k in takes if k.get("asked", 0) > 0), len(knew), sum(1 for _, k in knew if k.get("moved", 0) >= k["asked"])))
+
+    work = [o for o in steps if o.get("op") == "work_as"]
+    print("\nWork as: %d steps" % len(work))
+    for o in work[-show:]:
+        print("  day %s  %s at %s%s: worked %s of %s; gain %s%s; crops %s -> %s; %s" % (
+            o.get("day"), o.get("task", "?"), o.get("place", "?"), ", " + o["season"] if o.get("season") else "",
+            o.get("worked"), o.get("asked"), o.get("gain", {}), " (bag touched)" if o.get("bag_left") else "",
+            crops(o.get("crops")), crops(o.get("crops_end")), o.get("outcome")))
+
+    print("\nRuns:")
+    by_run = defaultdict(list)
+    for o in runs:
+        by_run[(o.get("routine"), o.get("hash"), o.get("as"))].append(o)
+    for key in sorted(by_run, key=str):
+        rs = by_run[key]
+        c = Counter(o.get("outcome") for o in rs)
+        active = [o["ticks"] - o["paused"] for o in rs if o.get("outcome") == "done" and is_int(o.get("ticks")) and is_int(o.get("paused"))]
+        print("  %s (%s), %s: %d; done %d, failed %d, called off %d; ticks at it when done: %s" % (
+            key[0], key[1], key[2], len(rs), c["done"], c["failed"], c["cancelled"] + c["stopped"],
+            "median %d" % statistics.median(active) if active else "none"))
+    print("\nErrands: " + ", ".join("%s %d" % kv for kv in Counter(o.get("errand") for o in errands).most_common()))
+
+
+def arrived(o):
+    w = o["walk"]
+    return w.get("short") == 0 and w.get("actual", 0) > 0
+
+
+def left_out(o):
+    """A walk she left out partway (she went straight on to the next errand): flagged, or, in lines of 0.24.0, a step
+    that is done with its walk short. Not a walk that failed to arrive."""
+    w = o["walk"]
+    return bool(w.get("left")) or (o.get("outcome") == "done" and w.get("short", 0) > 0)
+
+
+def crops(c):
+    return "%d of %d ripe" % (c["ripe"], c["total"]) if isinstance(c, dict) and "total" in c else "not seen"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("paths", nargs="+", help="outcome files, or folders of them")
+    ap.add_argument("--check-only", action="store_true", help="check the lines and print nothing else")
+    ap.add_argument("--show", type=int, default=12, help="how many Work as steps to print (the newest)")
+    args = ap.parse_args()
+    files, lines, broken = load(args.paths)
+    by_file = defaultdict(set)
+    for o in lines:
+        if o.get("kind") in ("errand", "run") and isinstance(o.get("id"), str):
+            by_file[o["_file"]].add(o["id"])
+    problems = list(broken)
+    seen = defaultdict(set)
+    for o in lines:
+        bad = check(o, by_file[o["_file"]])
+        if o.get("kind") != "def" and isinstance(o.get("id"), str):
+            if o["id"] in seen[o["_file"]]:
+                bad.append("the id is in the file twice")
+            seen[o["_file"]].add(o["id"])
+        problems += ["%s:%d %s %s: %s" % (o["_file"], o["_n"], o.get("kind"), o.get("op") or o.get("errand") or o.get("routine") or "", "; ".join(bad))] if bad else []
+    orphans = sum(1 for p in problems if "no such errand or run" in p)
+    print("%d files, %d lines; %d with something wrong%s" % (
+        len(files), len(lines), len(problems),
+        " (%d of them a step whose errand or run has no line: lost at a stop, or not ended yet)" % orphans if orphans else ""))
+    for p in problems[:40]:
+        print("  " + p)
+    if len(problems) > 40:
+        print("  ... and %d more" % (len(problems) - 40))
+    if not args.check_only and lines:
+        print()
+        reading(lines, args.show)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

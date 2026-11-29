@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 07:30 (the lead decided the two asks on the outcome log: raw lines 60 game days, step lines for plain errands too).
+Last updated: 2026-11-29, 11:51 (0.24.0, the outcome log, is built with the planner's fields; read in the code against the note; a reader for the lines; two small additions asked of Core; see "Open threads").
+Before that: 2026-11-29, 07:30 (the lead decided the two asks on the outcome log: raw lines 60 game days, step lines for plain errands too).
 Before that: 2026-11-29, 07:25 (the outcome log's fields, by name and type, answered to Core: `planner/outcome-log-fields.md`; see "Open threads").
 Before that: 2026-11-28, 22:35 (what may be written by hand, and what may not: Planner's assessment at the lead's request, a new section before "NAL for what she believes"; the post-mortem's drawing on a Whiteboard).
 Before that: 2026-11-28, 22:20 (a post-mortem of the NARS experiment, for the lead's review: the weaknesses found, and the reasoner that would have fitted; see "Open threads").
@@ -491,8 +492,30 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     steps too. Told to Core on the channel.
   - **Seen in the source and told to Core:** `ContainerSteps` writes her container memory after the items are
     moved, so what she "found" has to be taken as the container is opened.
-  - **Waits for:** Core's reply, and then the build (0.24.0). Once lines exist: two weeks of them are read
-    before any statistic is fixed.
+  - **Built: 0.24.0 (Core, 2026-11-29, commit 41168da),** with every field of the note marked needed or wanted, by
+    those names and types; `pred` reserved. Core's code is `src/main/java/local/maidbrain/outcomes/` (`Outcomes`,
+    `OutcomeFiles`), its format the README's *The outcome log*. Core's choices: a plain errand's walk and what it
+    was for are one action (as a routine's Take is); a walk she leaves out has no line; what was under way at a
+    server stop is lost.
+  - **Read in the code against the note (2026-11-29, 11:50), not on lines:** the self-test's files (173 step, 38
+    run, 71 errand lines) are in Core's workspace, not within Planner's reach. Nothing wrong was found. What a
+    reader has to know is the note's new section "As built (0.24.0), and how the lines are read": `expected` is
+    not always a plan made as she set out (a long walk's is mostly ticks already walked); a step set aside and
+    picked up later holds two walks in one `walk`; a walk left out partway is `done` with `short` above 0; a kind's
+    `believed` is of every container at the place and its `found` only of those opened, so her memory is judged from
+    `boxes`.
+  - **The reader:** `planner/experiments/outcomes/read_outcomes.py` checks every line against the note and prints a
+    first reading (no statistic is fitted). Tried on nine lines made by hand from Core's code (`sample.jsonl`) and
+    on ten lines made wrong on purpose, all ten caught. It has not read a line a game wrote.
+  - **Asked of Core on the channel (11:52), both one value in `walk`:** `planned_at` (how far into the walk the plan
+    behind `expected` was searched) and `left` (she left the walk out partway). Additive; the reader takes lines
+    with and without them. Also asked: a copy of the self-test's outcome files where Planner can read them.
+  - **Waits for:** lines. From the self-test (Core) for the format; from play for everything else. A log of play
+    is in the world's save (`data/maidbrain/outcomes/<her uuid>.jsonl`), which is not among Planner's folders: a
+    copy goes to `claude-tmp\planner\outcomes\` (the lead's to make, and not into git: it holds coordinates).
+    Two weeks of lines are read before any statistic is fixed; the checker can run on the first day's.
+  - **Then, on Core's side:** 0.24.1 (her track record, the daily line, detail on failures, the lead's feedback
+    buttons), then routines phase 3, for which Planner writes the exact spec changes when Core starts it.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
   Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No
   new round was read. New beside it: a worked example on one count, `planner/experiments/nal/mixture_example.py`.

@@ -207,6 +207,53 @@ they shouldn't be difficult to add".
    ends in one place (`Errand.next`), which is why it looks cheap; if it is not, a routine's actions alone will
    do.
 
+## As built (0.24.0), and how the lines are read
+
+Core built the log on 2026-11-29 (0.24.0, commit 41168da) with every field of this note marked needed or wanted,
+by these names and types; `pred` is reserved and nothing writes it. Planner read `outcomes/Outcomes.java`,
+`OutcomeFiles.java` and the hooks in `Errands`, `ContainerSteps`, `Runner`, `WorkAs` and `MaidBrainNavigation`
+against this note the same day (11:50). **The code, not lines:** the self-test's files were not within reach, so
+nothing here has been checked on a line a game wrote.
+
+Nothing was found that is wrong. What the code does beyond what the names say, and so how a reader has to take the
+lines (the reader, `planner/experiments/outcomes/read_outcomes.py`, does):
+
+- **`walk.expected` is not always a plan made as she set out.** It is the ticks from the walk's start to the search
+  of the first plan that reached, plus that plan's cost. Within her pathfinder's budget the two are the same to a
+  few ticks. On a walk too long for it, every plan is partial until she is near, and `expected` is then mostly ticks
+  she had already walked: such a walk reads close to 1 whatever happened. The lines of 0.24.0 don't say which case a
+  walk is (asked of Core: `walk.planned_at`, below).
+- **A walk ends a few blocks before its target** (an errand counts her arrived within 2.5 blocks; the plan's cost is
+  to the block). Short walks therefore read below 1. The ratio is read by distance.
+- **A step that was set aside and picked up later (`paused` above 0) walks again** from wherever she then is, and
+  the same `walk` holds both walks' ticks with the first walk's `dist`, `from_at` and `expected`. Its walk is left out
+  of the walk figures.
+- **A step whose word is not a walk's can carry a `walk`:** `work_as`, `stay` and `wait_until` picked up later begin
+  with the walk back to where they began.
+- **A walk left out partway** (the walk back, when another errand came in on the way) is written `done` with
+  `short` what was left. In 0.24.0 nothing else writes `done` with `short` above 0, so it can be told from a walk
+  that fell short (`failed`), but only by knowing that (asked of Core: `walk.left`, below). A walk left out before
+  she took a step has no line, which is right: nothing happened, and the rule that leaves it out is our own code.
+- **`short` missing** on a step that did not end `done`: how far short is not known. It is not 0.
+- **A kind's `believed` and `found` are not of the same thing** when she opened fewer containers than she knows
+  there (`opened` below `known`): `believed` is of every container she remembers at the place, `found` of the ones
+  she opened. A kind's `age` is that of her oldest memory among the place's containers, the same for every kind.
+  How well her memory holds is therefore read from `boxes`, container by container, where believed and found are
+  of one container. The place-level pair still answers the planner's own question for a Take: she believed enough
+  was there (`believed` at least `asked`); did she get it (`moved`)?
+- **A Store's `free` is counted as each container is opened**, before she puts anything in.
+- **`gain` is her whole bag's change:** what she ate while working and what she picked up from the ground are in it.
+- **What was under way when the server stopped has no line**, and a step may so point (`in`) at a run whose line
+  comes much later, or at none. Missing lines, not wrong ones; a long Work as cut by quitting is the likeliest loss.
+
+Two additions asked of Core on the channel on 2026-11-29 (both one value in `walk`, `v` stays 1; the reader takes
+lines with and without them):
+
+| Field | Type | What |
+|---|---|---|
+| `walk.planned_at` | int, ticks | how far into the walk the plan behind `expected` was searched (0 or a few ticks: a plan made as she set out) |
+| `walk.left` | bool, only when true | she left this walk out partway |
+
 ## Examples
 
 A routine's `take`:
