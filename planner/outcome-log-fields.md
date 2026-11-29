@@ -214,7 +214,7 @@ by these names and types; `pred` is reserved and nothing writes it. Planner read
 `OutcomeFiles.java` and the hooks in `Errands`, `ContainerSteps`, `Runner`, `WorkAs` and `MaidBrainNavigation`
 against this note the same day (11:50), and at 13:05 the lines themselves: the 315 a full self-test run of 0.24.0
 wrote (9 maids; 173 steps, 38 runs, 71 errands; Core's copy in `claude-tmp\claude\outcomes-selftest-0.24.0\`).
-Those are scripted lines from a flat test world. No line of play has been read yet.
+Those are scripted lines from a flat test world. The first lines of play were read at 14:00 (further down).
 
 In the code nothing was found that is wrong. In the lines one defect was, which the code reading had missed (the
 first point under "Found in the lines" below). What the code does beyond what the names say, and so how a reader
@@ -260,6 +260,10 @@ one value in `walk`, `v` stays 1; the reader takes lines with and without them):
 
 ### Found in the lines (the self-test's, 0.24.0; told to Core at 13:08)
 
+The first three were mended the same day in **0.24.2** (commit 1edf18c): an action's first start stands, a
+Store that had put everything away gets `fit` true, a Work as line has the household place she works at.
+Lines of 0.24.0 and 0.24.1 keep the flaws; the checker and the reader allow for them.
+
 - **A container step's start is recorded twice when its visit starts over** (5 of the 62 container steps: four
   picked up after being set aside, one with no pause). `ContainerSteps` calls `Outcomes.containersStart` whenever the
   step has no visit, and the second call appends the kinds again and overwrites `believed`, `age`, `free_believed`
@@ -276,6 +280,48 @@ one value in `walk`, `v` stays 1; the reader takes lines with and without them):
 - **`return` for a maid with a home area arrives at the edge of that area,** many blocks before `to_at` (46 blocks
   asked, 37 walked). It is read with the walks to her master, apart from walks to a place.
 - **`term` is Ecliptic Seasons' own name in capitals** (`SPRING_EQUINOX`); `season` is lower case.
+
+### The first lines of play (2026-11-29, 14:00; 0.24.2)
+
+The lead ran a test: the routine Harvest Time once, a put-away, a walk to the lookout with a look around and back
+to the master, and a fetch that found nothing. 17 lines (12 steps, 1 run, 3 errands, 1 routine text). The checker
+finds nothing wrong, and read by eye they match her journal item for item. Read where the game writes them; the
+file itself stays out of git (it holds the base's coordinates), and so do the numbers that would place it.
+
+What one run and three errands show. These are single cases, written down so that the questions are on record
+before the answers come; no statistic is taken from them.
+
+- **Walks.** Six level walks of 11 to 43 blocks at the base: actual minus expected between -3 and +7 ticks (the
+  flat test world: -4). The climb to the lookout, 65 blocks and 14 up: 322 ticks against 251 expected (1.28), with
+  three plans. The way back down to the master: 308 against 257 (1.20). Every `planned_at` is 0 to 2. If that
+  holds, her pathfinder's ticks are good on the level and short on slopes, and the walk model needs the height
+  climbed, not one factor.
+- **One walk of nine has no plan counted:** the walk back after the put-away has `path.plans` 0 and no `expected`,
+  though she walked 41 blocks and arrived. The self-test has one such walk in 85. The reader counts these apart.
+  Told to Core as an observation.
+- **Her memory of containers did not go wrong by age.** The three chests of one place were exactly as she
+  remembered them after 7 game days. The chest of another was wrong in all three kinds after 9.6 game days, right
+  after 2,440 ticks and again after 984, and wrong after 4,797 ticks: she believed 198 seeds
+  there, the sum of what she had left and put in, and found 273. Someone else had added 75. So what makes her memory
+  stale is whether anyone else uses the container, which differs from container to container. A curve of
+  rightness against age over all containers, which is what the fallback roll-up in this note guesses at, would
+  average two kinds of container that have little in common. To look at once there are more lines: per container,
+  how often it was found changed by someone else.
+- **The fetch that failed was one she could have foretold:** she believed there were no Iron Ingots at the place
+  (her memory 4,782 ticks old) and found none. That is the case a simulator run before the errand would have
+  flagged. It is also a case where flagging is all it may do: her master had asked for it by name, and the same
+  place had just shown that her memory of it goes wrong within hours.
+- **Work as, one line:** Farm at the field for 2 game hours in autumn, 24 of 24 crops ripe in her memory as she
+  began (seen 25 ticks before), none ripe at the end; 1,977 of 1,999 ticks with the task on; her bag gained 37
+  Wheat and 94 Wheat Seeds. More Wheat than the crops she remembered: either the field is larger than what she has
+  seen of it, or crops ripened again within the two hours. Which, more lines will say. It is the reason the yield
+  is to be learned and not written down.
+- **`bag_left` was true on that line** with no pause. In the code it is set when a TLM screen of hers is opened by
+  her master during the step, or by TLM's Wireless IO, whether or not anything was moved. Asked the lead which it
+  was. If her screen is how the lead usually gets to the console, the flag will be on most lines of play and say
+  little.
+- **The bag on run and errand lines is most of their size:** she carries 43 kinds of item, about 1.3 KB a line.
+  17 lines are 14 KB. At the 60 game days kept this is still small.
 
 ### A first reading, and what it is worth
 

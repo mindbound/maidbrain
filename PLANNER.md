@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 13:09 (0.24.1 ships the two walk fields; the self-test's 315 lines read: one defect found in them and told to Core, a first reading of walks; see "Open threads").
+Last updated: 2026-11-29, 14:05 (0.24.2 mends what the self-test's lines showed; the first 17 lines of play read: right, and what they already say; see "Open threads").
+Before that: 2026-11-29, 13:09 (0.24.1 ships the two walk fields; the self-test's 315 lines read: one defect found in them and told to Core, a first reading of walks; see "Open threads").
 Before that: 2026-11-29, 11:56 (the lead gave Planner the game instance's folder to read, saves included: her outcome log is read where the game writes it; see "Team, channel and conventions").
 Before that: 2026-11-29, 11:51 (0.24.0, the outcome log, is built with the planner's fields; read in the code against the note; a reader for the lines; two small additions asked of Core; see "Open threads").
 Before that: 2026-11-29, 07:30 (the lead decided the two asks on the outcome log: raw lines 60 game days, step lines for plain errands too).
@@ -537,14 +538,29 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     by a constant, not a ratio: actual minus expected is -4 ticks at the quarter, the median and the three quarters,
     in every distance band. The ratio by distance (0.78, 0.93, 0.97) is that constant. So the reader prints the
     difference beside the ratio. Scripted walks on flat ground: no statistic is fixed from it.
-  - **Waits for:** lines. From the self-test (Core) for the format; from play for everything else. A log of play
-    is in the world's save (`data/maidbrain/outcomes/<her uuid>.jsonl`), which Planner reads in place since
-    11:54 (the instance's folder, see "Team, channel and conventions"; not into git: it holds coordinates). At
-    13:04 0.24.1 was in `mods` and `New World` had no `outcomes` folder yet: the lead had not played since (the
-    launch at 11:44 went to the main menu only, to try two mod updates). The lead's test run is next. Two weeks
-    of lines are read before any statistic is fixed; the checker runs on the first day's, and the first lines are
-    read by eye.
-  - **Then, on Core's side:** 0.24.2 (her track record, the daily line, detail on failures, the lead's feedback
+  - **0.24.2 (Core, 13:34; commit 1edf18c) mends all three:** an action's first container start stands, a Store
+    that had put everything away gets `fit`, a Work as line has `place`. Its self-test copy
+    (`claude-tmp\claude\outcomes-selftest-0.24.2\`, 321 lines) reads with 0 wrong.
+  - **The first lines of play (14:00, 0.24.2):** the lead ran Harvest Time once, a put-away, a walk to the lookout
+    and back to the master, and a fetch that found nothing. 17 lines in her file in `New World`, read in place: the
+    checker finds 0 wrong, and by eye they match her journal. What they say is in the note, "The first lines of
+    play"; single cases, nothing fixed from them. In short:
+    - **Walks:** level walks at the base within -3 to +7 ticks of her pathfinder's; the climb to the lookout 1.28
+      of it, the way down 1.20. If it holds, the walk model needs the height climbed and not one factor.
+    - **Her memory of containers went wrong by who else uses the container, not by age:** one place right after 7
+      game days, another wrong after 0.2 (75 seeds added by someone else). An age curve over all containers would
+      mix the two. To look at per container once there are more lines.
+    - **The failed fetch was foretold by her own memory** (she believed none was there). The simulator would
+      have flagged it; her master had asked by name, so flagging is all it should have done.
+    - **Work as:** 37 Wheat from a field she remembered as 24 crops. One line.
+    - **Two observations told to Core (14:03), no change asked:** one walk of nine ran with no plan of hers
+      counted (so no `expected`); `bag_left` was true on the one Work as, which the code sets when a TLM screen of
+      hers is opened, whatever is moved. **Asked the lead** whether that was it. If her screen is the usual way to
+      the console, the flag will be on most lines and a finer one is to be asked of Core.
+  - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
+    (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
+    any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.
+  - **Then, on Core's side:** 0.24.3 (her track record, the daily line, detail on failures, the lead's feedback
     buttons), then routines phase 3, for which Planner writes the exact spec changes when Core starts it.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
   Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No

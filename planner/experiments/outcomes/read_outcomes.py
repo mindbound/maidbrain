@@ -284,7 +284,8 @@ def reading(lines, show):
         got = [o["walk"] for o in group if arrived(o)]
         whole = [w for w in got if w.get("expected") and not w.get("partial")]
         stamped = any("planned_at" in w for w in whole)
-        print("  %s (%d arrived):" % (name, len(got)))
+        print("  %s (%d arrived; %d of them with no plan of hers counted, so nothing to set the walk against):" % (
+            name, len(got), sum(1 for w in got if "expected" not in w)))
         print("    actual / expected, a plan that reached%s:" % ("" if stamped else " (when in the walk it was made is not in these lines)"))
         ratios = [w["actual"] / w["expected"] for w in whole]
         print("      " + quantiles(ratios))
