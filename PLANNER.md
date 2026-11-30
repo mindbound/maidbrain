@@ -4,7 +4,9 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-29, 18:32 (0.24.3 has stage 1, `master` on step lines, and `path.tlm`; read in the code and in the self-test's lines; what play has to show; see "Open threads").
+Last updated: 2026-11-30, 23:13 (corrected: the lead used Bone Meal in the two new harvests as well, so no Work as line is her own yield yet; the next harvests without it).
+Before that: 2026-11-30, 23:09 (the second test in play, with a recording of her senses: `master` holds and agrees with the recording; walks differ from the estimate by route; see "Open threads").
+Before that: 2026-11-29, 18:32 (0.24.3 has stage 1, `master` on step lines, and `path.tlm`; read in the code and in the self-test's lines; what play has to show; see "Open threads").
 Before that: 2026-11-29, 14:22 (the lead's decision: she is to notice what her master does around her; stage 1, two values on a step line, asked of Core for 0.24.3; a roadmap tab written by Planner; see "Open threads").
 Before that: 2026-11-29, 14:11 (the lead's answers on the first lines of play: Bone Meal on the crops, her screen opened for food, the 75 seeds; see "Open threads").
 Before that: 2026-11-29, 14:05 (0.24.2 mends what the self-test's lines showed; the first 17 lines of play read: right, and what they already say; see "Open threads").
@@ -592,6 +594,32 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       (https://claude.ai/artifact/GKPLxU8QpKyTpMw8rv1BwX#0aa1adfc-825c; file 0aa1adfc-825c, body 4057300e-cc93),
       after *Hearing and her recent events*. Core's tabs and the main tab were not touched; linking it there is
       Core's. This one tab is Planner's to keep; the convention otherwise stands (Core keeps the roadmap).
+  - **The second test in play (the lead, 2026-11-30 evening; read at 23:05).** Two more Harvest Time runs, a
+    put-away, the lookout errand and the routine Lookout; her file has 44 lines, 0 wrong, read by eye. The last
+    stretch has a recording of her senses (`logs\maidbrain-senses\2026-11-30_22-54-42-Skadi.jsonl`). In the note,
+    "The second test". In short:
+    - **`master` holds in play:** the three steps done at her master's side carry it, and `seen` agrees with the
+      recording to within 6 ticks in a step of 2,000 (`master_against_recording.py`, nine steps). The two values
+      are relied on from here.
+    - **Stage 1 marked both new harvests, and both were helped.** 20 ripe crops gave 21 Wheat and 0 gave 3 with
+      the lead 2 and 3 blocks away. Planner read those as her own yield because the numbers looked it, and was
+      wrong: the lead had put Bone Meal on the crops several times in each (the lead, 23:11). **All three Work
+      as lines have the lead's hand in them; there is no line of her own yield yet,** and nothing can be said
+      about what foretells it. The mark was right both times. A marked line that looks plausible is not thereby
+      clean: marked lines stay apart until there are unmarked ones to compare.
+    - **Asked of the lead (23:13), on their offer:** the next two or three harvests with the crops left alone
+      (standing by is fine and gives marked lines without help); when they do help, a word about it, until stage
+      2 lets her see it herself.
+    - **A walk's difference from her pathfinder's ticks belongs to the route and repeats** to a tick or two: level
+      routes -4 to +11 in two clumps, the climb to the lookout +70 (1.28 to 1.31), the way down +48 (1.17 to
+      1.20). If it holds: the estimate plus what she has learned of the route. 21 walks, about six routes.
+    - **The walk home after a put-away has no plan counted, 2 of 2 in play;** not TLM's planning. The lead's Mind
+      trace (23:15) shows its plan made for the block one above the walk's target, called "only a check", with no
+      way to the goal. Sent to Core at 23:16; the cause in the code is Core's to find.
+    - **Her memory of containers was wrong once:** 75 seeds she had seen in the bunker chest were gone, and by
+      the numbers they are the 75 that turned up in the storage room (the lead: none in the bunker now).
+    - **Told to Core at 23:08** (all of the above, and one for Core from the recording: her own keycard door seems
+      to be heard as news). No change asked.
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.

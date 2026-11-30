@@ -21,7 +21,12 @@ Run so far (2026-11-29): the 315 lines of a full self-test run of 0.24.0 (Core's
 container step whose start was recorded twice lists its kind twice (told to Core). Reading those lines by eye is
 what found it; the check for it was added afterwards. Then the 321 lines of 0.24.2's self-test run (0 wrong: the
 flaw is mended), the first 17 lines of play (0 wrong; read by eye as well), and the 324 lines of 0.24.3's
-self-test run (0 wrong; `master` on one step, `path.tlm` on two).
+self-test run (0 wrong; `master` on one step, `path.tlm` on two), and on 2026-11-30 the 44 lines of play (0
+wrong).
+
+`master_against_recording.py RECORDING OUTCOMES` sets a step line's `master.seen` and `master.nearest` (0.24.3)
+against a recording of her senses of the same stretch of play. Run on the recording of 2026-11-30: nine steps,
+the largest difference 6 ticks in a step of 2,000.
 
 A log of real play holds coordinates of the lead's base. Such a file stays out of git, like the recordings. On
 the PC it is read where the game writes it (the reader only reads):

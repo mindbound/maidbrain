@@ -19,8 +19,9 @@ How it reads, where the lines leave a choice:
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
-  - a Work as with her master seen inside her work range (master.nearest, 0.24.3) is marked: its gain may be his
-    doing as much as hers. Only what she saw is in the line: no master on a line does not mean he was not there;
+  - a Work as with her master seen inside her work range (master.nearest, 0.24.3) is marked: he may have had a
+    hand in its gain. The line says that he was there, not what he did. And only what she saw is in it: no master
+    on a line does not mean he was not there;
   - a Take's believed is used only for steps never set aside: picked up again, the step's start is recorded a second
     time (0.24.0, 0.24.1), believed is then her memory after she had already taken, and the kinds are listed twice.
     The checker reports those lines.
@@ -349,10 +350,14 @@ def reading(lines, show):
         len(stores), sum(1 for o in stores if o.get("fit") is True), sum(1 for o in stores if o.get("fit") is False), sum(1 for o in stores if "fit" not in o)))
 
     seen = [o for o in steps if isinstance(o.get("master"), dict)]
-    beside = [o for o in steps if o.get("op") in AT_MASTER and o.get("outcome") == "done" and o.get("ticks", 0) > 0]
+    since = {}  # per file, the first tick at which a line says so: lines before it are of a version that could not
+    for o in seen:
+        since[o["_file"]] = min(since.get(o["_file"], o["t"]), o["t"])
+    beside = [o for o in steps if o.get("op") in AT_MASTER and o.get("outcome") == "done" and o.get("ticks", 0) > 0
+              and o["_file"] in since and o["t"] >= since[o["_file"]]]
     print("\nHer master in sight (lines of 0.24.3 and later say so): %d steps; by word: %s" % (
         len(seen), ", ".join("%s %d" % kv for kv in Counter(o.get("op") for o in seen).most_common()) or "none"))
-    print("  steps that end at her master's side by what they are (%s), done: %d; with him seen: %d" % (
+    print("  steps that end at her master's side by what they are (%s), done, since a line first said so: %d; with him seen: %d" % (
         ", ".join(sorted(AT_MASTER)), len(beside), sum(1 for o in beside if "master" in o)))
     print("  (in play nearly all of these should have him seen: if they don't, the two values are not to be relied on)")
 
@@ -368,7 +373,7 @@ def reading(lines, show):
             o.get("worked"), o.get("asked"), o.get("gain", {}), " (bag touched)" if o.get("bag_left") else "",
             crops(o.get("crops")), crops(o.get("crops_end")), o.get("outcome"),
             "; her master in sight %s ticks, nearest %s blocks%s" % (m.get("seen"), m.get("nearest", "?"),
-                " (AT HER SIDE: not her own yield)" if is_int(m.get("nearest")) and m["nearest"] <= WORK_RANGE else "") if isinstance(m, dict) else ""))
+                " (at her side: he may have had a hand in it)" if is_int(m.get("nearest")) and m["nearest"] <= WORK_RANGE else "") if isinstance(m, dict) else ""))
 
     print("\nRuns:")
     by_run = defaultdict(list)

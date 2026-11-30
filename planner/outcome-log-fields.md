@@ -277,7 +277,9 @@ may not have looked his way. The self-test cannot show the field at work: her ma
 not in the world for her eyes, so of 179 step lines one has `master` (the scenario written for it: `seen` 49,
 `nearest` 3), and none of the eleven steps done at her master's side does. **The check for play:** steps that end
 at his side by what they are (come to her master, hand over, accompany, follow, lead) should nearly all carry
-it. The reader prints that count. Until play has shown it, the two values are not relied on.
+it. The reader prints that count. **Play has shown it (2026-11-30):** all three such steps on 0.24.3 carry it, and
+`seen` agrees with a recording of her senses to within 6 ticks in 2,000 (see "The second test"). The two values
+are relied on from there.
 
 Core added one more in 0.24.3, from the walk of play that had no plan counted:
 
@@ -363,6 +365,68 @@ before the answers come; no statistic is taken from them.
   because someone else used it.
 - **The bag on run and errand lines is most of their size:** she carries 43 kinds of item, about 1.3 KB a line.
   17 lines are 14 KB. At the 60 game days kept this is still small.
+
+### The second test (2026-11-30, 23:05; 0.24.3), with a recording of her senses
+
+The lead ran Harvest Time twice more, a put-away, the lookout errand and the routine Lookout, the last stretch
+with her senses recorded. Her file has 44 lines (33 steps, 4 runs, 5 errands, 2 routine texts), nothing wrong by
+the checker or by eye. Single cases still; what they add:
+
+- **`master` holds in play.** The three steps done at her master's side on 0.24.3 (two come to her master, one
+  accompany) carry it. For the nine steps inside the recording, the stretches in which she had him in sight were
+  put together from the recording's `seen` and `left` records, and the step's ticks inside one or within 30 after
+  it counted (`planner/experiments/outcomes/master_against_recording.py`):
+
+  | Step | Ticks | Log: `seen` | Recording |
+  |---|---|---|---|
+  | take | 190 | 157 | 159 |
+  | go to Field | 35 | 36 | 36 |
+  | Work as | 2,000 | 927 | 933 |
+  | store at the bunker | 214 | 40 | 41 |
+  | store at the storage room | 206 | 100 | 101 |
+  | go to the lookout | 291 | 28 | 27 |
+  | look around | 60 | none | 0 |
+  | stay | 1,000 | none | 0 |
+  | come to her master | 310 | 218 | 219 |
+
+  `nearest` is in no step above the nearest sighting the recording wrote down (the recording does not write every
+  sighting, so it cannot be checked more closely than that).
+- **Stage 1 marked both new harvests, and both were helped.** Three Work as lines now, all Farm at the Field for
+  2 game hours in autumn: 24 of 24 crops ripe as she began gave 37 Wheat; 20 of 24 gave 21; 0 of 24 gave 3. In the
+  last two the lead stood 2 and 3 blocks from her (seen for 1,350 and 927 of 2,000 ticks; of the 927 the recording
+  has 694 in sight, the rest are the 30 ticks after each stretch). **Planner first read those two as her own
+  yield, because the Wheat was about what the ripe crops would give, and was wrong:** the lead had put Bone Meal
+  on the crops several times in each (the lead, 23:11). So all three lines have the lead's hand in them, and there
+  is no line of her own yield yet. Two things to keep from it. The mark did what it is for: two lines marked, two
+  helped. And a marked line that looks plausible is not thereby clean: marked lines stay apart until there are
+  unmarked ones to set them against. What the mark cannot do is unchanged: it says he was there, not what he did;
+  that is stage 2's.
+- **Nothing can be said yet about what foretells the yield:** Bone Meal is in all three lines. The lead offered
+  to leave her work alone when asked (23:11); asked for the next two or three harvests (standing by is fine, and
+  useful: it gives marked lines without help).
+- **A walk's difference from her pathfinder's ticks belongs to the route, and repeats.** 15 level walks at the
+  base: -4 to +11 ticks, in two clumps. Field to bunker -3, -3, -4. Storage room to Field -2, -2, -2. Bunker to
+  storage room +6, +6, +5. Home to storage room +5 to +11 (six walks from slightly different spots). Up to the
+  lookout (56 to 65 blocks, 13 or 14 up) +71, +71, +69, which is 1.28 to 1.31 of the estimate; down to her master
+  (14 down) +51, +49, +45, which is 1.17 to 1.20. The same route gives the same difference to a tick or two. If it
+  holds, the walk model is her pathfinder's estimate plus what she has learned of that route, and for a route she
+  has not walked, something for the height. 21 walks on about six routes.
+- **The walk home after a put-away has no plan counted, 2 of 2 in play:** `plans` 0, no `tlm`, no `expected`,
+  though she walked 35 of the 37 blocks. Core's scenario of the walk has a plan. Planner's guess of the 29th (the
+  walk ends away from the target's block) does not fit. In play her master is in the world and in her sight on
+  that walk; that is all that is seen to differ. Told to Core. **The lead's Mind trace of that walk (a screenshot,
+  23:15) shows more:** its plan was made for the block one above the walk's target, the trace calls it "only a
+  check" and not her errand's, and it ends "no way to the goal" after 36 blocks. So it is not counted, and would
+  have been partial if it were. Sent to Core at 23:16; the cause in the code is Core's to find.
+- **Her memory of containers was right in every case but one:** the bunker chest, where she believed 75 Wheat
+  Seeds and found none. By the lines they are the 75 that turned up in the storage room: she saw 75 in the bunker
+  chest on day 60 and none on day 61, and the storage room's chest gained exactly 75 in the same stretch. (The
+  lead, 23:11: there are none in the bunker now. And at 23:14: she had reported seeds in her backpack and was asked
+  to put them in the storage room. That is her own put-away, 134 seeds on day 60 and 54 on day 62, both in the
+  log and both counted in what she believed there: 198, then 327. The 75 are over and above it, and not her
+  doing; who moved them was not said.) If they were moved by hand, one act left two containers changed for her,
+  found a day apart. It fits what the first lines showed: who else
+  uses a container, not its age.
 
 ### A first reading, and what it is worth
 
