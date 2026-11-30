@@ -28,6 +28,9 @@ public final class BrainPath extends Path {
     MaidBrainNavigation.Scope scope = MaidBrainNavigation.Scope.TASKS;
     boolean wantsFull;
     String about = "";
+    /** 0.24.4, the outcome log: when it was searched (game time), and the action it was counted for. */
+    long searchedAt;
+    @org.jetbrains.annotations.Nullable String counted;
 
     BrainPath(Planner.Plan plan, BlockPos target) {
         super(nodes(plan), target, plan.reached());

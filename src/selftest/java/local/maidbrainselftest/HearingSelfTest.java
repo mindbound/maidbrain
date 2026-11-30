@@ -409,6 +409,18 @@ final class HearingSelfTest {
             check("hearing (0.24.3): a chest she opened herself isn't news to her; Akatsuki beside her hears it",
                     Hearing.recent(hibiki).isEmpty() && Hearing.recent(akatsuki).size() == 1,
                     Hearing.recent(hibiki).stream().map(HearingSelfTest::d).toList() + " | " + Hearing.recent(akatsuki).stream().map(HearingSelfTest::d).toList());
+            // 0.24.4: a door she opened as her master or with a keycard sends no game event of hers (a keycard door opens
+            // itself half a second after the swipe): Skadi heard the bunker's as "a door opening right by her (2 times)"
+            Hearing.clear(hibiki);
+            Hearing.clear(akatsuki);
+            Hearing.clearRays();
+            BlockPos cardDoor = o.offset(3, 1, 3);
+            local.maidbrain.doors.Doors.touched(hibiki, cardDoor, ow.getGameTime());
+            ow.playSound(null, cardDoor, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1f, 1f);
+            Hearing.flush(server);
+            check("hearing (0.24.4): a door she swiped her card at, opening by itself, isn't news to her; Akatsuki beside her hears it",
+                    Hearing.recent(hibiki).isEmpty() && Hearing.recent(akatsuki).size() == 1,
+                    Hearing.recent(hibiki).stream().map(HearingSelfTest::d).toList() + " | " + Hearing.recent(akatsuki).stream().map(HearingSelfTest::d).toList());
             akatsuki.discard();
             Hearing.refresh(ow);
 

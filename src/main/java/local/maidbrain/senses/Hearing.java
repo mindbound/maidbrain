@@ -564,6 +564,7 @@ public final class Hearing {
             double r = n.range;
             for (EntityMaid m : maids) {
                 if (!m.isAlive() || m.level() != level || m == n.source || m == n.cause) continue; // her own doing
+                if (n.source == null && local.maidbrain.doors.Doors.ownSound(m, n.at, level.getGameTime())) continue; // 0.24.4: a door she opened as her master or with a card
                 double d = m.getEyePosition().distanceTo(n.at);
                 if (d > r) continue;
                 double base = Math.min(1, n.volume) * (1 - d / r);

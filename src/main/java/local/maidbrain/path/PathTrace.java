@@ -85,7 +85,14 @@ public final class PathTrace {
     /** 0.24.0: whether a search is for her errand's walk (its goals hold her walk target, and that walk is her errand's). */
     static boolean errandWalk(EntityMaid maid, java.util.Set<net.minecraft.core.BlockPos> goals) {
         var wt = maid.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET).orElse(null);
-        return wt != null && goals.contains(wt.getTarget().currentBlockPosition()) && local.maidbrain.world.Errands.isErrandWalk(maid, wt);
+        if (wt == null || !local.maidbrain.world.Errands.isErrandWalk(maid, wt)) return false;
+        net.minecraft.core.BlockPos t = wt.getTarget().currentBlockPosition();
+        if (goals.contains(t)) return true;
+        // 0.24.4: the game's ground navigation plans to the first free block above a solid target, or the ground below one
+        // in the air: the same column, another height (a check_seen walk to a door; in play, her walk home), and those
+        // plans went uncounted in the outcome log
+        for (net.minecraft.core.BlockPos g : goals) if (g.getX() == t.getX() && g.getZ() == t.getZ()) return true;
+        return false;
     }
 
     static void fallback(EntityMaid maid, String why) {

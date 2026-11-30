@@ -198,6 +198,12 @@ final class OutcomesSelfTest {
         JsonObject tlm = first(steps, o -> o.has("path") && num(o.getAsJsonObject("path"), "tlm") > 0 && num(o.getAsJsonObject("path"), "plans") == 0
                 && o.has("walk") && !o.getAsJsonObject("walk").has("expected"));
         check("outcome log (0.24.3): a walk planned by TLM's pathfinder counts it (path.tlm), and has no expected ticks of hers", tlm != null, tlm);
+        // 0.24.4: a walk of hers with no plan counted (in play: the walk home after a put-away, twice; here: a check_seen walk)
+        List<JsonObject> unplanned = steps.stream().filter(o -> o.has("walk") && o.has("path") && num(o.getAsJsonObject("path"), "walked") > 4
+                && num(o.getAsJsonObject("path"), "plans") == 0 && num(o.getAsJsonObject("path"), "tlm") == 0).toList();
+        check("outcome log (0.24.4): every walk of more than 4 blocks has a plan counted, hers or TLM's", unplanned.isEmpty(), unplanned.stream().limit(2).toList());
+        JsonObject stayAt = first(steps, o -> str(o, "op").equals("stay") && o.has("line") && o.has("place"));
+        check("outcome log (0.24.4): a routine's stay names the household place she stayed at", stayAt != null, stayAt);
         JsonObject errand = first(errands, o -> o.has("errand") && o.has("hp") && o.has("bag"));
         check("outcome log: an errand: its kind, her health and bag when it began", errand != null, errand);
         List<JsonObject> waits = steps.stream().filter(o -> str(o, "op").equals("wait_until")).toList();

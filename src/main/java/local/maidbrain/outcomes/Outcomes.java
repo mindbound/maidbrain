@@ -124,6 +124,8 @@ public final class Outcomes {
         int lastSeq = Integer.MIN_VALUE;
         @Nullable Walk walk;
         int plans, longest, circling, tlm;
+        /** 0.24.4: what her navigation did with each path asked of it during the action, for a walk with no plan of hers. */
+        final Map<String, Integer> asks = new LinkedHashMap<>();
         double walked;
         @Nullable Vec3 last;
         /** 0.24.3 (Planner, the lead's decision): ticks she had her master in sight, the nearest she saw him, his last sighting. */
@@ -810,6 +812,21 @@ public final class Outcomes {
         }
     }
 
+    /** 0.24.4: the id of her action under way (a path counted for it isn't counted again), or null. */
+    @Nullable
+    public static String actId(EntityMaid maid) {
+        if (!on()) return null;
+        Act a = OPEN.get(maid.getUUID());
+        return a == null ? null : a.id;
+    }
+
+    /** 0.24.4: a path asked of her navigation during her action, and what came of it ("planned", "cached, scope tasks"). */
+    public static void asked(EntityMaid maid, String how) {
+        if (!on()) return;
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null && a.asks.size() < 12) a.asks.merge(how, 1, Integer::sum);
+    }
+
     /** 0.24.3: her errand's walk planned by TLM's pathfinder instead of hers. */
     public static void plannedByTlm(EntityMaid maid) {
         if (!on()) return;
@@ -840,6 +857,12 @@ public final class Outcomes {
                 a.op = op(a.steps);
                 a.what = what(a.steps, a.op);
             }
+            // 0.24.4: a routine's look-around, stay or Wait until names no place: the household place where she was (Skadi's
+            // "Lookout" routine looked around at Lookout Point with no place on the line)
+            if (a.place == null && (a.op.equals("look_around") || a.op.equals("stay") || a.op.equals("wait_until"))) a.place = placeAt(maid, a.at, 6);
+            if (a.walk != null && a.plans == 0 && a.tlm == 0 && a.walked > 4) // 0.24.4: the walk home in play that showed no plan
+                MaidBrain.LOG.info("Maid Brain: {}'s step \"{}\" walked {} blocks with no plan of her pathfinder counted; paths asked: {}",
+                        maid.getName().getString(), a.what.isEmpty() ? op(a.steps) : a.what, Math.round(a.walked), a.asks.isEmpty() ? "none" : a.asks);
             if (a.walk != null && a.walk.actual == null) {
                 int shortBy = 0;
                 Errand e = a.errand != null ? a.errand : Errands.get(maid);

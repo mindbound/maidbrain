@@ -81,6 +81,16 @@ public final class Doors {
     private static final Map<EntityMaid, Map<BlockPos, Kind>> OPENED = Collections.synchronizedMap(new WeakHashMap<>());
     /** Per maid: doors that refused her, and until when. */
     private static final Map<EntityMaid, Map<BlockPos, Long>> REFUSED = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * 0.24.4: per maid, the doors she acted on lately (lower half, as a long) and when (game time): what they do then is her
+     * own doing to her ears. A door she opens by hand sends the game's event as hers; one she opens as her master (a
+     * right-click as him) or with a keycard (it beeps, opens half a second later and closes itself after five) doesn't:
+     * Skadi heard the bunker's keycard door she had opened as "a door opening right by her (2 times)" (the user's test).
+     */
+    private static final Map<EntityMaid, Map<Long, Long>> TOUCHED = Collections.synchronizedMap(new WeakHashMap<>());
+    /** What a door she acted on does this many ticks after counts as hers (a keycard door shuts itself after 100). */
+    public static final long OWN_TICKS = 200;
+
     /** Per block: its {@code open} property, if it has one. */
     private static final Map<Block, Optional<BooleanProperty>> OPEN_PROPERTY = new ConcurrentHashMap<>();
 
@@ -194,6 +204,7 @@ public final class Doors {
         if (k == Kind.NONE || isOpen(state)) return;
         BlockPos base = base(state, node);
         if (refused(maid, base, now)) return;
+        touched(maid, base, now);
         switch (k) {
             case HAND -> {
                 ((DoorBlock) state.getBlock()).setOpen(maid, level, state, node, true);
@@ -242,6 +253,7 @@ public final class Doors {
                 continue;
             }
             if (othersComing(level, maid, pos)) continue;
+            touched(maid, pos, level.getGameTime());
             switch (e.getValue()) {
                 case HAND -> ((DoorBlock) state.getBlock()).setOpen(maid, level, state, pos, false);
                 case USE, POWERED -> rightClick(level, maid, pos, state);
@@ -351,6 +363,33 @@ public final class Doors {
     }
 
     /** For the self-test: the doors she opened and will close behind her. */
+    /** 0.24.4: she acts on the door (opens it, swipes her card, closes it): what it does next is her own doing. */
+    public static void touched(EntityMaid maid, BlockPos base, long now) {
+        Map<Long, Long> m = TOUCHED.computeIfAbsent(maid, k -> new java.util.HashMap<>());
+        synchronized (m) {
+            m.values().removeIf(t -> now - t > OWN_TICKS);
+            m.put(base.asLong(), now);
+        }
+    }
+
+    /**
+     * 0.24.4: whether a sound with no creature behind it, at {@code at}, comes from a door she acted on in the last
+     * {@link #OWN_TICKS} ticks (the door's two blocks, or a block beside it where a reader or a double door's other half is).
+     */
+    public static boolean ownSound(EntityMaid maid, Vec3 at, long now) {
+        Map<Long, Long> m = TOUCHED.get(maid);
+        if (m == null) return false;
+        BlockPos p = BlockPos.containing(at);
+        synchronized (m) {
+            for (Map.Entry<Long, Long> e : m.entrySet()) {
+                if (now - e.getValue() > OWN_TICKS || now < e.getValue()) continue;
+                BlockPos d = BlockPos.of(e.getKey());
+                if (Math.abs(p.getX() - d.getX()) <= 1 && Math.abs(p.getZ() - d.getZ()) <= 1 && p.getY() >= d.getY() - 1 && p.getY() <= d.getY() + 2) return true;
+            }
+        }
+        return false;
+    }
+
     public static Map<BlockPos, Kind> openedBy(EntityMaid maid) {
         Map<BlockPos, Kind> m = OPENED.get(maid);
         return m == null ? Map.of() : Map.copyOf(m);

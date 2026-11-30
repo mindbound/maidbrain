@@ -122,7 +122,22 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         }
     };
 
-    private record Cached(Planner.Plan plan, int tick) {}
+    /**
+     * A plan kept for a second. 0.24.4: when (game time) it was searched, and the outcome log's action it was counted
+     * for: a cached plan taken for her errand's walk counts there too, once (in play a walk home showed no plan of hers).
+     */
+    private static final class Cached {
+        final Planner.Plan plan;
+        final int tick;
+        final long at;
+        @Nullable String counted;
+
+        Cached(Planner.Plan plan, int tick, long at) {
+            this.plan = plan;
+            this.tick = tick;
+            this.at = at;
+        }
+    }
 
     public MaidBrainNavigation(EntityMaid maid, Level level) {
         super(maid, level);
@@ -644,7 +659,12 @@ public class MaidBrainNavigation extends MaidPathNavigation {
             return super.createPath(goals, regionOffset, offsetUpward, acc, followRange);
         }
         if (goals.isEmpty() || maid.getY() < level.getMinBuildHeight() || !canUpdatePath()) return null;
-        if (path instanceof BrainPath bp && !bp.isDone() && targetPos != null && goals.contains(targetPos) && acc == accuracy) return path;
+        if (path instanceof BrainPath bp && !bp.isDone() && targetPos != null && goals.contains(targetPos) && acc == accuracy) {
+            boolean mine = sc == Scope.OWN && PathTrace.errandWalk(maid, goals); // 0.24.4: the path she's on, for her errand's walk
+            if (mine) bp.counted = countOnce(bp.counted, bp.plan, bp.searchedAt);
+            local.maidbrain.outcomes.Outcomes.asked(maid, mine ? "reused" : "reused, " + notMine(sc));
+            return path;
+        }
         String about = sc == Scope.OWN ? PathTrace.about(maid, goals, acc) : "";
         Planner.Plan plan = instant(sc, goals, acc, about);
         if (plan.steps().isEmpty()) {
@@ -666,6 +686,8 @@ public class MaidBrainNavigation extends MaidPathNavigation {
             }
         }
         BrainPath p = new BrainPath(plan, goalOf(goals, plan));
+        p.searchedAt = level.getGameTime();
+        if (sc == Scope.OWN && PathTrace.errandWalk(maid, goals)) p.counted = local.maidbrain.outcomes.Outcomes.actId(maid);
         p.goals = goals;
         p.accuracy = acc;
         p.scope = sc;
@@ -709,7 +731,29 @@ public class MaidBrainNavigation extends MaidPathNavigation {
      * In play a walk home had none and no plan of hers (the user's test); the self-test's walk home has both.
      */
     private void tlmPlanned(Scope sc, Set<BlockPos> goals) {
-        if (sc == Scope.OWN && PathTrace.errandWalk(maid, goals)) local.maidbrain.outcomes.Outcomes.plannedByTlm(maid);
+        boolean mine = sc == Scope.OWN && PathTrace.errandWalk(maid, goals);
+        if (mine) local.maidbrain.outcomes.Outcomes.plannedByTlm(maid);
+        local.maidbrain.outcomes.Outcomes.asked(maid, mine ? "TLM's" : "TLM's, " + notMine(sc));
+    }
+
+    /**
+     * 0.24.4: counts a plan for her errand's walk in the outcome log's action under way, unless it was counted there
+     * already; the action's id it was counted for.
+     */
+    @Nullable
+    private String countOnce(@Nullable String counted, Planner.Plan plan, long searchedAt) {
+        String act = local.maidbrain.outcomes.Outcomes.actId(maid);
+        if (act == null || act.equals(counted)) return counted;
+        local.maidbrain.outcomes.Outcomes.planned(maid, plan, searchedAt);
+        return act;
+    }
+
+    /** Why a request isn't her errand's walk, for the outcome log's diagnosis. */
+    private String notMine(Scope sc) {
+        if (sc != Scope.OWN) return "scope " + sc.name().toLowerCase();
+        var wt = maid.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
+        if (wt == null) return "no walk target";
+        return Errands.isErrandWalk(maid, wt) ? "another spot than her walk target" : "a walk target not her errand's";
     }
 
     /** An instant search on the live world, kept for a second per start and goal. */
@@ -717,7 +761,12 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         BlockPos start = maid.blockPosition();
         long key = start.asLong() * 31 + goals.hashCode() * 17L + acc * 7L + sc.ordinal();
         Cached c = cache.get(key);
-        if (c != null && tick - c.tick() <= CACHE_TICKS) return c.plan();
+        if (c != null && tick - c.tick <= CACHE_TICKS) {
+            boolean mine = sc == Scope.OWN && PathTrace.errandWalk(maid, goals);
+            if (mine) c.counted = countOnce(c.counted, c.plan, c.at);
+            local.maidbrain.outcomes.Outcomes.asked(maid, mine ? "cached" : "cached, " + notMine(sc));
+            return c.plan;
+        }
         int budget = 2000;
         long nanos = 5_000_000L;
         try {
@@ -727,9 +776,12 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         }
         Judge j = new Judge(new LiveTerrain(level, maid), Traits.of(maid, sc == Scope.TASKS));
         Planner.Plan plan = new Planner(j).record(recordSearch).search(new Planner.Request(start, List.copyOf(goals), acc, speeds(sc, askedSpeed()), budget, 1.0, nanos));
-        cache.put(key, new Cached(plan, tick));
+        Cached made = new Cached(plan, tick, level.getGameTime());
+        cache.put(key, made);
         PathTrace.planned(maid, plan, sc, about);
-        if (sc == Scope.OWN && PathTrace.errandWalk(maid, goals)) local.maidbrain.outcomes.Outcomes.planned(maid, plan, level.getGameTime()); // 0.24.0
+        boolean mine = sc == Scope.OWN && PathTrace.errandWalk(maid, goals);
+        if (mine) made.counted = countOnce(null, plan, made.at); // 0.24.0
+        local.maidbrain.outcomes.Outcomes.asked(maid, mine ? "planned" : "planned, " + notMine(sc));
         return plan;
     }
 
