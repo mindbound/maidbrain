@@ -17,6 +17,11 @@ How it reads, where the lines leave a choice:
   - a walk left out partway is not a walk that fell short;
   - walks to her master are read apart from walks to a place: the target moves. So is the walk back: a maid with a
     home area counts as arrived at its edge;
+  - `expected` is her pathfinder's estimate, and the pathfinder changes: 0.24.5 changed where a walk to a block ends,
+    0.24.7 what a jump up and a half step down cost. A walk's difference from `expected` is comparable only among
+    lines written by the same version, and the lines do not say which wrote them. Her estimate also holds a
+    penalty for a fall that hurts (40 ticks a point of damage): a walk with a drop of more than 3 blocks reads well
+    under `expected`;
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
@@ -235,6 +240,14 @@ def check_step(o, ids, bad, want):
             want(name, lambda v: isinstance(v, str), must=False)
         if active is not None and is_int(o.get("worked")) and o["worked"] > o.get("ticks", 0) + 1:
             bad.append("worked %d ticks in a step of %d" % (o["worked"], o["ticks"]))
+        if "gain_at" in o and want("gain_at", lambda v: isinstance(v, dict)):  # 0.24.6: when her bag first and last grew
+            g = o["gain_at"]
+            want("first", lambda v: is_int(v) and v >= 0, where=g)
+            want("last", lambda v: is_int(v) and v >= 0, where=g)
+            if is_int(g.get("first")) and is_int(g.get("last")) and is_int(o.get("worked")) and not g["first"] <= g["last"] <= o["worked"]:
+                bad.append("gain_at %s in a Work as of %s worked ticks" % (g, o["worked"]))
+            if not any(v > 0 for v in (o.get("gain") or {}).values()):
+                bad.append("gain_at with nothing gained")
     elif "asked" in o:
         want("asked", lambda v: is_int(v) and v >= 0)
 
@@ -379,9 +392,12 @@ def reading(lines, show):
         ended[key] = o["t"]
     for o in work[-show:]:
         m = o.get("master")
-        print("  day %s  %s at %s%s: worked %s of %s; gain %s%s; crops %s -> %s%s; %s%s" % (
+        g = o.get("gain_at")
+        print("  day %s  %s at %s%s: worked %s of %s; gain %s%s%s; crops %s -> %s%s; %s%s" % (
             o.get("day"), o.get("task", "?"), where(o, by_id[(o["_file"], o.get("in"))]), ", " + o["season"] if o.get("season") else "",
-            o.get("worked"), o.get("asked"), o.get("gain", {}), " (bag touched)" if o.get("bag_left") else "",
+            o.get("worked"), o.get("asked"), o.get("gain", {}),
+            ", it came between worked ticks %s and %s" % (g.get("first"), g.get("last")) if isinstance(g, dict) else "",
+            " (bag touched)" if o.get("bag_left") else "",
             crops(o.get("crops")), crops(o.get("crops_end")),
             " (%d ticks after the Work as before it there ended)" % since[o.get("id")] if o.get("id") in since else "", o.get("outcome"),
             "; her master in sight %s ticks, nearest %s blocks%s" % (m.get("seen"), m.get("nearest", "?"),

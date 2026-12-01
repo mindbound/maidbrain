@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-01, 10:37 (the fourth test scored against what was said before it: three of four held, the fourth missed in a way worth having).
+Last updated: 2026-12-01, 15:32 (0.24.6 and 0.24.7 read: `gain_at`, her own doings in her memory, the cost of climbing; `expected` depends on the version, and the lines do not say which; see "Open threads").
+Before that: 2026-12-01, 10:37 (the fourth test scored against what was said before it: three of four held, the fourth missed in a way worth having).
 Before that: 2026-12-01, 10:33 (the lead left the crops alone in the third test: the first Work as line of her own yield; what Planner expects of the run with half an hour, written before its lines are read).
 Before that: 2026-12-01, 10:28 (the third test in play on 0.24.5, with a recording: Core's fixes hold; when a Work as's gain comes is in the recording and not in the log; see "Open threads").
 Before that: 2026-11-30, 23:13 (corrected: the lead used Bone Meal in the two new harvests as well, so no Work as line is her own yield yet; the next harvests without it).
@@ -656,6 +657,19 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       still wrote the prediction as if it were the field. What it gives: `gain` is what was cut; her memory of the
       field after a harvest can be wrong by her own hand. The timing needs a recording (or the value asked of
       Core); the lead will rerun with a fuller field and a recording.
+  - **0.24.6 and 0.24.7 (Core, 2026-12-01; commits e4019df, b68bcf7; read at 15:30).** From the third and fourth
+    tests: her own harvest is no longer news to her and her own doings to blocks are in her memory as she left them
+    (so `crops_end` is right after her own cut); `gain_at` on Work as lines, as asked (when her bag first and last
+    grew); and the cost of a jump up measured on hills and on a copy of the lookout's hillside and corrected (9.5
+    ticks over walking, from 5), which closes the +70 to +80 of the climbs. In the note, "0.24.6 and 0.24.7".
+    - **`expected` depends on the version that wrote the line** (0.24.5: where a walk to a block ends; 0.24.7:
+      climbs), and the line does not say which. Differences by route are comparable only within a version. The 65
+      lines: 1 to 17 of 0.24.2, 18 to 44 of 0.24.3, 45 to 65 of 0.24.5. **Asked of Core as a want (15:30):** a
+      line of its own when the version differs from the last one written.
+    - **The way down to her master**, which Core left open: from the two recordings it is the hillside (drops of
+      2 to 3 blocks, her pace 0.08 to 0.25 there), not the arrival, and the two walks come down by different
+      lines. Told to Core.
+    - No lines of play on either yet; at 15:28 the instance had 0.24.6 in `mods`, not 0.24.7.
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.

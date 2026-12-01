@@ -508,6 +508,33 @@ what was said before:
 - A rerun with the field more fully grown and a recording is the lead's plan; that is the stronger test of the
   timing.
 
+### 0.24.6 and 0.24.7 (Core, 2026-12-01; read at 15:30), and what they change in the lines
+
+No lines of play on them yet (65 lines, the last on 0.24.5; at 15:28 the instance had 0.24.6 in `mods`).
+
+| Version | Change | In the lines |
+|---|---|---|
+| 0.24.6 | Her own harvest is not news to her; a block she changes, breaks, places, opens or closes herself is in her block memory as she left it | `crops_end` counts what she cut as cut, and its `age` is at most the time since her last cut |
+| 0.24.6 | Planner's want | `gain_at` on `work_as`: `first` and `last`, the worked ticks at which her bag had more of something than at the look before (looked at every 20 worked ticks and at the end); absent when nothing grew. What her master puts in counts too (`bag_left` says so) |
+| 0.24.7 | A jump up a block costs 9.5 ticks over walking (was 5); a half step down 1.6 | `expected` rises by about 4.5 ticks for each block climbed: the walk up to the lookout about 378 where it was 311. Flat routes do not change |
+
+- **The climb is closed.** Core copied the lookout's hillside into the self-test and got 379 ticks against a plan
+  of 310 where play had 391 against 311; after the change 377 against 378. So the +70 to +80 of the four climbs was
+  the cost of jumps in her pathfinder, as the routes had suggested, and is now in `expected`.
+- **`expected` depends on the version that wrote the line, and the line does not say which.** 0.24.5 changed where
+  a walk to a block ends, 0.24.7 what a climb costs. A route's difference from `expected` is comparable only
+  among lines of one version. For the 65 lines so far: 1 to 17 are of 0.24.2, 18 to 44 of 0.24.3, 45 to 65 of
+  0.24.5. Asked of Core at 15:30 as a want: a line of its own when the mod's version differs from the last one
+  written to the file.
+- **`expected` holds a penalty for a fall that hurts** (40 ticks a point of damage, for drops past 3 blocks;
+  Core's caveat): such a walk reads well under `expected`.
+- **The way down to her master, from the two recordings** (her position every 20 ticks). Both walks end at full
+  pace, so it is not the arrival. On 30 November (+45) the 14 blocks down took 180 ticks over 32 blocks of ground,
+  with samples of 0.08 to 0.19 blocks a tick where it drops 2 to 3 blocks, and the start on top was slow. On 1
+  December (+11) they took 160 ticks over 35 blocks. The two come down by different lines, their ends about 27
+  blocks apart; the three walks to the old home spot agree (+51, +49, +45). Two recordings: it looks like the line
+  down and its drops of more than one block. Told to Core, who had left it open.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

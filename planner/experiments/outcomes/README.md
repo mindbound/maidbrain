@@ -28,6 +28,9 @@ self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 
 against a recording of her senses of the same stretch of play. Run on the recording of 2026-11-30: nine steps,
 the largest difference 6 ticks in a step of 2,000. On that of 2026-12-01: eleven steps, the largest 3.
 
+Lines of different versions of the mod are in one file, and `expected` on a walk means what the pathfinder of
+that version estimated (see the note, "0.24.6 and 0.24.7"). The reader does not know the version of a line.
+
 A log of real play holds coordinates of the lead's base. Such a file stays out of git, like the recordings. On
 the PC it is read where the game writes it (the reader only reads):
 
