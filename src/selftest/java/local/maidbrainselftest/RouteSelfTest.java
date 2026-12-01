@@ -305,6 +305,7 @@ final class RouteSelfTest {
             long n = TakeoverSelfTest.counter("CIRCLING") - circlingBefore;
             check("route: the watch for circling noted nothing on these walks (no false alarms)", n == 0, n + " noted");
         });
+        LookoutSelfTest.add(s); // 0.24.7: the Lookout routine's hillside
         return s;
     }
 }

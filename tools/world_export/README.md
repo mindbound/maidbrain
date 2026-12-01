@@ -14,3 +14,9 @@ region files (Anvil format, 1.18+ sections) with `nbtlib` (`pip install nbtlib`)
   (`run-selftest/route-*.csv`) drawn on it.
 
 Paths are hard-coded for the run of 2026-11-22; change the box and the file names for another stretch.
+
+0.24.7: `export_lookout.py` writes `src/selftest/resources/maidbrainselftest/lookout-new-world.txt.gz` for
+`LookoutSelfTest` (the Lookout routine's hillside, x -48..48, z -12..32 from y 58, no river data) from `/root/nw2/lookout.pkl`,
+made with `extract.py`'s loop over that box from `r.0.0`, `r.-1.0`, `r.0.-1` and `r.-1.-1` (copied out of the save on
+2026-12-01). Its stand-ins add Atmospherics' fallen leaves, pipes, shafts and small furniture as air, Create and Electro
+Energetics machines as iron blocks, WariumCE's hard dirt as dirt, TLM's picnic mat as a carpet.

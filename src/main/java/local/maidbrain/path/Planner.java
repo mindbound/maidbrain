@@ -236,7 +236,7 @@ public final class Planner {
                 int dirX = dx < 0 ? 2 : 3, dirZ = dz < 0 ? 0 : 1;
                 if (!j.crossClear(x, z, dirX, lo, hi) || !j.crossClear(x + dx, z, dirZ, lo, hi)
                         || !j.crossClear(x, z, dirZ, lo, hi) || !j.crossClear(x, z + dz, dirX, lo, hi)) continue;
-                relax(i, tx, y, tz, LAND, tf, walk(tx, y, tz) * SQRT2 + extras(tx, y, tz), Move.DIAGONAL);
+                relax(i, tx, y, tz, LAND, tf, walk(tx, y, tz) * SQRT2 + (tf - fe < -0.25 ? Speeds.STEP_DOWN : 0) + extras(tx, y, tz), Move.DIAGONAL); // 0.24.7: a half step down
             }
         }
     }
@@ -254,7 +254,7 @@ public final class Planner {
                 if (dh > STEP && !j.bodyClear(x, z, fe, h + dh)) return false; // no room to jump
                 if (!j.crossClear(x, z, dir, lo, hi)) return false;
                 Move m = dh > STEP ? Move.JUMP : dh > 0.05 ? Move.STEP_UP : Move.WALK;
-                double cost = walk(tx, ty, tz) + (m == Move.JUMP ? sp.jump() : 0) + extras(tx, ty, tz);
+                double cost = walk(tx, ty, tz) + (m == Move.JUMP ? sp.jump() : 0) + (dh < -0.25 ? Speeds.STEP_DOWN : 0) + extras(tx, ty, tz); // 0.24.7: a half step down
                 relax(i, tx, ty, tz, LAND, tf, cost, m);
                 return true;
             }

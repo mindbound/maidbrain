@@ -246,6 +246,7 @@ final class ErrandSelfTest {
         PlanSelfTest.forceChunks(bx, bz); // ... and its search's lanes, river and field
         RoutineSelfTest.forceChunks(bx, bz); // 0.17.0: routines
         RouteSelfTest.forceChunks(bx, bz); // ... and the stretch of the user's world (0.16.1)
+        LookoutSelfTest.forceChunks(bx, bz); // 0.24.7: ... and the Lookout routine's hillside
     }
 
     static void setUpWorld() {

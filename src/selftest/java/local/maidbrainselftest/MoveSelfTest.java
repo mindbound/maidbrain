@@ -2,6 +2,7 @@ package local.maidbrainselftest;
 
 import static local.maidbrainselftest.ErrandSelfTest.level;
 import static local.maidbrainselftest.PlanSelfTest.ax0;
+import static local.maidbrainselftest.PlanSelfTest.az0;
 import static local.maidbrainselftest.PlanSelfTest.gy;
 import static local.maidbrainselftest.PlanSelfTest.lane;
 import static local.maidbrainselftest.PlanSelfTest.rx0;
@@ -84,6 +85,45 @@ final class MoveSelfTest {
         }
     }
 
+    /** 0.24.7: the hill courses: {every k blocks, steps in a row, half-block steps (1) or one-block (0)}. */
+    static final int[][] HILLS = {{1, 6, 0}, {2, 8, 0}, {4, 8, 0}, {1, 8, 1}, {2, 8, 1}};
+    static final int HILL_LEAD = 4, HILL_TOP = 4;
+    /** The moves of the last plan, counted by kind. */
+    static String moves = "";
+
+    static int hillX(int c) {
+        return ax0 + 66 + 6 * c;
+    }
+
+    static int hillLength(int c) {
+        return HILL_LEAD + (HILLS[c][1] - 1) * HILLS[c][0] + 1 + HILL_TOP;
+    }
+
+    /** Her height (in halves of a block) on a course at dz from its start. */
+    static int hillHalves(int c, int dz) {
+        int[] h = HILLS[c];
+        int u = dz < HILL_LEAD ? 0 : Math.min(h[1], 1 + (dz - HILL_LEAD) / h[0]);
+        return h[2] == 1 ? u : 2 * u;
+    }
+
+    static BlockPos hillStart(int c, boolean top) {
+        int dz = top ? hillLength(c) - 2 : 1;
+        return new BlockPos(hillX(c), gy + hillHalves(c, dz) / 2, az0 + dz);
+    }
+
+    static void buildHill(int c) {
+        int x = hillX(c), len = hillLength(c), topY = gy + hillHalves(c, len - 1) / 2 + 2;
+        PlanSelfTest.fill(x - 2, gy, az0 - 1, x - 2, topY, az0 + len, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x + 2, gy, az0 - 1, x + 2, topY, az0 + len, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x - 1, gy, az0 - 1, x + 1, topY, az0 - 1, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x - 1, gy, az0 + len, x + 1, topY, az0 + len, PlanSelfTest.STONE);
+        for (int dz = 0; dz < len; dz++) {
+            int halves = hillHalves(c, dz), full = halves / 2;
+            if (full > 0) PlanSelfTest.fill(x - 1, gy, az0 + dz, x + 1, gy + full - 1, az0 + dz, PlanSelfTest.STONE);
+            if (halves % 2 == 1) PlanSelfTest.fill(x - 1, gy + full, az0 + dz, x + 1, gy + full, az0 + dz, net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState());
+        }
+    }
+
     static Speeds speeds() {
         return Speeds.of(Speeds.BASE_SPEED, 0.6, seiga.getHealth(), seiga.getMaxAirSupply());
     }
@@ -102,6 +142,9 @@ final class MoveSelfTest {
         Planner.Plan plan = new Planner(new Judge(new LiveTerrain(level, seiga), Traits.of(seiga, false)))
                 .search(new Planner.Request(from, List.of(to), 0, sp, 40_000, 1.0, 2_000_000_000L));
         planTicks = plan.cost();
+        java.util.Map<Planner.Move, Integer> byMove = new java.util.EnumMap<>(Planner.Move.class);
+        for (Planner.Step st : plan.steps()) byMove.merge(st.move(), 1, Integer::sum);
+        moves = byMove.toString();
         nav.follow(plan, to, 0.6, sp);
         nav.lock(true);
         started = 0;
@@ -237,6 +280,32 @@ final class MoveSelfTest {
                 check("move: across Atmospherics' own river at " + speed + ": she arrives, not much later than planned", started <= planTicks * 1.6 + 40, line);
                 atmospherics(0);
             });
+        }
+        // 0.24.7: hills. In play (the user's recording, the Lookout route) a hillside of one-block steps cost her about 70 to
+        // 80 ticks more than planned and the way down about 50 (Planner): steps in a row, which the lanes above don't have.
+        // Each course a 3-wide corridor along z between walls, rising (or, walked the other way, falling) every k blocks.
+        s.then("move: hills built", 20, () -> {
+            for (int c = 0; c < HILLS.length; c++) buildHill(c);
+        }, () -> true, () -> {});
+        for (int c = 0; c < HILLS.length; c++) {
+            for (int dir = 0; dir < 2; dir++) {
+                final int cc = c;
+                final boolean down = dir == 1;
+                int[] h = HILLS[c];
+                String name = (down ? "down " : "up ") + (h[2] == 1 ? "half-block steps" : "one-block steps") + " every " + h[0] + " block" + (h[0] == 1 ? "" : "s") + ", " + h[1] + " in a row";
+                s.then("move: hill: " + name, 600, () -> start(hillStart(cc, down), hillStart(cc, !down)), MoveSelfTest::arrived, () -> {
+                    int rises = HILLS[cc][1];
+                    String line = String.format("hill %s: arrived in %d ticks (the plan said %.0f: %s), %+.1f ticks a step", name, started, planTicks,
+                            moves, (started - planTicks) / rises);
+                    SelfTest.LOG.info("[SELFTEST] CALIBRATE {}", line);
+                    check("move: hill: " + name + ": she arrives, not much later than planned", started <= planTicks * 1.6 + 40, line);
+                    // one-block drops in a row run 1.5 to 2.2 ticks a step faster than counted here, yet the Lookout's way down (drops,
+                    // turns and all) matches its plan: their cost is left as it was, and these courses may come in early
+                    double early = down && HILLS[cc][2] == 0 ? 2.5 : 1.5;
+                    check("move: hill (0.24.7): " + name + ": her time within 1.5 ticks a step of her pathfinder's" + (early > 1.5 ? " (or up to 2.5 early)" : ""),
+                            started - planTicks <= 1.5 * rises && planTicks - started <= early * rises, line);
+                });
+            }
         }
         s.then("move: done", 20, () -> {}, () -> true, () -> {
             pushSpeed = 0;
