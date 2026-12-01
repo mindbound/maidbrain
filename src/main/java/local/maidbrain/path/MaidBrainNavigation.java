@@ -14,6 +14,8 @@ import javax.annotation.Nullable;
 import local.maidbrain.MaidBrainConfig;
 import local.maidbrain.world.Errands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
@@ -754,6 +756,90 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         var wt = maid.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
         if (wt == null) return "no walk target";
         return Errands.isErrandWalk(maid, wt) ? "another spot than her walk target" : "a walk target not her errand's";
+    }
+
+    /**
+     * 0.24.5: where her own walks to a block plan to. The game's ground navigation moves a target in a solid block up to
+     * the first free block above it, and one in the air down to the block above the ground: where the game's pathfinder
+     * stands a mob on that block. Her search stands her feet in the block itself when its top is lower than a full
+     * block (a chest, a slab, farmland, a bed), so the block above one was a goal she could never reach. Each time Skadi
+     * went to her storage room's chest, her pathfinder spent an instant search of about 1,900 steps and a full one of
+     * about 1,300 on "no way to the goal", and the same on her walk home to a spot set in a block (the user's Mind
+     * trace, found by Planner, 2026-12-01). For her errands (and getting to safety, sitting back down) she now plans to
+     * where she stands on it in her search's terms, and to a block she uses from beside it (a container, anything with a
+     * block entity, a door, a gate, a trapdoor) also from beside it, a block higher or lower too: a chest under a shelf
+     * is reached from its side. Going back to sit where she sat, only the spot itself. TLM's walks and her pathfinder
+     * switched off keep the game's way.
+     */
+    @Nullable
+    @Override
+    public Path createPath(BlockPos pos, int accuracy) {
+        if (on() && level instanceof ServerLevel && level.isLoaded(pos) && scope() == Scope.OWN) {
+            Set<BlockPos> goals = goalsFor(pos);
+            if (goals != null && !goals.isEmpty() && ours(Scope.OWN, goals)) return createPath(goals, accuracy);
+        }
+        return super.createPath(pos, accuracy);
+    }
+
+    /** 0.24.5: her goals for a walk to this block; null where the game's own goal is one she can reach. */
+    @Nullable
+    @SuppressWarnings("deprecation") // isSolid: the game's own rule for this, kept the same
+    Set<BlockPos> goalsFor(BlockPos pos) {
+        BlockState st = level.getBlockState(pos);
+        Set<BlockPos> out = new java.util.LinkedHashSet<>();
+        if (st.isAir()) { // the game's way: down to the ground, then the block above it
+            BlockPos g = pos.below();
+            while (g.getY() > level.getMinBuildHeight() && level.isLoaded(g) && level.getBlockState(g).isAir()) g = g.below();
+            if (!level.isLoaded(g) || level.getBlockState(g).isAir() || !g.equals(standOn(g))) return null; // on a full block: the same
+            out.add(g);
+            return out;
+        }
+        if (!st.isSolid()) return null; // the game keeps it as it is
+        BlockPos top = pos; // the game's way: up to the first free block above
+        while (top.getY() < level.getMaxBuildHeight() - 1 && level.isLoaded(top.above()) && level.getBlockState(top.above()).isSolid()) top = top.above();
+        BlockPos on = standOn(top);
+        if (on != null) out.add(on);
+        local.maidbrain.world.Errand e = Errands.get(maid);
+        boolean sitBack = e != null && e.step() != null && e.step().type() == local.maidbrain.world.Errand.Type.SIT;
+        if (!sitBack && usedFromBeside(pos, st)) out.addAll(beside(pos));
+        return out;
+    }
+
+    /**
+     * 0.24.5: where her feet are when she stands on this block, in her search's terms (see {@link Judge#floor}): in it
+     * when its top is lower than a full block, on the block above a full one; null when its middle has nothing to stand on.
+     */
+    @Nullable
+    BlockPos standOn(BlockPos b) {
+        Shape s = Shape.of(level.getBlockState(b), level, b);
+        if (s.centerEmpty()) return null;
+        if (s.cMax < 0.999F) return s.cMin <= 0.01F ? b : null;
+        return b.above();
+    }
+
+    /** 0.24.5: a block she goes to in order to use it, from beside it: a container or anything with a block entity, a door, a gate, a trapdoor. */
+    private boolean usedFromBeside(BlockPos pos, BlockState st) {
+        return level.getBlockEntity(pos) != null || st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock
+                || st.getBlock() instanceof net.minecraft.world.level.block.FenceGateBlock || st.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock;
+    }
+
+    /**
+     * 0.24.5: where she might stand beside a block, at its height, one higher or one lower (a chest on a shelf, one sunk
+     * into the floor): no full block where her feet or her head would be. Her search finds which she can reach.
+     */
+    Set<BlockPos> beside(BlockPos pos) {
+        Set<BlockPos> out = new java.util.LinkedHashSet<>();
+        for (int dy : new int[]{0, -1, 1}) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos c = pos.relative(d).offset(0, dy, 0);
+                if (level.isLoaded(c) && level.isLoaded(c.above()) && !full(c) && !full(c.above())) out.add(c);
+            }
+        }
+        return out;
+    }
+
+    private boolean full(BlockPos p) {
+        return level.getBlockState(p).isCollisionShapeFullBlock(level, p);
     }
 
     /** An instant search on the live world, kept for a second per start and goal. */

@@ -14,6 +14,7 @@ import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import local.maidbrain.MaidBrainConfig;
 import local.maidbrain.path.BrainPath;
 import local.maidbrain.path.MaidBrainNavigation;
+import local.maidbrain.world.Errand;
 import local.maidbrain.world.Errands;
 import local.maidbrain.world.Places;
 import local.maidbrain.world.WorldTools;
@@ -36,7 +37,7 @@ final class TakeoverSelfTest {
     static ItemEntity apple;
     static long replansBefore, workerBefore;
     static boolean sawOurs, sawTlm;
-    static int ticks;
+    static int ticks, traceBefore;
     static BlockPos targetAfterCheck;
     static Path checkPath;
 
@@ -186,6 +187,69 @@ final class TakeoverSelfTest {
             }, () -> {
                 check("takeover: TLM's task picks up an item" + (ditch ? " across a ditch of water" : "") + ", on Maid Brain's path", apple.isRemoved() && sawOurs,
                         "in " + ticks + " ticks; ours " + sawOurs + ", TLM's " + sawTlm);
+            });
+        }
+        // 0.24.5: a chest under a shelf. The game's ground navigation plans to the first free block above a block she can't
+        // stand in, here on the shelf, out of reach: in play each visit to the storage room's chest cost an instant search
+        // and a full one ending in "no way to the goal". Her pathfinder now plans to the blocks beside it.
+        s.then("takeover (0.24.5): a chest under a shelf: she plans her way to its side, not its top", 600, () -> {
+            BlockPos chest = new BlockPos(ax0 + 24, gy, lane(0) + 3);
+            level.setBlock(chest, Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(chest.above(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL); // a shelf two high: its top out of reach
+            level.setBlock(chest.above(2), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+            mark("takeover cellar", new BlockPos(ax0 + 24, gy, lane(0) - 3));
+            Errands.cancel(hina, true);
+            hina.getNavigation().stop();
+            hina.moveTo(ax0 + 0.5, gy, lane(0) + 0.5, 0, 0);
+            traceBefore = local.maidbrain.mind.MindTrace.since(hina.getUUID(), 0).size();
+            String r = WorldTools.lookIn(hina, "takeover cellar");
+            check("takeover (0.24.5): the look in starts", r.contains("to look into its containers"), r);
+        }, () -> {
+            Errand e = Errands.get(hina); // done with the containers (the walk back to her master is far and not this check's)
+            return e == null || e.step() == null || e.step().type() == Errand.Type.RETURN || e.step().type() == Errand.Type.GO_TO_MASTER;
+        }, () -> {
+            Errands.cancel(hina, true);
+            BlockPos chest = new BlockPos(ax0 + 24, gy, lane(0) + 3);
+            var all = local.maidbrain.mind.MindTrace.since(hina.getUUID(), 0).stream().map(local.maidbrain.net.Payloads.MindEvent::text).toList();
+            var lines = all.subList(Math.min(traceBefore, all.size()), all.size()).stream()
+                    .filter(t -> t.contains(" to a Chest at " + chest.getX() + " " + chest.getY() + " " + chest.getZ())).toList();
+            check("takeover (0.24.5): ... her ways to the chest are whole paths to its side, for her errand; none ends with no way",
+                    !lines.isEmpty() && lines.stream().allMatch(t -> t.contains("(her errand): a whole path")), lines);
+            level.setBlock(chest.above(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(chest.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            level.setBlock(chest, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            WorldTools.forget(hina, "takeover cellar");
+        });
+        // 0.24.5: a spot she stands in. Her search stands her feet in a slab (its top is lower than a full block); the game's
+        // navigation moves a goal in it, or in the air just above it, to the block above, where her search never stands.
+        for (int k = 0; k < 2; k++) {
+            final int kk = k;
+            final boolean above = k == 1;
+            final java.util.function.Supplier<BlockPos> slabAt = () -> new BlockPos(ax0 + 10 + 4 * kk, gy, lane(0) + 2); // the lane's numbers are set when the script runs
+            final java.util.function.Supplier<BlockPos> spotAt = () -> above ? slabAt.get().above() : slabAt.get();
+            final String name = above ? "the air above a slab" : "a slab";
+            s.then("takeover (0.24.5): a walk to " + name + ": she plans her way onto the slab", 400, () -> {
+                level.setBlock(slabAt.get(), Blocks.SMOOTH_STONE_SLAB.defaultBlockState(), Block.UPDATE_ALL);
+                mark("takeover slab", spotAt.get());
+                Errands.cancel(hina, true);
+                hina.getNavigation().stop();
+                hina.moveTo(ax0 + 0.5, gy, lane(0) + 0.5, 0, 0);
+                traceBefore = local.maidbrain.mind.MindTrace.since(hina.getUUID(), 0).size();
+                String r = WorldTools.goTo(hina, "takeover slab", "", 1);
+                check("takeover (0.24.5): the walk to " + name + " starts", r.contains("on your way"), r);
+            }, () -> {
+                Errand e = Errands.get(hina);
+                return e == null || e.step() == null || e.step().type() != Errand.Type.GO_TO;
+            }, () -> {
+                Errands.cancel(hina, true);
+                BlockPos spot = spotAt.get();
+                String what = (above ? "a spot at " : "a Smooth Stone Slab at ") + spot.getX() + " " + spot.getY() + " " + spot.getZ();
+                var all = local.maidbrain.mind.MindTrace.since(hina.getUUID(), 0).stream().map(local.maidbrain.net.Payloads.MindEvent::text).toList();
+                var lines = all.subList(Math.min(traceBefore, all.size()), all.size()).stream().filter(t -> t.contains(" to " + what + " ")).toList();
+                check("takeover (0.24.5): ... to " + name + ": whole paths, for her errand", !lines.isEmpty()
+                        && lines.stream().allMatch(t -> t.contains("(her errand): a whole path")), lines);
+                level.setBlock(slabAt.get(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                WorldTools.forget(hina, "takeover slab");
             });
         }
         s.then("takeover: done", 20, () -> {}, () -> true, () -> {

@@ -54,7 +54,8 @@ public final class PathTrace {
         if (goals.isEmpty()) return "";
         net.minecraft.core.BlockPos g = goals.iterator().next();
         var wt = maid.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET).orElse(null);
-        boolean walk = wt != null && goals.contains(wt.getTarget().currentBlockPosition());
+        boolean walk = wt != null && forTarget(goals, wt.getTarget().currentBlockPosition());
+        if (walk) g = wt.getTarget().currentBlockPosition(); // 0.24.5: the block it's for, whatever she plans to for it
         String what;
         if (walk && wt.getTarget() instanceof net.minecraft.world.entity.ai.behavior.EntityTracker et) {
             net.minecraft.world.entity.Entity en = et.getEntity();
@@ -85,13 +86,22 @@ public final class PathTrace {
     /** 0.24.0: whether a search is for her errand's walk (its goals hold her walk target, and that walk is her errand's). */
     static boolean errandWalk(EntityMaid maid, java.util.Set<net.minecraft.core.BlockPos> goals) {
         var wt = maid.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET).orElse(null);
-        if (wt == null || !local.maidbrain.world.Errands.isErrandWalk(maid, wt)) return false;
-        net.minecraft.core.BlockPos t = wt.getTarget().currentBlockPosition();
+        return wt != null && local.maidbrain.world.Errands.isErrandWalk(maid, wt) && forTarget(goals, wt.getTarget().currentBlockPosition());
+    }
+
+    /**
+     * Whether a search for these goals is one for a walk to {@code t}: the block itself; 0.24.4, another height of its
+     * column (the game's ground navigation plans to the first free block above a solid target, or the ground below one in
+     * the air: a check_seen walk to a door, in play her walk home, went uncounted in the outcome log); 0.24.5, the blocks
+     * beside a block she uses, a block higher or lower too ({@link MaidBrainNavigation#goalsFor}).
+     */
+    static boolean forTarget(java.util.Set<net.minecraft.core.BlockPos> goals, net.minecraft.core.BlockPos t) {
         if (goals.contains(t)) return true;
-        // 0.24.4: the game's ground navigation plans to the first free block above a solid target, or the ground below one
-        // in the air: the same column, another height (a check_seen walk to a door; in play, her walk home), and those
-        // plans went uncounted in the outcome log
-        for (net.minecraft.core.BlockPos g : goals) if (g.getX() == t.getX() && g.getZ() == t.getZ()) return true;
+        for (net.minecraft.core.BlockPos g : goals) {
+            int dx = Math.abs(g.getX() - t.getX()), dz = Math.abs(g.getZ() - t.getZ());
+            if (dx == 0 && dz == 0) return true;
+            if (dx <= 1 && dz <= 1 && Math.abs(g.getY() - t.getY()) <= 1) return true;
+        }
         return false;
     }
 
