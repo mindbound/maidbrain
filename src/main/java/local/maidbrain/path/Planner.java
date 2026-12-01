@@ -225,20 +225,60 @@ public final class Planner {
             int tx = x + Judge.DX[dir], tz = z + Judge.DZ[dir];
             if (!sideways(i, x, y, z, fe, dir, tx, tz)) dropFrom(i, x, y, z, fe, dir, tx, tz);
         }
-        // diagonals, on the level only
+        // diagonals: on the level and up or down half a block, and since 0.24.9 off an edge, so a line down a slope at an angle
+        // needn't zigzag (the user's Lookout hillside: a line down that mixed diagonals with straight drops took her about 38
+        // ticks more than planned, a turn at every drop)
         for (int dx = -1; dx <= 1; dx += 2) {
-            for (int dz = -1; dz <= 1; dz += 2) {
-                int tx = x + dx, tz = z + dz;
-                double tf = j.floor(tx, y, tz);
-                if (Double.isNaN(tf) || Math.abs(tf - fe) > STEP) continue;
-                double lo = Math.max(fe, tf), hi = lo + h;
-                if (!columnClear(x + dx, z, lo, hi) || !columnClear(x, z + dz, lo, hi)) continue;
-                int dirX = dx < 0 ? 2 : 3, dirZ = dz < 0 ? 0 : 1;
-                if (!j.crossClear(x, z, dirX, lo, hi) || !j.crossClear(x + dx, z, dirZ, lo, hi)
-                        || !j.crossClear(x, z, dirZ, lo, hi) || !j.crossClear(x, z + dz, dirX, lo, hi)) continue;
-                relax(i, tx, y, tz, LAND, tf, walk(tx, y, tz) * SQRT2 + (tf - fe < -0.25 ? Speeds.STEP_DOWN : 0) + extras(tx, y, tz), Move.DIAGONAL); // 0.24.7: a half step down
-            }
+            for (int dz = -1; dz <= 1; dz += 2) diagonal(i, x, y, z, fe, dx, dz);
         }
+    }
+
+    /**
+     * A diagonal move on land. Level or half a block up or down: past both corners at her height above the higher floor.
+     * 0.24.9, a drop: past both corners at her own height before she falls, then the first floor below in the diagonal's
+     * column, as far as she may fall (no water or ladder at its foot: those stay straight). Not a jump: tried in 0.24.9, the
+     * game's movement control can't carry one out (her body meets the corner blocks before it jumps, so she stalls: up the
+     * dev server's slope at an angle she never arrived, and the Lookout walk up took 901 ticks); a jump stays straight until
+     * her own walking control (the Pathfinder design tab's layer 2).
+     */
+    private void diagonal(int i, int x, int y, int z, double fe, int dx, int dz) {
+        Speeds sp = r.speeds();
+        int tx = x + dx, tz = z + dz;
+        int dirX = dx < 0 ? 2 : 3, dirZ = dz < 0 ? 0 : 1;
+        for (int ty = y + 1; ty >= y - 1; ty--) {
+            double tf = j.floor(tx, ty, tz);
+            if (Double.isNaN(tf)) continue;
+            double dh = tf - fe;
+            if (dh > STEP) return; // a jump: straight only (see above)
+            if (dh < -STEP) break; // further down: a drop, below
+            double lo = Math.max(fe, tf), hi = lo + h;
+            if (!past(x, z, dx, dz, dirX, dirZ, lo, hi)) return;
+            double cost = walk(tx, ty, tz) * SQRT2 + (dh < -0.25 ? Speeds.STEP_DOWN : 0) + extras(tx, ty, tz); // 0.24.7: a half step down
+            relax(i, tx, ty, tz, LAND, tf, cost, Move.DIAGONAL);
+            return;
+        }
+        // a drop: past the corners at her height, then down the diagonal's column
+        if (!past(x, z, dx, dz, dirX, dirZ, fe, fe + h)) return;
+        if (!columnClear(tx, tz, y, fe + h)) return;
+        for (int ty = y - 1; ty >= y - sp.maxFall() - 2; ty--) {
+            double tf = j.floor(tx, ty, tz);
+            if (!Double.isNaN(tf)) {
+                double drop = fe - tf;
+                if (drop <= STEP || drop > sp.maxFall()) return;
+                double damage = Math.max(0, Math.ceil(drop - 3));
+                relax(i, tx, ty, tz, LAND, tf, sp.walk() * SQRT2 + Speeds.fallTicks(drop) + damage * sp.damage() + extras(tx, ty, tz), Move.DROP);
+                return;
+            }
+            if (j.water(tx, ty, tz) || j.ladder(tx, ty, tz)) return;
+            if (!columnClear(tx, tz, ty, ty + 1)) return;
+        }
+    }
+
+    /** Past both corners of a diagonal, between heights lo and hi: their columns clear and the faces she crosses open. */
+    private boolean past(int x, int z, int dx, int dz, int dirX, int dirZ, double lo, double hi) {
+        if (!columnClear(x + dx, z, lo, hi) || !columnClear(x, z + dz, lo, hi)) return false;
+        return j.crossClear(x, z, dirX, lo, hi) && j.crossClear(x + dx, z, dirZ, lo, hi)
+                && j.crossClear(x, z, dirZ, lo, hi) && j.crossClear(x, z + dz, dirX, lo, hi);
     }
 
     /** A move to a side on land: onto a floor up to a jump higher or a step lower, into water, onto a ladder. */

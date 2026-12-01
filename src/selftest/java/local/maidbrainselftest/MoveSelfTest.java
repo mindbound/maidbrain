@@ -93,6 +93,8 @@ final class MoveSelfTest {
     static final int HILL_LEAD = 4, HILL_TOP = 4;
     /** The moves of the last plan, counted by kind. */
     static String moves = "";
+    /** 0.24.9: the last plan's jumps and drops taken diagonally, and straight. */
+    static int diagHeights, straightHeights;
 
     static int hillX(int c) {
         return ax0 + 66 + 6 * (c % 5);
@@ -132,6 +134,32 @@ final class MoveSelfTest {
         }
     }
 
+    /** 0.24.9: the slope at an angle: a square of {@link #SLOPE_SIZE} with a one-block terrace every few blocks along x + z. */
+    static final int SLOPE_SIZE = 14, SLOPE_EVERY = 3, SLOPE_RISES = 6;
+
+    static int slopeHeight(int dx, int dz) {
+        return Math.min(SLOPE_RISES, (dx + dz) / SLOPE_EVERY);
+    }
+
+    static BlockPos slopeAt(boolean top) {
+        int x0 = ax0 + 66, z0 = az0 + 80, d = top ? SLOPE_SIZE - 2 : 1;
+        return new BlockPos(x0 + d, gy + slopeHeight(d, d), z0 + d);
+    }
+
+    static void buildSlope() {
+        int x0 = ax0 + 66, z0 = az0 + 80, n = SLOPE_SIZE, top = gy + SLOPE_RISES + 2;
+        PlanSelfTest.fill(x0 - 1, gy, z0 - 1, x0 + n, top, z0 - 1, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x0 - 1, gy, z0 + n, x0 + n, top, z0 + n, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x0 - 1, gy, z0, x0 - 1, top, z0 + n - 1, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x0 + n, gy, z0, x0 + n, top, z0 + n - 1, PlanSelfTest.STONE);
+        for (int dx = 0; dx < n; dx++) {
+            for (int dz = 0; dz < n; dz++) {
+                int hgt = slopeHeight(dx, dz);
+                if (hgt > 0) PlanSelfTest.fill(x0 + dx, gy, z0 + dz, x0 + dx, gy + hgt - 1, z0 + dz, PlanSelfTest.STONE);
+            }
+        }
+    }
+
     static Speeds speeds() {
         return Speeds.of(Speeds.BASE_SPEED, 0.6, seiga.getHealth(), seiga.getMaxAirSupply());
     }
@@ -153,6 +181,15 @@ final class MoveSelfTest {
         java.util.Map<Planner.Move, Integer> byMove = new java.util.EnumMap<>(Planner.Move.class);
         for (Planner.Step st : plan.steps()) byMove.merge(st.move(), 1, Integer::sum);
         moves = byMove.toString();
+        diagHeights = 0;
+        straightHeights = 0;
+        for (int k = 1; k < plan.steps().size(); k++) { // 0.24.9
+            Planner.Step a = plan.steps().get(k - 1), b = plan.steps().get(k);
+            if (b.move() != Planner.Move.JUMP && b.move() != Planner.Move.DROP) continue;
+            if (a.x() != b.x() && a.z() != b.z()) diagHeights++;
+            else straightHeights++;
+        }
+        moves += " (jumps and drops: " + diagHeights + " diagonal, " + straightHeights + " straight)";
         nav.follow(plan, to, 0.6, sp);
         nav.lock(true);
         started = 0;
@@ -322,6 +359,25 @@ final class MoveSelfTest {
                             started - planTicks <= late * rises && planTicks - started <= early * rises, line);
                 });
             }
+        }
+        // 0.24.9: a slope at an angle (terraces whose edges run at 45 degrees): with diagonal drops she goes straight down it
+        // instead of zigzagging (the Lookout's line down to the old home spot, 0.24.8); up it, her jumps stay straight
+        s.then("move: the slope at an angle built", 20, MoveSelfTest::buildSlope, () -> true, () -> {});
+        for (int dir = 0; dir < 2; dir++) {
+            final boolean down = dir == 1;
+            String name = (down ? "down" : "up") + " a slope at an angle (" + SLOPE_RISES + " one-block terraces, every " + SLOPE_EVERY + " blocks along both)";
+            s.then("move: " + name, 600, () -> start(slopeAt(down), slopeAt(!down)), MoveSelfTest::arrived, () -> {
+                String line = String.format("slope %s: arrived in %d ticks (the plan said %.0f: %s), %+.1f ticks a terrace", name, started, planTicks, moves,
+                        (started - planTicks) / SLOPE_RISES);
+                SelfTest.LOG.info("[SELFTEST] CALIBRATE {}", line);
+                if (down) check("move: " + name + ": she goes straight, with diagonal drops", diagHeights >= SLOPE_RISES - 1 && straightHeights <= 1, line);
+                else check("move: " + name + ": her jumps straight (none diagonal: the game's movement can't carry one out)", diagHeights == 0 && straightHeights >= SLOPE_RISES, line);
+                // drops on these built hills run about 2 ticks faster than counted, straight or diagonal (on the Lookout's copy
+                // they match): the way down may come in up to 2.5 a terrace early
+                double early = down ? 2.5 : 2.0;
+                check("move: " + name + ": she arrives, her time within 2 ticks a terrace of her pathfinder's" + (down ? " (or up to 2.5 early)" : ""),
+                        started - planTicks <= 2.0 * SLOPE_RISES && planTicks - started <= early * SLOPE_RISES, line);
+            });
         }
         s.then("move: done", 20, () -> {}, () -> true, () -> {
             pushSpeed = 0;

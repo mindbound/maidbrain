@@ -236,9 +236,9 @@ final class LookoutSelfTest {
         walk(s, "up from home to Lookout Point", 39, 0, "lookout point", PLAY_UP);
         walk(s, "down from Lookout Point to home", -37, 23, "lookout home", 0);
         // 0.24.8: Planner's open one: in play the walks down to the master at the old home spot were 45 to 51 ticks over;
-        // here about 38 (264 planned, 302 taken), lost where the line down mixes diagonal steps with drops (the stretch log):
-        // logged, not yet held
-        walk(s, "down from Lookout Point to the old home spot", -37, 23, "lookout old home", 0, false);
+        // here about 38 (264 planned, 302 taken), lost where the line down mixed diagonal steps with drops (the stretch
+        // log). 0.24.9: with diagonal drops 255 against 257, held as the others
+        walk(s, "down from Lookout Point to the old home spot", -37, 23, "lookout old home", 0);
         s.then("lookout: done", 1, () -> {}, () -> true, () -> {
             if (maid != null) maid.discard();
             maid = null;
