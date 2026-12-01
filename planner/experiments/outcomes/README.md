@@ -29,7 +29,11 @@ against a recording of her senses of the same stretch of play. Run on the record
 the largest difference 6 ticks in a step of 2,000. On that of 2026-12-01: eleven steps, the largest 3.
 
 Lines of different versions of the mod are in one file, and `expected` on a walk means what the pathfinder of
-that version estimated (see the note, "0.24.6 and 0.24.7"). The reader does not know the version of a line.
+that version estimated (see the note, "0.24.6 and 0.24.7"). Since 0.24.8 a `version` line says which version wrote
+the lines after it, and the reader prints walks by version. For lines before a file's first version line it has
+to be told; for the lead's file:
+
+    read_outcomes.py OUTCOMES --unmarked 1=0.24.2,18=0.24.3,45=0.24.5
 
 A log of real play holds coordinates of the lead's base. Such a file stays out of git, like the recordings. On
 the PC it is read where the game writes it (the reader only reads):

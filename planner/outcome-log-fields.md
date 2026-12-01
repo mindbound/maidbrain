@@ -535,6 +535,28 @@ No lines of play on them yet (65 lines, the last on 0.24.5; at 15:28 the instanc
   blocks apart; the three walks to the old home spot agree (+51, +49, +45). Two recordings: it looks like the line
   down and its drops of more than one block. Told to Core, who had left it open.
 
+### 0.24.8 and 0.24.9 (Core, 2026-12-01; read at 18:03)
+
+No lines of play on them yet (65 lines; at 18:02 the instance still had 0.24.6 in `mods`).
+
+| Version | Change | In the lines |
+|---|---|---|
+| 0.24.8 | Planner's want | a line of `kind` `version` (`mod`, `t`, `day`) before the first line a version writes to a file whose last version line names another, or that has none. Kept with no limit, as `def` lines are |
+| 0.24.9 | Her search drops off an edge diagonally, so a line down a slope at an angle no longer zigzags with a turn at every drop | walks down such slopes get other plans and should land near `expected` |
+
+- **The way down is closed too.** Core reproduced it on the copy of the lead's world (302 ticks against 264 planned
+  to the old home spot; play had 305 to 310 against 256 to 265) and found the time on three stretches where the
+  line mixed diagonal steps with drops: her search took diagonals only on the level and drops only straight, so it
+  zigzagged, and the turns were not costed. With diagonal drops: 255 against 257. Which is what the two recordings
+  had shown from her side: the hillside, where it drops 2 to 3 blocks within a sample.
+- **The lead's file has no version line yet.** Its 65 lines are of 0.24.2 (1 to 17), 0.24.3 (18 to 44) and 0.24.5
+  (45 to 65); the reader takes that as `--unmarked 1=0.24.2,18=0.24.3,45=0.24.5`. The first line under 0.24.8 or
+  later will bring the file's first version line.
+- **What to look for in the next lines of play** (written before there are any): the walk down from the lookout to
+  the old home spot within a few ticks of `expected` where it was +45 to +51; the climb with `expected` near 378
+  where it was 311, and `actual` near it; the level routes where they were (bunker to storage room +5 or +6);
+  `gain_at` on the Work as with `last` at about ten ticks a crop; `crops_end` with nothing ripe and a small `age`.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

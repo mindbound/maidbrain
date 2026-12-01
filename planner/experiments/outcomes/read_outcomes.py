@@ -18,10 +18,11 @@ How it reads, where the lines leave a choice:
   - walks to her master are read apart from walks to a place: the target moves. So is the walk back: a maid with a
     home area counts as arrived at its edge;
   - `expected` is her pathfinder's estimate, and the pathfinder changes: 0.24.5 changed where a walk to a block ends,
-    0.24.7 what a jump up and a half step down cost. A walk's difference from `expected` is comparable only among
-    lines written by the same version, and the lines do not say which wrote them. Her estimate also holds a
-    penalty for a fall that hurts (40 ticks a point of damage): a walk with a drop of more than 3 blocks reads well
-    under `expected`;
+    0.24.7 what a jump up and a half step down cost, 0.24.9 how she comes down a slope at an angle. A walk's
+    difference from `expected` is comparable only among lines written by the same version. Since 0.24.8 a `version`
+    line says which version wrote the lines after it; for lines before a file's first one, --unmarked does. Her
+    estimate also holds a penalty for a fall that hurts (40 ticks a point of damage): a walk with a drop of more
+    than 3 blocks reads well under `expected`;
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
@@ -55,13 +56,16 @@ WORK_RANGE = 12  # TLM's MaidWorkRange in the pack: her master seen this near du
 DIST_BANDS = ((0, 16), (16, 48), (48, 10 ** 9))  # a walk ends a few blocks before its target: short walks read low
 
 
-def load(paths):
-    """The lines of every file named (a folder: its .jsonl files), each with the file it came from and its number."""
+def load(paths, unmarked=()):
+    """The lines of every file named (a folder: its .jsonl files), each with the file it came from, its number, and
+    the version of the mod that wrote it: the `version` line before it (0.24.8), else what `unmarked` says of the
+    line's number ((first line, version) pairs), else "unmarked"."""
     files = []
     for p in paths:
         files += sorted(glob.glob(os.path.join(p, "*.jsonl"))) if os.path.isdir(p) else [p]
     lines, broken = [], []
     for f in files:
+        mod = None
         with open(f, encoding="utf-8") as fh:
             for n, text in enumerate(fh, 1):
                 if not text.strip():
@@ -71,7 +75,10 @@ def load(paths):
                 except ValueError as e:
                     broken.append("%s:%d not JSON (%s)" % (os.path.basename(f), n, e))
                     continue
-                o["_file"], o["_n"] = os.path.basename(f), n
+                if o.get("kind") == "version" and isinstance(o.get("mod"), str):
+                    mod = o["mod"]
+                said = [v for first, v in unmarked if n >= first]
+                o["_file"], o["_n"], o["_mod"] = os.path.basename(f), n, mod or (said[-1] if said else "unmarked")
                 lines.append(o)
     return files, lines, broken
 
@@ -108,6 +115,10 @@ def check(o, ids):
     if kind == "def":
         for name in ("routine", "hash", "json"):
             want(name, lambda v: isinstance(v, str))
+        return bad
+    if kind == "version":  # 0.24.8: which version of the mod wrote the lines after it
+        want("mod", lambda v: isinstance(v, str) and v)
+        want("day", is_int, must=False)
         return bad
     if kind not in ("errand", "run", "step"):
         return bad + ["kind is %r" % kind]
@@ -286,6 +297,11 @@ def reading(lines, show):
     print("Lines: %d steps, %d runs, %d errands, %d routine texts; days %s" % (
         len(steps), len(runs), len(errands), sum(1 for o in lines if o.get("kind") == "def"),
         "%d to %d" % (min(days), max(days)) if days else "none"))
+    mods = []
+    for o in lines:
+        if o["_mod"] not in mods:
+            mods.append(o["_mod"])
+    print("Written by: " + ", ".join("%s (%d lines)" % (m, sum(1 for o in lines if o["_mod"] == m and o.get("kind") != "version")) for m in mods))
 
     print("\nHow steps ended (cancelled and stopped say nothing about the world):")
     by_op = defaultdict(Counter)
@@ -334,6 +350,14 @@ def reading(lines, show):
         print("    actual / expected, no plan reached (a lower bound was all she had): " + quantiles(part))
         speed = [w["dist"] / w["actual"] * 20 for w in got if w.get("dist", 0) >= 8]
         print("    straight-line blocks a second, walks of 8 blocks and more: " + quantiles(speed))
+
+    print("  walks to a place by the version that wrote the line (`expected` is that version's estimate), actual - expected:")
+    for m in mods:
+        d = [o["walk"]["actual"] - o["walk"]["expected"] for o in clean
+             if o["_mod"] == m and o.get("op") not in TO_MASTER and o.get("op") not in BACK and arrived(o)
+             and o["walk"].get("expected") and not o["walk"].get("partial")]
+        if d:
+            print("    %-10s %s" % (m, quantiles(d)))
 
     print("\nHer memory of containers, by the ticks since she last looked (one count for each kind she believed there):")
     by_age = defaultdict(lambda: [0, 0, 0])
@@ -452,8 +476,14 @@ def main():
     ap.add_argument("paths", nargs="+", help="outcome files, or folders of them")
     ap.add_argument("--check-only", action="store_true", help="check the lines and print nothing else")
     ap.add_argument("--show", type=int, default=12, help="how many Work as steps to print (the newest)")
+    ap.add_argument("--unmarked", default="", metavar="N=VERSION,...",
+                    help="for lines before a file's first version line: from line N on, the version that wrote them")
     args = ap.parse_args()
-    files, lines, broken = load(args.paths)
+    try:
+        unmarked = sorted((int(a), b) for a, b in (x.split("=") for x in args.unmarked.split(",") if x.strip()))
+    except ValueError:
+        ap.error("--unmarked takes pairs like 1=0.24.2,18=0.24.3")
+    files, lines, broken = load(args.paths, unmarked)
     by_file = defaultdict(set)
     for o in lines:
         if o.get("kind") in ("errand", "run") and isinstance(o.get("id"), str):

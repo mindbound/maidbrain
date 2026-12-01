@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-01, 15:32 (0.24.6 and 0.24.7 read: `gain_at`, her own doings in her memory, the cost of climbing; `expected` depends on the version, and the lines do not say which; see "Open threads").
+Last updated: 2026-12-01, 18:04 (0.24.8 and 0.24.9 read: version lines in the log, as asked; the way down from the lookout found and mended; what to look for in the next lines of play).
+Before that: 2026-12-01, 15:32 (0.24.6 and 0.24.7 read: `gain_at`, her own doings in her memory, the cost of climbing; `expected` depends on the version, and the lines do not say which; see "Open threads").
 Before that: 2026-12-01, 10:37 (the fourth test scored against what was said before it: three of four held, the fourth missed in a way worth having).
 Before that: 2026-12-01, 10:33 (the lead left the crops alone in the third test: the first Work as line of her own yield; what Planner expects of the run with half an hour, written before its lines are read).
 Before that: 2026-12-01, 10:28 (the third test in play on 0.24.5, with a recording: Core's fixes hold; when a Work as's gain comes is in the recording and not in the log; see "Open threads").
@@ -670,6 +671,16 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       2 to 3 blocks, her pace 0.08 to 0.25 there), not the arrival, and the two walks come down by different
       lines. Told to Core.
     - No lines of play on either yet; at 15:28 the instance had 0.24.6 in `mods`, not 0.24.7.
+  - **0.24.8 and 0.24.9 (Core, 2026-12-01; commits 1c2a9ff, b505954; read at 18:03).** The version line, as
+    asked (`kind` `version`, before the first line a version writes to a file). The way down from the lookout
+    reproduced on the copy of the lead's world and located where the recordings had pointed (a line that mixed
+    diagonal steps with drops zigzagged, its turns uncosted); 0.24.9 lets her drop off an edge diagonally, and the
+    walk reads 255 against 257 there. The reader takes version lines and prints walks by version; the lead's
+    file, which has none yet, with `--unmarked 1=0.24.2,18=0.24.3,45=0.24.5`.
+    - **Planner's wants so far, all built:** `walk.left`, `walk.planned_at`, `master`, `place` on Work as,
+      `gain_at`, the version line. Nothing is open with Core.
+    - **What to look for in the next lines of play** is in the note ("0.24.8 and 0.24.9"), written before there
+      are any. At 18:02 the instance had 0.24.6 in `mods`: no line of play is on 0.24.7 or later yet.
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.
