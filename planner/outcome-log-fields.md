@@ -428,6 +428,86 @@ the checker or by eye. Single cases still; what they add:
   found a day apart. It fits what the first lines showed: who else
   uses a container, not its age.
 
+### The third test (2026-12-01, 10:25; 0.24.5), with a recording
+
+Core's 0.24.4 and 0.24.5 came between (a plan made for a moved target is counted; her walks to a block are planned
+in her pathfinder's own terms; `place` on a routine's look-around, stay and Wait until). The lead ran Harvest Time,
+a put-away and the routine Lookout. 58 lines now (44 steps, 6 runs, 6 errands), nothing wrong, the 14 new ones read
+by eye; the recording covers all of it.
+
+- **Core's fixes show in play.** The walk home after the put-away has its plan (`plans` 1, `expected` 71, not
+  partial). She counted as arrived after 15 of the 24 blocks and 45 ticks: `expected` is to the spot, her arrival
+  at the edge of her home area. The reader takes the walk back apart for that reason. `place` is on the routine's
+  look-around and stay. No walk of the eight is without a plan.
+- **`master` against the second recording:** eleven steps, the largest difference 3 ticks.
+- **Work as, the fourth line, is the first of her own yield:** 19 of 24 crops ripe as she began, 19 Wheat and 49
+  seeds gained, her master 4 blocks off. The lead left the crops alone this time (the lead, 10:31). One Wheat for
+  each crop that was ripe as she began, 2.6 seeds a crop after replanting, none of the five unripe crops ripening
+  within the 2 game hours.
+- **The recording says when the Wheat came, and the line cannot.** All 19 crops were cut in the first 193 ticks of
+  the step, one every ten ticks, and nothing in the 1,800 after. In the Work as of the 30th, which began with no
+  crop ripe and had the lead's Bone Meal, the three came at ticks 1763 to 1792. `worked` is 1,999 in both. So a
+  Work as of 2 game hours is, on a field of this size, about ten times what the harvest takes, and how long it
+  takes is not in the log. Asked of Core as a want: on `work_as`, the tick into the step at which her bag last
+  gained something.
+- **How the field grows back, from the four lines:** counted in game ticks from the end of one Work as to the
+  beginning of the next (the day clock jumps when the lead sleeps; `t` does not): after 6,169 ticks 0 of 24 ripe,
+  after 13,620 ticks 20, after 20,242 ticks 19. Bone Meal is in three of the four, and a crop is replanted when it
+  is cut, so these are not clean; they say that a field cut a quarter of a day ago has nothing and one cut more
+  than half a day ago has most. The run of day 62 went to a field with nothing ripe: with this known, that could
+  have been said before she set out.
+- **Walks by route, with the new ones** (actual minus expected, ticks): bunker to storage room +6, +6, +5, +5.
+  Field to bunker -3, -3, -4. Storage room to Field -2, -2, -2, and -5 on 0.24.5, where she starts a block further
+  along. Up to the lookout +71, +69, +71, +80 from four different starts (1.26 to 1.31 of the estimate). Down from
+  it to her master +51, +49, +45 when he stood by the old home, and +11 when he stood elsewhere and was walking.
+  So the climb costs about 70 to 80 ticks more than planned whatever the approach, and the way down is not a
+  matter of height: it depends on where it ends. The home spot moved between the tests, and the walks from it to
+  the storage room went from +5 to +11 (six) to -5 and -3 (two): another route.
+- **For Core, from the recording:** her own harvest is heard as news (19 `wheat crops breaking` right by her,
+  counted up in her recent events), as her chest and her door were. Told at 10:27.
+
+### Said before the fourth test (2026-12-01, 10:32)
+
+The lead is running Harvest Time again with the Work as cut from 2 game hours to half an hour, crops left alone.
+Planner had proposed it as "the same yield in less time", which was badly put, and the lead said why: the yield is
+what is ripe when she gets there, and at 10:31 that was three crops, by the lead's count. What the lines of the
+second half of November say should happen, written down before the new lines are read:
+
+- her Wheat gained equals the crops ripe as she begins (`crops.ripe`; the lead expects 3), give or take one that
+  ripens in the half hour;
+- every one of them is cut within about 10 ticks a crop from the start, so half an hour (500 ticks) is ample and
+  `crops_end.ripe` is 0;
+- seeds gained are about 2.6 for each Wheat (for 3 Wheat: 5 to 11);
+- the walks of the run are within a few ticks of the same routes before (bunker to storage room +5 or +6).
+
+If she gains less Wheat than was ripe, the time was too short or she did not reach a crop. If more, crops ripened
+on the way or someone helped. Either is worth more than a hit.
+
+### The fourth test, scored (2026-12-01, 10:36; 0.24.5, no recording)
+
+The run with half an hour of Work as (routine version feb34901) is seven lines; 65 in all, nothing wrong. Against
+what was said before:
+
+| Said | The lines | |
+|---|---|---|
+| Wheat gained equals the crops ripe as she begins (3 by the lead's count) | `crops.ripe` 3, Wheat +3 | held |
+| All cut in good time; `crops_end.ripe` is 0 | Wheat +3, so all three were cut; but `crops_end.ripe` is 1, with `age` 482 of the step's 500 ticks | missed as written |
+| Seeds about 2.6 a Wheat, 5 to 11 | +8 | held |
+| Walks within a few ticks of the same routes before | bunker to storage room +5 (before: +6, +6, +5, +5); Field to bunker -3 (-3, -3, -4, -4); storage room to Field -5 (-5) | held |
+
+- **The miss is Planner's and says something:** `crops_end` is her memory of the field, and here she last looked
+  18 ticks into the step, with two crops cut and one to go. She cut the third without looking again. The note
+  already said that `crops_end` is a memory with an age; the prediction was written as if it were the field at
+  the end. For any model: a `crops_end` with an age near the step's length is where the harvest stood when she
+  last looked, and `gain` is what was cut. It also means her memory of the field after a harvest can be wrong by
+  her own hand: she cut a crop and still remembers it ripe.
+- **How long the cutting took is not in these lines** (no recording was running). The run as a whole took 1,091
+  ticks where the three before took about 2,650, for all that was ripe.
+- **`gain` holds what she picked up beside the task:** a Rotten Flesh. As the note says of `gain`.
+- **Her memory of containers:** right in all five chests (376 seeds believed and found at the storage room).
+- A rerun with the field more fully grown and a recording is the lead's plan; that is the stronger test of the
+  timing.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

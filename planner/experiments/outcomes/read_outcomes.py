@@ -15,7 +15,8 @@ How it reads, where the lines leave a choice:
   - a walk's ticks against her pathfinder's are counted only for steps that were never set aside (paused 0): a step
     picked up later walks again from somewhere else, and its walk's ticks hold both walks;
   - a walk left out partway is not a walk that fell short;
-  - walks to her master are read apart from walks to a place: the target moves;
+  - walks to her master are read apart from walks to a place: the target moves. So is the walk back: a maid with a
+    home area counts as arrived at its edge;
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
@@ -42,7 +43,8 @@ OUTCOMES = {"done", "failed", "cancelled", "stopped"}
 AGES = (1000, 2000, 4000, 8000, 16000, 32000, 64000)
 RATIO_EDGES = (0.5, 0.67, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0, 3.0, 5.0)
 AT_START = 5  # a plan searched within this many ticks of setting out counts as made as she set out
-TO_MASTER = {"come_to_master", "hand_over", "return", "follow", "accompany", "lead"}  # the target is a person, or may be
+TO_MASTER = {"come_to_master", "hand_over", "follow", "accompany", "lead"}  # the target is a person
+BACK = {"return"}  # back to her home area, or to her master: read apart from both
 AT_MASTER = {"come_to_master", "hand_over", "accompany", "follow", "lead"}  # steps that are done at her master's side
 WORK_RANGE = 12  # TLM's MaidWorkRange in the pack: her master seen this near during a Work as was at her side
 DIST_BANDS = ((0, 16), (16, 48), (48, 10 ** 9))  # a walk ends a few blocks before its target: short walks read low
@@ -292,7 +294,9 @@ def reading(lines, show):
     print("\nWalks: %d; left out partway %d, of a step that was set aside in between %d (both kept out of what follows)" % (len(walks), len(left), len(paused)))
     print("  of the other %d: arrived %d, ended short %d, ended with how far short not known %d" % (
         len(clean), sum(1 for o in clean if arrived(o)), sum(1 for o in clean if o["walk"].get("short", 0) > 0), sum(1 for o in clean if "short" not in o["walk"])))
-    for name, group in (("to a place", [o for o in clean if o.get("op") not in TO_MASTER]), ("to her master, who moves", [o for o in clean if o.get("op") in TO_MASTER])):
+    for name, group in (("to a place", [o for o in clean if o.get("op") not in TO_MASTER and o.get("op") not in BACK]),
+                        ("to her master, who moves", [o for o in clean if o.get("op") in TO_MASTER]),
+                        ("back (home: she counts as arrived at the edge of her home area, well before the spot)", [o for o in clean if o.get("op") in BACK])):
         got = [o["walk"] for o in group if arrived(o)]
         whole = [w for w in got if w.get("expected") and not w.get("partial")]
         stamped = any("planned_at" in w for w in whole)
@@ -366,12 +370,20 @@ def reading(lines, show):
     by_id = defaultdict(list)
     for o in steps:
         by_id[(o["_file"], o.get("in"))].append(o)
+    ended = {}  # (file, place) -> the tick the Work as before this one ended there
+    since = {}
+    for o in sorted(work, key=lambda x: x.get("t", 0)):
+        key = (o["_file"], where(o, by_id[(o["_file"], o.get("in"))]).replace(" (from the step before)", ""), o.get("task"))
+        if key in ended:
+            since[o.get("id")] = o["t"] - o.get("ticks", 0) - ended[key]
+        ended[key] = o["t"]
     for o in work[-show:]:
         m = o.get("master")
-        print("  day %s  %s at %s%s: worked %s of %s; gain %s%s; crops %s -> %s; %s%s" % (
+        print("  day %s  %s at %s%s: worked %s of %s; gain %s%s; crops %s -> %s%s; %s%s" % (
             o.get("day"), o.get("task", "?"), where(o, by_id[(o["_file"], o.get("in"))]), ", " + o["season"] if o.get("season") else "",
             o.get("worked"), o.get("asked"), o.get("gain", {}), " (bag touched)" if o.get("bag_left") else "",
-            crops(o.get("crops")), crops(o.get("crops_end")), o.get("outcome"),
+            crops(o.get("crops")), crops(o.get("crops_end")),
+            " (%d ticks after the Work as before it there ended)" % since[o.get("id")] if o.get("id") in since else "", o.get("outcome"),
             "; her master in sight %s ticks, nearest %s blocks%s" % (m.get("seen"), m.get("nearest", "?"),
                 " (at her side: he may have had a hand in it)" if is_int(m.get("nearest")) and m["nearest"] <= WORK_RANGE else "") if isinstance(m, dict) else ""))
 

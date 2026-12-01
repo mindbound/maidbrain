@@ -4,7 +4,10 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-11-30, 23:13 (corrected: the lead used Bone Meal in the two new harvests as well, so no Work as line is her own yield yet; the next harvests without it).
+Last updated: 2026-12-01, 10:37 (the fourth test scored against what was said before it: three of four held, the fourth missed in a way worth having).
+Before that: 2026-12-01, 10:33 (the lead left the crops alone in the third test: the first Work as line of her own yield; what Planner expects of the run with half an hour, written before its lines are read).
+Before that: 2026-12-01, 10:28 (the third test in play on 0.24.5, with a recording: Core's fixes hold; when a Work as's gain comes is in the recording and not in the log; see "Open threads").
+Before that: 2026-11-30, 23:13 (corrected: the lead used Bone Meal in the two new harvests as well, so no Work as line is her own yield yet; the next harvests without it).
 Before that: 2026-11-30, 23:09 (the second test in play, with a recording of her senses: `master` holds and agrees with the recording; walks differ from the estimate by route; see "Open threads").
 Before that: 2026-11-29, 18:32 (0.24.3 has stage 1, `master` on step lines, and `path.tlm`; read in the code and in the self-test's lines; what play has to show; see "Open threads").
 Before that: 2026-11-29, 14:22 (the lead's decision: she is to notice what her master does around her; stage 1, two values on a step line, asked of Core for 0.24.3; a roadmap tab written by Planner; see "Open threads").
@@ -620,6 +623,39 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       the numbers they are the 75 that turned up in the storage room (the lead: none in the bunker now).
     - **Told to Core at 23:08** (all of the above, and one for Core from the recording: her own keycard door seems
       to be heard as news). No change asked.
+  - **0.24.4 and 0.24.5 (Core, 2026-11-30 night; commits c996185, d95f265).** From Planner's reading of the lead's
+    trace: the game moves a walk target in a block she cannot stand in, so its plan was not taken for her
+    errand's; now a plan for the target's column counts (0.24.4), and her own walks to a block are planned in her
+    pathfinder's terms, to where she stands on it or beside it (0.24.5, the lead's go). Also her own keycard door
+    no longer heard as news, and `place` on a routine's look-around, stay and Wait until.
+  - **The third test in play (the lead, 2026-12-01 morning; read at 10:25), 0.24.5, with a recording.** Harvest
+    Time, a put-away, the routine Lookout: 58 lines, 0 wrong, read by eye. In the note, "The third test". In short:
+    - **Core's fixes show:** the walk home has its plan; `place` is there; `master` agrees with the second
+      recording to 3 ticks over eleven steps.
+    - **When a Work as's gain comes is in the recording, not in the log:** all 19 crops cut in the first 193 ticks
+      of 2,000. A Work as of 2 game hours is about ten times what this field takes. **Asked of Core as a want
+      (10:27):** on `work_as`, the tick into the step at which her bag last gained something.
+    - **The fourth Work as line is the first of her own yield:** 19 ripe of 24 gave 19 Wheat and 49 seeds, her
+      master 4 blocks off and the crops left alone (the lead, 10:31).
+    - **A fourth test is under way (10:31):** the lead reruns Harvest Time with the Work as at half an hour.
+      Planner's proposal read "the same yield in less time"; the lead put it right: the yield is what is ripe
+      when she gets there (three crops now). **What is expected is in the note, "Said before the fourth test",
+      written at 10:32 before any of its lines were read:** Wheat equal to the crops ripe as she begins, all cut
+      within about 10 ticks a crop, about 2.6 seeds a Wheat.
+    - **The field's growing back** (game ticks from one Work as's end to the next one's start): 6,169 gave 0 ripe
+      of 24; 13,620 gave 20; 20,242 gave 19. Not clean (Bone Meal in three of four). The run of day 62 went to a
+      field with nothing ripe, which a planner knowing this could have said beforehand: the first case from play
+      of what the simulator is for.
+    - **Walks by route hold:** bunker to storage room +6, +6, +5, +5. The climb to the lookout +69 to +80 from
+      four starts. The way down +45 to +51 to one spot and +11 to another: not a matter of height.
+    - **For Core:** her own harvest is heard as news. Told at 10:27.
+    - **The fourth test, scored (10:36; no recording was running):** half an hour of Work as, 3 crops ripe.
+      Held: Wheat equal to the ripe crops (3 and 3), seeds (+8 for 3 Wheat), the walks by route. **Missed as
+      written:** `crops_end.ripe` 0. It is 1 at an age of 482 of 500 ticks: her last look at the field was 18 ticks
+      in, and she cut the third crop without looking again. Planner knew `crops_end` is a memory with an age and
+      still wrote the prediction as if it were the field. What it gives: `gain` is what was cut; her memory of the
+      field after a harvest can be wrong by her own hand. The timing needs a recording (or the value asked of
+      Core); the lead will rerun with a fuller field and a recording.
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.
