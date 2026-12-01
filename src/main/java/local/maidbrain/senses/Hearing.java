@@ -329,8 +329,15 @@ public final class Hearing {
         if (OTHER_EVENTS.containsKey(h)) return;
         // 0.24.3: a container opened or closed too (a chest she opened herself was news to her: "the chests near you were just
         // opening", the user's test); someone else's is theirs, and not news while she sees them
+        // 0.24.6: a block changed too: TLM's Farm cuts a ripe crop by playing its breaking (level event 2001, no one named),
+        // setting it back to age 0 and then sending BLOCK_CHANGE with her as the cause, so she heard her own harvest as news
+        // ("wheat crops breaking right by her (7 times)", Planner's reading of the user's recording)
         boolean mark = h == GameEvent.BLOCK_DESTROY || h == GameEvent.BLOCK_OPEN || h == GameEvent.BLOCK_CLOSE || h == GameEvent.BLOCK_PLACE
-                || h == GameEvent.CONTAINER_OPEN || h == GameEvent.CONTAINER_CLOSE;
+                || h == GameEvent.BLOCK_CHANGE || h == GameEvent.CONTAINER_OPEN || h == GameEvent.CONTAINER_CLOSE;
+        if (mark && event.getCause() instanceof com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid own
+                && event.getLevel() instanceof ServerLevel sl && sl.getServer().isSameThread()) {
+            BlockSight.ownHand(own, sl, BlockPos.containing(event.getEventPosition())); // 0.24.6: what she did to a block, she knows
+        }
         boolean shot = h == GameEvent.PROJECTILE_SHOOT, lightning = h == GameEvent.LIGHTNING_STRIKE, explode = h == GameEvent.EXPLODE;
         boolean silenced = !mark && !shot && !lightning && !explode && silencedShot(h);
         if (!mark && !shot && !lightning && !explode && !silenced) {

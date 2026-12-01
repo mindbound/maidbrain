@@ -203,6 +203,25 @@ public final class BlockSight {
         }
     }
 
+    /**
+     * 0.24.6: a block she changed, broke, placed, opened or closed herself (a game event that names her as its cause): she
+     * knows how it is now without looking, as she knows her own chest and door aren't news. Planner's reading of a
+     * half-hour Harvest: she cut a crop outside the middle of her view and still remembered it ripe, and her memory of a
+     * field is where the next run's expectation starts. Only for a maid who remembers blocks at all; not news to her.
+     */
+    public static void ownHand(EntityMaid maid, ServerLevel level, BlockPos pos) {
+        if (!enabled() || !maid.hasData(BlockMemory.DATA.get()) || !level.isLoaded(pos)) return;
+        BlockState st = level.getBlockState(pos);
+        if (st.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) && st.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+            pos = pos.below(); // a door's or tall plant's entry is its lower half
+            st = level.getBlockState(pos);
+        }
+        String dim = BlockMemory.dim(level);
+        BlockKinds.Result kind = noticeable(st) ? BlockKinds.of(st.getBlock()) : null;
+        if (kind != null) BlockMemory.seen(maid, dim, pos, st, kind, level.getGameTime());
+        else BlockMemory.gone(maid, dim, pos);
+    }
+
     /** A block she'd notice at all (the data map or the rules give it a kind and some weight). */
     public static boolean noticeable(BlockState st) {
         if (st.isAir()) return false;

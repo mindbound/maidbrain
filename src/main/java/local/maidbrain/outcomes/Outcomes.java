@@ -86,7 +86,8 @@ public final class Outcomes {
     static final class Work {
         String task = "";
         long asked = -1, worked;
-        @Nullable Map<String, Integer> bagStart, gain;
+        @Nullable Map<String, Integer> bagStart, gain, bagSeen;
+        long gainFirst = -1, gainLast = -1; // 0.24.6: worked ticks at which her bag first and last grew
         boolean bagLeft;
         @Nullable JsonObject crops, cropsEnd;
         @Nullable String season, term, weather;
@@ -752,7 +753,34 @@ public final class Outcomes {
     /** A tick of Work as with her task switched on. */
     public static void workTick(EntityMaid maid) {
         Act a = act(maid);
-        if (a != null && a.work != null) a.work.worked++;
+        if (a == null || a.work == null) return;
+        a.work.worked++;
+        if (a.work.worked % GAIN_EVERY == 0) gainSample(maid, a.work);
+    }
+
+    /** 0.24.6: how often (worked ticks) a Work as looks at her bag for when its gain came. */
+    static final int GAIN_EVERY = 20;
+
+    /**
+     * 0.24.6 (Planner's want): when in a Work as her bag grew, for her planner to learn how long the work needs (in the
+     * user's recording all 19 crops came in the first 193 ticks of a 2,000-tick step, and the line said only `worked`).
+     * Any item more than at the last look counts; what her master or Wireless IO moved counts too (`bag_left` says so).
+     */
+    static void gainSample(EntityMaid maid, Work w) {
+        if (w.bagStart == null) return;
+        try {
+            Map<String, Integer> now = bag(maid), before = w.bagSeen == null ? w.bagStart : w.bagSeen;
+            for (Map.Entry<String, Integer> en : now.entrySet()) {
+                if (en.getValue() > before.getOrDefault(en.getKey(), 0)) {
+                    if (w.gainFirst < 0) w.gainFirst = w.worked;
+                    w.gainLast = w.worked;
+                    break;
+                }
+            }
+            w.bagSeen = now;
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
     }
 
     /** Her task is put back after Work as (its end, or cut off): what she gained, the crops there now. */
@@ -760,6 +788,7 @@ public final class Outcomes {
         Act a = act(maid);
         if (a == null || a.work == null || a.work.bagStart == null) return;
         try {
+            if (a.work.worked % GAIN_EVERY != 0) gainSample(maid, a.work); // the last few ticks too
             Map<String, Integer> end = bag(maid), gain = new LinkedHashMap<>();
             Set<String> ids = new java.util.LinkedHashSet<>(a.work.bagStart.keySet());
             ids.addAll(end.keySet());
@@ -950,6 +979,12 @@ public final class Outcomes {
                 o.addProperty("asked", Math.max(0, w.asked));
                 o.addProperty("worked", w.worked);
                 if (w.gain != null) o.add("gain", counts(w.gain));
+                if (w.gainFirst >= 0) { // 0.24.6
+                    JsonObject g = new JsonObject();
+                    g.addProperty("first", w.gainFirst);
+                    g.addProperty("last", w.gainLast);
+                    o.add("gain_at", g);
+                }
                 o.addProperty("bag_left", w.bagLeft);
                 if (w.crops != null) o.add("crops", w.crops);
                 if (w.cropsEnd != null) o.add("crops_end", w.cropsEnd);

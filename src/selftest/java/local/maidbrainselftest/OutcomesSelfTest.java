@@ -166,6 +166,15 @@ final class OutcomesSelfTest {
         JsonObject work = first(steps, o -> str(o, "op").equals("work_as") && o.has("task"));
         check("outcome log: a Work as: the task, the ticks asked and worked, what she gained", work != null && num(work, "asked") > 0
                 && num(work, "worked") > 0 && work.has("gain") && work.has("bag_left"), work);
+        // 0.24.6 (Planner): when in a Work as her bag grew, first and last, in worked ticks
+        List<JsonObject> grew = steps.stream().filter(o -> str(o, "op").equals("work_as") && o.has("gain")
+                && o.getAsJsonObject("gain").entrySet().stream().anyMatch(e -> e.getValue().getAsInt() > 0)).toList();
+        List<JsonObject> grewNoWhen = grew.stream().filter(o -> !(o.has("gain_at") && num(o.getAsJsonObject("gain_at"), "first") >= 1
+                && num(o.getAsJsonObject("gain_at"), "first") <= num(o.getAsJsonObject("gain_at"), "last")
+                && num(o.getAsJsonObject("gain_at"), "last") <= num(o, "worked"))).toList();
+        check("outcome log (0.24.6): every Work as that gained says when (gain_at: first <= last <= worked)", !grew.isEmpty() && grewNoWhen.isEmpty(),
+                grew.size() + " gained; without a when: " + grewNoWhen.stream().limit(2).toList() + "; e.g. "
+                        + grew.stream().limit(1).map(o -> String.valueOf(o.get("gain_at")) + " of " + num(o, "worked")).toList());
         JsonObject failed = first(steps, o -> str(o, "outcome").equals("failed") && o.has("why"));
         check("outcome log: a failed step with its why key", failed != null, failed);
         JsonObject called = first(all, o -> (str(o, "outcome").equals("stopped") || str(o, "outcome").equals("cancelled")) && o.has("by"));

@@ -421,6 +421,35 @@ final class HearingSelfTest {
             check("hearing (0.24.4): a door she swiped her card at, opening by itself, isn't news to her; Akatsuki beside her hears it",
                     Hearing.recent(hibiki).isEmpty() && Hearing.recent(akatsuki).size() == 1,
                     Hearing.recent(hibiki).stream().map(HearingSelfTest::d).toList() + " | " + Hearing.recent(akatsuki).stream().map(HearingSelfTest::d).toList());
+            // 0.24.6: her own harvest. TLM's Farm cuts a ripe crop by playing its breaking with no one named, setting it back to
+            // age 0, then BLOCK_CHANGE with her as the cause: in play she heard "wheat crops breaking right by her (7 times)"
+            // (Planner, the user's recording), and still remembered a crop she'd cut as ripe (the half-hour Harvest)
+            Hearing.clear(hibiki);
+            Hearing.clear(akatsuki);
+            Hearing.clearRays();
+            BlockPos cropAt = o.offset(-4, 1, 4);
+            BlockState groundWas = ow.getBlockState(cropAt.below());
+            ow.setBlock(cropAt.below(), Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+            BlockState ripe = ((net.minecraft.world.level.block.CropBlock) Blocks.WHEAT).getStateForAge(7);
+            ow.setBlock(cropAt, ripe, Block.UPDATE_CLIENTS);
+            String dimKey = local.maidbrain.senses.BlockMemory.dim(ow);
+            local.maidbrain.senses.BlockMemory.seen(hibiki, dimKey, cropAt, ripe, local.maidbrain.senses.BlockKinds.of(Blocks.WHEAT), ow.getGameTime());
+            int[] ripeBefore = local.maidbrain.senses.BlockMemory.get(hibiki, dimKey, cropAt).ripeness();
+            new com.github.tartaricacid.touhoulittlemaid.entity.task.TaskNormalFarm().harvest(hibiki, cropAt, ripe);
+            Hearing.flush(server);
+            var mem = local.maidbrain.senses.BlockMemory.get(hibiki, dimKey, cropAt);
+            int[] ripeAfter = mem == null ? null : mem.ripeness();
+            check("hearing (0.24.6): a crop she cut herself (TLM's Farm: the breaking, then BLOCK_CHANGE naming her) isn't news to her; Akatsuki beside her hears it",
+                    ow.getBlockState(cropAt).is(Blocks.WHEAT) && Hearing.recent(hibiki).isEmpty() && Hearing.recent(akatsuki).size() == 1
+                            && "wheat crops breaking".equals(Hearing.recent(akatsuki).getFirst().what()),
+                    ow.getBlockState(cropAt) + " | " + Hearing.recent(hibiki).stream().map(HearingSelfTest::d).toList() + " | "
+                            + Hearing.recent(akatsuki).stream().map(HearingSelfTest::d).toList());
+            check("hearing (0.24.6): ... and she remembers it as she left it, cut (ripe 1 of 1 before, 0 of 1 after)",
+                    ripeBefore[0] == 1 && ripeBefore[1] == 1 && ripeAfter != null && ripeAfter[0] == 0 && ripeAfter[1] == 1,
+                    java.util.Arrays.toString(ripeBefore) + " -> " + (ripeAfter == null ? "forgotten" : java.util.Arrays.toString(ripeAfter)));
+            ow.setBlock(cropAt, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            ow.setBlock(cropAt.below(), groundWas, Block.UPDATE_CLIENTS);
+            local.maidbrain.senses.BlockMemory.gone(hibiki, dimKey, cropAt);
             akatsuki.discard();
             Hearing.refresh(ow);
 
