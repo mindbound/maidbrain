@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import local.maidbrain.MaidBrain;
+import net.neoforged.fml.ModList;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.jetbrains.annotations.Nullable;
@@ -30,6 +31,10 @@ import java.util.concurrent.TimeUnit;
  * drops what is older than {@code outcomes.days} game days (by game time, which a day set by command doesn't move),
  * except a routine's {@code def} lines and Work as steps, which are kept with no limit (the planner's ask, 2026-11-29).
  * A {@code def} line (the routine's JSON) goes in before the first line that names a hash the file doesn't hold yet.
+ * 0.24.8 (Planner's want): a {@code version} line ({@code mod}, {@code t}, {@code day}) goes in before the first line a
+ * version of Maid Brain writes to a file whose last version line names another (or that has none), so lines can be told
+ * apart by the version that wrote them: {@code expected} is her pathfinder's estimate, and 0.24.5 and 0.24.7 changed it.
+ * Version lines are kept with no limit, like def lines.
  */
 public final class OutcomeFiles {
     private OutcomeFiles() {}
@@ -37,6 +42,8 @@ public final class OutcomeFiles {
     @Nullable private static ExecutorService io;
     /** Per file, in this server's run: the hashes it holds a def line for (read the first time the file is written to). */
     private static final Map<Path, Set<String>> DEFS = new HashMap<>();
+    /** 0.24.8: per file, in this server's run: the version its last version line names ("" for none). */
+    private static final Map<Path, String> MODS = new HashMap<>();
 
     public static Path dir(MinecraftServer server) {
         return server.getWorldPath(LevelResource.ROOT).resolve("data").resolve("maidbrain").resolve("outcomes");
@@ -53,10 +60,17 @@ public final class OutcomeFiles {
     static void write(MinecraftServer server, UUID maid, JsonObject line, @Nullable Def def, long now, int days) {
         Path path = file(server, maid);
         String text = line.toString() + "\n";
-        executor().execute(() -> append(path, text, def, now, days));
+        long day = line.has("day") && line.get("day").isJsonPrimitive() ? line.get("day").getAsLong() : -1;
+        String mod = modVersion();
+        executor().execute(() -> append(path, text, def, now, days, mod, day));
     }
 
-    private static void append(Path path, String text, @Nullable Def def, long now, int days) {
+    /** 0.24.8: Maid Brain's version, as its mods.toml gives it. */
+    public static String modVersion() {
+        return ModList.get() == null ? "?" : ModList.get().getModContainerById(MaidBrain.MODID).map(c -> c.getModInfo().getVersion().toString()).orElse("?");
+    }
+
+    private static void append(Path path, String text, @Nullable Def def, long now, int days, String mod, long day) {
         try {
             Set<String> defs;
             boolean first;
@@ -68,9 +82,29 @@ public final class OutcomeFiles {
                     DEFS.put(path, defs);
                 }
             }
-            if (first) prune(path, now, days, defs);
+            if (first) {
+                String[] last = {""};
+                prune(path, now, days, defs, last);
+                synchronized (OutcomeFiles.class) {
+                    MODS.put(path, last[0]);
+                }
+            }
             Files.createDirectories(path.getParent());
             StringBuilder sb = new StringBuilder();
+            boolean newVersion;
+            synchronized (OutcomeFiles.class) {
+                newVersion = !mod.equals(MODS.get(path));
+                if (newVersion) MODS.put(path, mod);
+            }
+            if (newVersion) {
+                JsonObject vl = new JsonObject();
+                vl.addProperty("v", Outcomes.V);
+                vl.addProperty("kind", "version");
+                vl.addProperty("mod", mod);
+                vl.addProperty("t", now);
+                if (day >= 0) vl.addProperty("day", day);
+                sb.append(vl).append('\n');
+            }
             if (def != null && !def.hash().isEmpty() && defs.add(def.hash())) {
                 JsonObject d = new JsonObject();
                 d.addProperty("v", Outcomes.V);
@@ -93,6 +127,11 @@ public final class OutcomeFiles {
      * hashes the file has def lines for. Rewrites the file only when something went.
      */
     public static int prune(Path path, long now, int days, Set<String> defs) throws IOException {
+        return prune(path, now, days, defs, new String[1]);
+    }
+
+    /** ... and gives the version its last version line names in {@code lastMod[0]} (0.24.8; kept with no limit, as defs). */
+    public static int prune(Path path, long now, int days, Set<String> defs, String[] lastMod) throws IOException {
         if (!Files.isRegularFile(path)) return 0;
         List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
         List<String> keep = new ArrayList<>(lines.size());
@@ -108,6 +147,11 @@ public final class OutcomeFiles {
                 continue;
             }
             String kind = str(o, "kind");
+            if (kind.equals("version")) {
+                lastMod[0] = str(o, "mod");
+                keep.add(line);
+                continue;
+            }
             if (kind.equals("def")) {
                 defs.add(str(o, "hash"));
                 keep.add(line);
@@ -154,6 +198,8 @@ public final class OutcomeFiles {
             synchronized (OutcomeFiles.class) {
                 DEFS.remove(a);
                 DEFS.remove(b);
+                MODS.remove(a);
+                MODS.remove(b);
             }
         } catch (IOException e) {
             MaidBrain.LOG.warn("Maid Brain: couldn't move an outcome log from {} to {}", from, to, e);
@@ -220,6 +266,7 @@ public final class OutcomeFiles {
         flush();
         synchronized (OutcomeFiles.class) {
             DEFS.remove(file(server, maid));
+            MODS.remove(file(server, maid));
         }
     }
 

@@ -85,14 +85,22 @@ final class MoveSelfTest {
         }
     }
 
-    /** 0.24.7: the hill courses: {every k blocks, steps in a row, half-block steps (1) or one-block (0)}. */
-    static final int[][] HILLS = {{1, 6, 0}, {2, 8, 0}, {4, 8, 0}, {1, 8, 1}, {2, 8, 1}};
+    /**
+     * 0.24.7: the hill courses: {every k blocks, steps in a row, half blocks a step}: one-block steps (2), half-block (1);
+     * 0.24.8, drops of two and three blocks (4, 6; walked down only), for the Lookout's line down to the old home spot.
+     */
+    static final int[][] HILLS = {{1, 6, 2}, {2, 8, 2}, {4, 8, 2}, {1, 8, 1}, {2, 8, 1}, {2, 4, 4}, {4, 4, 4}, {2, 3, 6}, {4, 3, 6}};
     static final int HILL_LEAD = 4, HILL_TOP = 4;
     /** The moves of the last plan, counted by kind. */
     static String moves = "";
 
     static int hillX(int c) {
-        return ax0 + 66 + 6 * c;
+        return ax0 + 66 + 6 * (c % 5);
+    }
+
+    /** 0.24.8: a second row of courses further along, clear of the river's. */
+    static int hillZ(int c) {
+        return az0 + (c < 5 ? 0 : 50);
     }
 
     static int hillLength(int c) {
@@ -103,24 +111,24 @@ final class MoveSelfTest {
     static int hillHalves(int c, int dz) {
         int[] h = HILLS[c];
         int u = dz < HILL_LEAD ? 0 : Math.min(h[1], 1 + (dz - HILL_LEAD) / h[0]);
-        return h[2] == 1 ? u : 2 * u;
+        return u * h[2];
     }
 
     static BlockPos hillStart(int c, boolean top) {
         int dz = top ? hillLength(c) - 2 : 1;
-        return new BlockPos(hillX(c), gy + hillHalves(c, dz) / 2, az0 + dz);
+        return new BlockPos(hillX(c), gy + hillHalves(c, dz) / 2, hillZ(c) + dz);
     }
 
     static void buildHill(int c) {
-        int x = hillX(c), len = hillLength(c), topY = gy + hillHalves(c, len - 1) / 2 + 2;
-        PlanSelfTest.fill(x - 2, gy, az0 - 1, x - 2, topY, az0 + len, PlanSelfTest.STONE);
-        PlanSelfTest.fill(x + 2, gy, az0 - 1, x + 2, topY, az0 + len, PlanSelfTest.STONE);
-        PlanSelfTest.fill(x - 1, gy, az0 - 1, x + 1, topY, az0 - 1, PlanSelfTest.STONE);
-        PlanSelfTest.fill(x - 1, gy, az0 + len, x + 1, topY, az0 + len, PlanSelfTest.STONE);
+        int x = hillX(c), z0 = hillZ(c), len = hillLength(c), topY = gy + hillHalves(c, len - 1) / 2 + 2;
+        PlanSelfTest.fill(x - 2, gy, z0 - 1, x - 2, topY, z0 + len, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x + 2, gy, z0 - 1, x + 2, topY, z0 + len, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x - 1, gy, z0 - 1, x + 1, topY, z0 - 1, PlanSelfTest.STONE);
+        PlanSelfTest.fill(x - 1, gy, z0 + len, x + 1, topY, z0 + len, PlanSelfTest.STONE);
         for (int dz = 0; dz < len; dz++) {
             int halves = hillHalves(c, dz), full = halves / 2;
-            if (full > 0) PlanSelfTest.fill(x - 1, gy, az0 + dz, x + 1, gy + full - 1, az0 + dz, PlanSelfTest.STONE);
-            if (halves % 2 == 1) PlanSelfTest.fill(x - 1, gy + full, az0 + dz, x + 1, gy + full, az0 + dz, net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState());
+            if (full > 0) PlanSelfTest.fill(x - 1, gy, z0 + dz, x + 1, gy + full - 1, z0 + dz, PlanSelfTest.STONE);
+            if (halves % 2 == 1) PlanSelfTest.fill(x - 1, gy + full, z0 + dz, x + 1, gy + full, z0 + dz, net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState());
         }
     }
 
@@ -288,11 +296,16 @@ final class MoveSelfTest {
             for (int c = 0; c < HILLS.length; c++) buildHill(c);
         }, () -> true, () -> {});
         for (int c = 0; c < HILLS.length; c++) {
-            for (int dir = 0; dir < 2; dir++) {
+            for (int dir = HILLS[c][2] > 2 ? 1 : 0; dir < 2; dir++) { // drops of two blocks or more: down only
                 final int cc = c;
                 final boolean down = dir == 1;
                 int[] h = HILLS[c];
-                String name = (down ? "down " : "up ") + (h[2] == 1 ? "half-block steps" : "one-block steps") + " every " + h[0] + " block" + (h[0] == 1 ? "" : "s") + ", " + h[1] + " in a row";
+                String kind = switch (h[2]) {
+                    case 1 -> "half-block steps";
+                    case 2 -> "one-block steps";
+                    default -> (h[2] / 2) + "-block drops";
+                };
+                String name = (down ? "down " : "up ") + kind + " every " + h[0] + " block" + (h[0] == 1 ? "" : "s") + ", " + h[1] + " in a row";
                 s.then("move: hill: " + name, 600, () -> start(hillStart(cc, down), hillStart(cc, !down)), MoveSelfTest::arrived, () -> {
                     int rises = HILLS[cc][1];
                     String line = String.format("hill %s: arrived in %d ticks (the plan said %.0f: %s), %+.1f ticks a step", name, started, planTicks,
@@ -301,9 +314,12 @@ final class MoveSelfTest {
                     check("move: hill: " + name + ": she arrives, not much later than planned", started <= planTicks * 1.6 + 40, line);
                     // one-block drops in a row run 1.5 to 2.2 ticks a step faster than counted here, yet the Lookout's way down (drops,
                     // turns and all) matches its plan: their cost is left as it was, and these courses may come in early
-                    double early = down && HILLS[cc][2] == 0 ? 2.5 : 1.5;
-                    check("move: hill (0.24.7): " + name + ": her time within 1.5 ticks a step of her pathfinder's" + (early > 1.5 ? " (or up to 2.5 early)" : ""),
-                            started - planTicks <= 1.5 * rises && planTicks - started <= early * rises, line);
+                    double early = down && HILLS[cc][2] == 2 ? 2.5 : 1.5;
+                    // 0.24.8: drops of two and three blocks, measured, not costed anew: -0.7 and -0.5 a drop every 2 blocks, +1.6
+                    // and +3.0 every 4 (a single constant can't fit both); held within 3.5 late
+                    double late = HILLS[cc][2] > 2 ? 3.5 : 1.5;
+                    check("move: hill (0.24.7): " + name + ": her time within " + late + " ticks a step of her pathfinder's" + (early > 1.5 ? " (or up to 2.5 early)" : ""),
+                            started - planTicks <= late * rises && planTicks - started <= early * rises, line);
                 });
             }
         }

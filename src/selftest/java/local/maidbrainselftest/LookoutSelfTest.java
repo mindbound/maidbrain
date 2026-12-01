@@ -42,6 +42,9 @@ final class LookoutSelfTest {
     static List<BlockState> palette;
     static List<String> columns;
     static EntityMaid maid;
+    /** 0.24.8: her first whole plan's steps and where she was each tick, to see where a walk loses time. */
+    static List<local.maidbrain.path.Planner.Step> planSteps = List.of();
+    static final List<Vec3> track = new ArrayList<>();
 
     private LookoutSelfTest() {}
 
@@ -127,6 +130,11 @@ final class LookoutSelfTest {
      * (within the errand's 2.5 blocks) against the first whole plan of her pathfinder.
      */
     static void walk(ErrandSelfTest.Script s, String name, int x, int z, String place, int play) {
+        walk(s, name, x, z, place, play, true);
+    }
+
+    /** ... {@code held}: whether her time is held to her pathfinder's (8 %) or only logged. */
+    static void walk(ErrandSelfTest.Script s, String name, int x, int z, String place, int play, boolean held) {
         s.then("lookout: " + name, 1200, () -> {
             if (maid == null || !maid.isAlive()) maid = ErrandSelfTest.aiMaid(at(x, z), "Kasen");
             Errands.cancel(maid, true);
@@ -136,11 +144,17 @@ final class LookoutSelfTest {
             maid.setDeltaMovement(Vec3.ZERO);
             ticks = 0;
             planned = -1;
+            planSteps = List.of();
+            track.clear();
             String r = WorldTools.goTo(maid, place, "", 1);
             check("lookout: the walk " + name + " starts", r.startsWith("You're on your way"), r);
         }, () -> {
             ticks++;
-            if (planned < 0 && maid.getNavigation().getPath() instanceof BrainPath bp && bp.plan.reached()) planned = bp.plan.cost();
+            track.add(maid.position());
+            if (planned < 0 && maid.getNavigation().getPath() instanceof BrainPath bp && bp.plan.reached()) {
+                planned = bp.plan.cost();
+                planSteps = bp.plan.steps();
+            }
             Errand e = Errands.get(maid);
             return e == null || e.step() == null || e.step().type() != Errand.Type.GO_TO;
         }, () -> {
@@ -150,10 +164,55 @@ final class LookoutSelfTest {
             String line = String.format("lookout %s: arrived in %d ticks, her pathfinder said %.0f (%+.0f)%s", name, ticks, planned, ticks - planned,
                     play > 0 ? String.format("; in play %d, said %d (%+d)", play, PLAY_UP_PLANNED, play - PLAY_UP_PLANNED) : "");
             SelfTest.LOG.info("[SELFTEST] CALIBRATE {}", line);
+            where(name);
             check("lookout: " + name + ": she arrives, with a whole plan", arrived && planned > 0, line);
-            check("lookout: " + name + ": her time within 8 % of her pathfinder's (play's walk up was 26 % over before 0.24.7)",
-                    planned > 0 && Math.abs(ticks - planned) <= Math.max(20, 0.08 * planned), line);
+            if (held) {
+                check("lookout: " + name + ": her time within 8 % of her pathfinder's (play's walk up was 26 % over before 0.24.7)",
+                        planned > 0 && Math.abs(ticks - planned) <= Math.max(20, 0.08 * planned), line);
+            }
         });
+    }
+
+    /**
+     * 0.24.8: where along her first whole plan the walk lost time: the tick she first came within 0.8 blocks (sideways,
+     * 1.2 in height) of each step, after the step before, against the plan's own ticks, in stretches of six steps.
+     */
+    static void where(String name) {
+        if (planSteps.isEmpty()) return;
+        int n = planSteps.size();
+        int[] at = new int[n];
+        int from = 0;
+        for (int i = 0; i < n; i++) {
+            var st = planSteps.get(i);
+            double cx = st.x() + 0.5, cz = st.z() + 0.5, fy = st.feet();
+            at[i] = -1;
+            for (int t = from; t < track.size(); t++) {
+                Vec3 p = track.get(t);
+                if (Math.hypot(p.x - cx, p.z - cz) <= 0.8 && Math.abs(p.y - fy) <= 1.2) {
+                    at[i] = t;
+                    from = t;
+                    break;
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder("lookout " + name + ", by stretch (user's world x z y, planned ticks, actual, moves):");
+        int prev = 0;
+        for (int i = 6; i < n + 5; i += 6) {
+            int k = Math.min(i, n - 1);
+            if (at[k] < 0 || at[prev] < 0) continue;
+            var a = planSteps.get(prev);
+            java.util.Map<String, Integer> mv = new java.util.TreeMap<>();
+            double drop = 0;
+            for (int j = prev + 1; j <= k; j++) {
+                mv.merge(planSteps.get(j).move().name(), 1, Integer::sum);
+                drop = Math.max(drop, planSteps.get(j - 1).feet() - planSteps.get(j).feet());
+            }
+            sb.append(String.format("%n  %d %d %d: %.0f, %d%s %s (largest drop %.1f)", a.x() - lx + X0, a.z() - lz + Z0, a.y() - yb + Y0,
+                    planSteps.get(k).ticks() - a.ticks(), at[k] - at[prev], at[k] - at[prev] - (planSteps.get(k).ticks() - a.ticks()) > 6 ? " <--" : "", mv, drop));
+            prev = k;
+            if (k == n - 1) break;
+        }
+        SelfTest.LOG.info("[SELFTEST] CALIBRATE {}", sb);
     }
 
     /** Adds the paste and the walks to script R. */
@@ -170,11 +229,16 @@ final class LookoutSelfTest {
         }, () -> paste(1500), () -> {
             mark("lookout point", -39, 80, 24);
             mark("lookout home", 39, 65, 0);
+            mark("lookout old home", 24, 66, -8);
             check("lookout: the stretch is pasted (" + columns.size() + " columns)", columns.size() == w * d && w > 0,
                     "the ground at Lookout Point: " + at(-39, 24).toShortString() + " (expected y " + ty(80) + ")");
         });
         walk(s, "up from home to Lookout Point", 39, 0, "lookout point", PLAY_UP);
         walk(s, "down from Lookout Point to home", -37, 23, "lookout home", 0);
+        // 0.24.8: Planner's open one: in play the walks down to the master at the old home spot were 45 to 51 ticks over;
+        // here about 38 (264 planned, 302 taken), lost where the line down mixes diagonal steps with drops (the stretch log):
+        // logged, not yet held
+        walk(s, "down from Lookout Point to the old home spot", -37, 23, "lookout old home", 0, false);
         s.then("lookout: done", 1, () -> {}, () -> true, () -> {
             if (maid != null) maid.discard();
             maid = null;

@@ -50,14 +50,16 @@ final class OutcomesSelfTest {
             String old = "{\"v\":1,\"id\":\"s-1\",\"t\":100,\"kind\":\"step\",\"op\":\"take\",\"outcome\":\"done\"}";
             String oldWork = "{\"v\":1,\"id\":\"s-2\",\"t\":150,\"kind\":\"step\",\"op\":\"work_as\",\"outcome\":\"done\"}";
             String def = "{\"v\":1,\"kind\":\"def\",\"t\":90,\"routine\":\"R\",\"hash\":\"abcd1234\",\"json\":\"{}\"}";
+            String version = "{\"v\":1,\"kind\":\"version\",\"mod\":\"0.24.7\",\"t\":80,\"day\":1}"; // 0.24.8
             String recent = "{\"v\":1,\"id\":\"s-3\",\"t\":" + (now - 1000) + ",\"kind\":\"step\",\"op\":\"go_to\",\"outcome\":\"done\"}";
-            Files.writeString(f, old + "\n" + oldWork + "\n" + def + "\n" + recent + "\n", StandardCharsets.UTF_8);
+            Files.writeString(f, version + "\n" + old + "\n" + oldWork + "\n" + def + "\n" + recent + "\n", StandardCharsets.UTF_8);
             Set<String> defs = new HashSet<>();
-            int dropped = OutcomeFiles.prune(f, now, 60, defs);
+            String[] lastMod = {""};
+            int dropped = OutcomeFiles.prune(f, now, 60, defs, lastMod);
             List<String> left = Files.readAllLines(f, StandardCharsets.UTF_8);
-            check("outcome log: an old line goes (60 game days), a Work as step and a def line stay, the def's hash is known",
-                    dropped == 1 && left.size() == 3 && !left.contains(old) && left.contains(oldWork) && left.contains(def) && left.contains(recent)
-                            && defs.contains("abcd1234"), dropped + " dropped; " + left);
+            check("outcome log: an old line goes (60 game days), a Work as step, a def line and (0.24.8) a version line stay, the def's hash and the version are known",
+                    dropped == 1 && left.size() == 4 && !left.contains(old) && left.contains(oldWork) && left.contains(def) && left.contains(recent)
+                            && left.contains(version) && defs.contains("abcd1234") && "0.24.7".equals(lastMod[0]), dropped + " dropped; " + left + "; " + lastMod[0]);
             int again = OutcomeFiles.prune(f, now, 60, new HashSet<>());
             check("outcome log: nothing more to drop, the file left as it is", again == 0 && Files.readAllLines(f, StandardCharsets.UTF_8).equals(left), again);
             Files.deleteIfExists(f);
@@ -111,6 +113,7 @@ final class OutcomesSelfTest {
                     defs.add(str(o, "hash"));
                     continue;
                 }
+                if (kind.equals("version")) continue; // 0.24.8: checked below
                 if (!Set.of("errand", "run", "step").contains(kind)) bad.add("kind: " + o);
                 if (!ids.add(str(o, "id"))) bad.add("id twice: " + str(o, "id"));
                 if (!OUTCOMES.contains(str(o, "outcome"))) bad.add("outcome: " + o);
@@ -131,6 +134,18 @@ final class OutcomesSelfTest {
         }
         check("outcome log: every line well formed (v 1, kind, unique id, outcome, ticks and paused, def before a run's line)",
                 bad.isEmpty(), bad.size() + (bad.isEmpty() ? "" : ": " + bad.subList(0, Math.min(5, bad.size()))));
+
+        // 0.24.8 (Planner): which version wrote the lines. Every file of this run's (a new world's) begins with one version
+        // line naming the running version, and has no other.
+        String mod = local.maidbrain.outcomes.OutcomeFiles.modVersion();
+        List<String> noVersion = new ArrayList<>();
+        for (Map.Entry<String, List<JsonObject>> f : byFile.entrySet()) {
+            List<JsonObject> vs = f.getValue().stream().filter(o -> str(o, "kind").equals("version")).toList();
+            JsonObject head = f.getValue().getFirst();
+            if (vs.size() != 1 || head != vs.getFirst() || !str(head, "mod").equals(mod) || !head.has("t") || !head.has("day")) noVersion.add(f.getKey() + ": " + vs);
+        }
+        check("outcome log (0.24.8): every file begins with a version line naming " + mod + " (with t and day), and only one", noVersion.isEmpty() && !byFile.isEmpty(),
+                byFile.size() + " files; " + noVersion.stream().limit(3).toList());
 
         // The steps point to their errand or run.
         int pointing = 0, found = 0;
