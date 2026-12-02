@@ -1,6 +1,8 @@
 package local.maidbrain.path;
 
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import local.maidbrain.mind.MindTrace;
 
@@ -105,9 +107,68 @@ public final class PathTrace {
         return false;
     }
 
-    static void fallback(EntityMaid maid, String why) {
+    /**
+     * 0.25.2: the walks left to TLM's pathfinder, by whose walk it was and why (the lead's run of 2026-12-02 had six, and
+     * the stats couldn't say what they were), each with the last case (at most a second old): who, where she stood, and
+     * what the walk was for.
+     * At most {@link #FALLBACK_KINDS} kinds; more are counted as "other".
+     */
+    static final java.util.Map<String, Fallback> FALLBACK_BY = new java.util.concurrent.ConcurrentHashMap<>();
+    static final int FALLBACK_KINDS = 24;
+
+    static final class Fallback {
+        final AtomicLong count = new AtomicLong();
+        volatile String last = "";
+        volatile long lastAt;
+    }
+
+    /** Whose walk a scope is, in words. */
+    static String whose(MaidBrainNavigation.Scope sc) {
+        return switch (sc) {
+            case OWN -> "her own walks";
+            case FOLLOW -> "following her master";
+            case TASKS -> "TLM's tasks";
+        };
+    }
+
+    /** Main thread. */
+    static void fallback(EntityMaid maid, MaidBrainNavigation.Scope sc, String why, java.util.Set<net.minecraft.core.BlockPos> goals, int acc) {
         FALLBACKS.incrementAndGet();
-        if (maid.getNavigation() instanceof MaidBrainNavigation nav && nav.scope() == MaidBrainNavigation.Scope.OWN) MindTrace.path(maid, "left her way to " + why, "fallback");
+        String key = whose(sc) + ", " + why;
+        if (!FALLBACK_BY.containsKey(key) && FALLBACK_BY.size() >= FALLBACK_KINDS) key = whose(sc) + ", other";
+        Fallback f = FALLBACK_BY.computeIfAbsent(key, k -> new Fallback());
+        long n = f.count.incrementAndGet(), nowMs = System.currentTimeMillis();
+        if (n == 1 || nowMs - f.lastAt >= 1000) { // the last case, at most once a second a kind (with her pathfinder off, every walk comes here)
+            String about = about(maid, goals, acc);
+            f.last = maid.getName().getString() + " " + where(maid) + (about.isEmpty() ? "" : ", for " + about);
+            f.lastAt = nowMs;
+        }
+        if (n == 1) local.maidbrain.MaidBrain.LOG.info("Maid Brain: a walk left to TLM's pathfinder ({}): {} (the first of its kind; /maidbrain path stats counts them)", key, f.last);
+        if (sc == MaidBrainNavigation.Scope.OWN) MindTrace.path(maid, "left her way to TLM's pathfinder: " + why, "fallback");
+    }
+
+    /** Where she stands: the block, what she's in and on, and what she rides. */
+    static String where(EntityMaid maid) {
+        net.minecraft.core.BlockPos p = maid.blockPosition();
+        var lv = maid.level();
+        String in = blockName(lv.getBlockState(p)), on = blockName(lv.getBlockState(p.below()));
+        var v = maid.getVehicle();
+        return "at " + p.getX() + " " + p.getY() + " " + p.getZ() + " (in " + in + ", on " + on + (v == null ? "" : ", riding " + v.getName().getString()) + ")";
+    }
+
+    private static String blockName(net.minecraft.world.level.block.state.BlockState st) {
+        return st.isAir() ? "air" : st.getBlock().getName().getString();
+    }
+
+    /** For the self-test: how many walks of this kind ("TLM's tasks, ...") were left to TLM's pathfinder, and the last. */
+    public static long fallbacks(String key) {
+        Fallback f = FALLBACK_BY.get(key);
+        return f == null ? 0 : f.count.get();
+    }
+
+    public static String lastFallback(String key) {
+        Fallback f = FALLBACK_BY.get(key);
+        return f == null ? "" : f.last;
     }
 
     static void replanned(EntityMaid maid, String why) {
@@ -127,12 +188,26 @@ public final class PathTrace {
         local.maidbrain.MaidBrain.LOG.info("Maid Brain: {} went round in circles {} ({})", maid.getName().getString(), where, sc.name().toLowerCase());
     }
 
-    /** For {@code /maidbrain path stats}. */
+    /** For {@code /maidbrain path stats}; 0.25.2: then a line for each kind of walk left to TLM's pathfinder, the most first. */
     public static String stats() {
-        double minutes = Math.max(1e-3, (System.currentTimeMillis() - STARTED) / 60000.0);
+        long nowMs = System.currentTimeMillis();
+        double minutes = Math.max(1e-3, (nowMs - STARTED) / 60000.0);
         long i = INSTANT.get(), w = WORKER.get();
-        return String.format("Her pathfinder since the start (%.0f min): %,d instant searches (%.0f a minute, %.2f ms each), %,d on the worker thread (%.1f ms each), "
+        StringBuilder sb = new StringBuilder(String.format("Her pathfinder since the start (%.0f min): %,d instant searches (%.0f a minute, %.2f ms each), %,d on the worker thread (%.1f ms each), "
                         + "%,d partial, %,d left to TLM's pathfinder, %,d planned again, %,d given up, %,d times circling.", minutes, i, i / minutes,
-                i == 0 ? 0 : INSTANT_NANOS.get() / 1e6 / i, w, w == 0 ? 0 : WORKER_NANOS.get() / 1e6 / w, PARTIAL.get(), FALLBACKS.get(), REPLANS.get(), GAVE_UP.get(), CIRCLING.get());
+                i == 0 ? 0 : INSTANT_NANOS.get() / 1e6 / i, w, w == 0 ? 0 : WORKER_NANOS.get() / 1e6 / w, PARTIAL.get(), FALLBACKS.get(), REPLANS.get(), GAVE_UP.get(), CIRCLING.get()));
+        List<java.util.Map.Entry<String, Fallback>> kinds = new ArrayList<>(FALLBACK_BY.entrySet());
+        kinds.sort((a, b) -> Long.compare(b.getValue().count.get(), a.getValue().count.get()));
+        if (!kinds.isEmpty()) sb.append("\nLeft to TLM's pathfinder:");
+        for (var k : kinds) {
+            Fallback f = k.getValue();
+            sb.append(String.format("\n- %s: %,d (the last %s: %s)", k.getKey(), f.count.get(), ago(nowMs - f.lastAt), f.last));
+        }
+        return sb.toString();
+    }
+
+    private static String ago(long ms) {
+        long s = Math.max(0, ms / 1000);
+        return s < 60 ? s + " s ago" : s < 3600 ? s / 60 + " min ago" : String.format("%.1f h ago", s / 3600.0);
     }
 }

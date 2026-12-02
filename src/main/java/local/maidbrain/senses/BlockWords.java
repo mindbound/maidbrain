@@ -64,13 +64,16 @@ public final class BlockWords {
         } catch (NumberFormatException e) {
             return null;
         }
-        int max = -1;
-        if (block != null) {
-            Property<?> p = block.getStateDefinition().getProperty("age");
-            if (p instanceof IntegerProperty ip) max = ip.getPossibleValues().stream().mapToInt(Integer::intValue).max().orElse(-1);
-        }
+        int max = maxAge(block);
         if (max > 0 && age >= max) return "ripe";
         return age == 0 ? "just planted" : "growing";
+    }
+
+    /** The last value of a block's {@code age} state (7 for wheat), or -1 when it has none. */
+    public static int maxAge(@Nullable Block block) {
+        if (block == null) return -1;
+        Property<?> p = block.getStateDefinition().getProperty("age");
+        return p instanceof IntegerProperty ip ? ip.getPossibleValues().stream().mapToInt(Integer::intValue).max().orElse(-1) : -1;
     }
 
     /** " (open)", or "" when there's nothing to say. */

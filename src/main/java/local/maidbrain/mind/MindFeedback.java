@@ -38,13 +38,23 @@ public final class MindFeedback {
         if (n.length() > Payloads.MindMark.MAX_NOTE) n = n.substring(0, Payloads.MindMark.MAX_NOTE);
         String what = e.kind().equals("routine") && !e.note().isEmpty() ? "the routine \"" + e.note() + "\": " + e.text() : e.text();
         Outcomes.feedback(maid, e.outcome(), what, verdict, n);
-        if (MaidBrainConfig.JOURNAL.get()) {
-            Journal.add(maid, "told", Journal.SENSOR, Errands.masterName(maid) + " marked \"" + what + "\" " + verdict + (n.isEmpty() ? "" : ": \"" + n + "\""),
-                    verdict.equals("bad") ? 3 : 2, false);
-        }
+        if (MaidBrainConfig.JOURNAL.get()) Journal.add(maid, "told", Journal.SENSOR, journal(Errands.masterName(maid), e, verdict, n), verdict.equals("bad") ? 3 : 2, false);
         MindTrace.mark(maid, e.flow(), e.outcome(), verdict, what, n);
         MaidBrain.LOG.info("Maid Brain: {}'s master marked {} {}", maid.getName().getString(), e.outcome(), verdict);
         return "marked";
+    }
+
+    /**
+     * Her journal's words for a mark (0.25.2: the outcome no longer in quotes around quotes): "Bob marked it good: in the
+     * routine "Harvest Time", store all Wheat at bunker: done. Bob said: "Good work!"".
+     */
+    static String journal(String master, Payloads.MindEvent e, String verdict, String note) {
+        String what = e.text();
+        if (e.kind().equals("routine") && !e.note().isEmpty()) {
+            what = what.startsWith("end: ") ? "the whole run of the routine \"" + e.note() + "\": " + what.substring(5) : "in the routine \"" + e.note() + "\", " + what;
+        }
+        if (what.endsWith(".")) what = what.substring(0, what.length() - 1);
+        return master + " marked it " + verdict + ": " + what + (note.isEmpty() ? "" : ". " + master + " said: \"" + note + "\"");
     }
 
     /**

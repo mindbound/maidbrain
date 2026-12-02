@@ -790,6 +790,12 @@ final class RoutineSelfTest {
                 if (o.has("op") && o.get("op").getAsString().equals("work_as")) work = o;
             check("outcome log (0.24.2): the Work as line names the household place she worked at", work != null && work.has("place")
                     && work.get("place").getAsString().equals("rt field"), work);
+            // 0.25.2 (Planner's want): the crops by growth stage at the start and the end, per crop; wheat from age 0 to 7
+            var cs = work == null || !work.has("crops") ? null : work.getAsJsonObject("crops");
+            var ce = work == null || !work.has("crops_end") ? null : work.getAsJsonObject("crops_end");
+            check("outcome log (0.25.2): the Work as line counts her field's wheat by its age, 0 to 7, at the start and the end, as many as in total; the ripe ones at age 7",
+                    stagesFit(cs) && stagesFit(ce) && cs.getAsJsonObject("stages").getAsJsonArray("minecraft:wheat").get(7).getAsInt() == cs.get("ripe").getAsInt()
+                            && ce.getAsJsonObject("stages").getAsJsonArray("minecraft:wheat").get(7).getAsInt() == ce.get("ripe").getAsInt(), cs + " | " + ce);
             local.maidbrain.world.Places.get(server).remove(owner, "rt field");
             check("routines: the Routine task is in TLM's list", TaskManager.findTask(RoutineTask.UID).isPresent(), "");
         });
@@ -1702,6 +1708,13 @@ final class RoutineSelfTest {
             check("mind (0.25.1): a routine step's end in her trace carries its step line (for her master's mark)", sid.startsWith("s-")
                     && local.maidbrain.outcomes.OutcomeFiles.read(server, aya.getUUID()).stream().anyMatch(o -> (o.has("id") ? o.get("id").getAsString() : "").equals(sid)
                     && o.get("kind").getAsString().equals("step") && o.get("op").getAsString().equals("go_to")), sid);
+            // 0.25.2: her journal's words for a mark on a routine step: no quotes around the outcome, the routine named
+            String marked = steps.isEmpty() ? "" : local.maidbrain.mind.MindFeedback.mark(aya, steps.getLast().seq(), "good", "Well walked.");
+            Journal.Entry je = Journal.entries(server, aya.getUUID()).getLast();
+            String master = local.maidbrain.world.Errands.masterName(aya);
+            check("mind (0.25.2): a mark on a routine step in her journal: \"<master> marked it good: in the routine \\\"rt track\\\", go to rt b: done. <master> said: \\\"...\\\"\"",
+                    marked.equals("marked") && je.kind().equals("told")
+                            && je.text().equals(master + " marked it good: in the routine \"rt track\", go to rt b: done. " + master + " said: \"Well walked.\""), marked + " | " + je);
         });
         // 0.25.1: her master's Stop in the Mind tab, on her routine task: it ends for good, reported; then her usual ways
         u.then("mind (0.25.1): her master's Stop on her routine task", 2000, () -> {
@@ -1742,6 +1755,17 @@ final class RoutineSelfTest {
     }
 
     /** Sticks only (her Flint stays). */
+    /** 0.25.2: a crops object's stages: wheat only, 8 ages, adding up to its total. */
+    static boolean stagesFit(@javax.annotation.Nullable com.google.gson.JsonObject c) {
+        if (c == null || !c.has("stages")) return false;
+        var st = c.getAsJsonObject("stages");
+        if (st.size() != 1 || !st.has("minecraft:wheat")) return false;
+        var a = st.getAsJsonArray("minecraft:wheat");
+        int sum = 0;
+        for (var n : a) sum += n.getAsInt();
+        return a.size() == 8 && sum == c.get("total").getAsInt();
+    }
+
     static void noSticks(EntityMaid m) {
         var inv = m.getMaidInv();
         for (int i = 0; i < inv.getSlots(); i++) if (inv.getStackInSlot(i).is(Items.STICK)) inv.setStackInSlot(i, ItemStack.EMPTY);

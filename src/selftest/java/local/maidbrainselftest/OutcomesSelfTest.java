@@ -63,6 +63,19 @@ final class OutcomesSelfTest {
                             && left.contains(version) && defs.contains("abcd1234") && "0.24.7".equals(lastMod[0]), dropped + " dropped; " + left + "; " + lastMod[0]);
             int again = OutcomeFiles.prune(f, now, 60, new HashSet<>());
             check("outcome log: nothing more to drop, the file left as it is", again == 0 && Files.readAllLines(f, StandardCharsets.UTF_8).equals(left), again);
+
+            // 0.25.2: her master's mark goes exactly when the line it marks goes, whatever its own age.
+            String oldRun = "{\"v\":1,\"id\":\"r-1\",\"t\":100,\"kind\":\"run\",\"outcome\":\"done\"}";
+            String markLate = "{\"v\":1,\"id\":\"f-1\",\"t\":" + (now - 1000) + ",\"kind\":\"feedback\",\"on\":\"r-1\",\"verdict\":\"good\",\"by\":\"master\"}";
+            String markWork = "{\"v\":1,\"id\":\"f-2\",\"t\":160,\"kind\":\"feedback\",\"on\":\"s-2\",\"verdict\":\"bad\",\"by\":\"master\"}";
+            String markRecent = "{\"v\":1,\"id\":\"f-3\",\"t\":" + (now - 900) + ",\"kind\":\"feedback\",\"on\":\"s-3\",\"verdict\":\"good\",\"by\":\"master\"}";
+            String markGone = "{\"v\":1,\"id\":\"f-4\",\"t\":" + (now - 800) + ",\"kind\":\"feedback\",\"on\":\"s-1\",\"verdict\":\"stop\",\"by\":\"master\"}";
+            Files.writeString(f, version + "\n" + oldRun + "\n" + oldWork + "\n" + markWork + "\n" + recent + "\n" + markLate + "\n" + markRecent
+                    + "\n" + markGone + "\n", StandardCharsets.UTF_8);
+            int marks = OutcomeFiles.prune(f, now, 60, new HashSet<>());
+            List<String> after = Files.readAllLines(f, StandardCharsets.UTF_8);
+            check("outcome log (0.25.2): a recent mark on an old run goes with the run, an old mark on a Work as step stays with it, a mark on a recent step stays, a mark on a line already gone goes; the order is kept",
+                    marks == 3 && after.equals(List.of(version, oldWork, markWork, recent, markRecent)), marks + " dropped; " + after);
             Files.deleteIfExists(f);
             Files.deleteIfExists(dir);
         } catch (Exception e) {
@@ -135,6 +148,8 @@ final class OutcomesSelfTest {
                     if (str(o, "in").startsWith("r-") && !defs.contains(routineHash(f.getValue(), str(o, "in")))
                             && f.getValue().stream().anyMatch(x -> str(x, "id").equals(str(o, "in")))) bad.add("step's run without a def: " + o);
                     if (o.has("walk") && (num(o.getAsJsonObject("walk"), "actual") > ticks + 1)) bad.add("walk longer than its step: " + o);
+                    if (o.has("master") && (num(o.getAsJsonObject("master"), "seen") > ticks || num(o.getAsJsonObject("master"), "seen") < 1))
+                        bad.add("master in sight longer than the step (0.25.2: capped): " + o);
                 }
                 if (o.has("why") && !o.getAsJsonObject("why").has("key")) bad.add("why without a key: " + o);
                 if (str(o, "outcome").equals("done") && o.has("why")) bad.add("done with a why: " + o);

@@ -914,7 +914,8 @@ public final class Outcomes {
             o.addProperty("dim", a.dim);
             o.add("at", pos(a.at));
             tail(o, out, why, who, how);
-            o.addProperty("ticks", Math.max(0, now - a.began));
+            long ticks = Math.max(0, now - a.began);
+            o.addProperty("ticks", ticks);
             o.addProperty("paused", a.paused);
             JsonObject path = new JsonObject();
             path.addProperty("plans", a.plans);
@@ -938,9 +939,12 @@ public final class Outcomes {
                 if (w.left) wj.addProperty("left", true);
                 o.add("walk", wj);
             }
-            if (a.masterSeen > 0) {
+            // 0.25.2 (Planner's note): counted on every tick from her first to her last, both ends in, so it could come out a
+            // tick or two over the step's own ticks; capped at them.
+            long seen = Math.min(a.masterSeen, ticks);
+            if (seen > 0) {
                 JsonObject m = new JsonObject();
-                m.addProperty("seen", a.masterSeen);
+                m.addProperty("seen", seen);
                 if (a.masterNearest < Double.MAX_VALUE) m.addProperty("nearest", (int) Math.round(a.masterNearest));
                 o.add("master", m);
             }
@@ -1258,12 +1262,17 @@ public final class Outcomes {
         return out;
     }
 
-    /** The crop areas of her block memory within the task's reach of a spot: ripe, total, ticks since she last saw them. */
+    /**
+     * The crop areas of her block memory within the task's reach of a spot: ripe, total, ticks since she last saw them;
+     * 0.25.2 (Planner's want, the lead's go): {@code stages}, per crop by its block id, how many she remembers at each
+     * value of its {@code age} state, from 0 to its last ({@code "minecraft:wheat": [0,2,0,5,0,0,0,7]}).
+     */
     @Nullable
     static JsonObject crops(EntityMaid maid, BlockPos at, long now) {
         float r = WorkAs.radius();
         int ripe = 0, total = 0;
         long last = -1;
+        java.util.Map<String, int[]> stages = new java.util.TreeMap<>();
         for (BlockMemory.Entry en : BlockMemory.of(maid).in(BlockMemory.dim(maid.level()))) {
             if (!en.isArea() || en.centre().distSqr(at) > (double) r * r) continue;
             int[] rr = en.ripeness();
@@ -1271,13 +1280,40 @@ public final class Outcomes {
             ripe += rr[0];
             total += rr[1];
             last = Math.max(last, en.last);
+            stages(en, stages);
         }
         if (total == 0) return null;
         JsonObject o = new JsonObject();
         o.addProperty("ripe", ripe);
         o.addProperty("total", total);
         o.addProperty("age", Math.max(0, now - last));
+        if (!stages.isEmpty()) {
+            JsonObject st = new JsonObject();
+            stages.forEach((k, v) -> {
+                JsonArray a = new JsonArray();
+                for (int n : v) a.add(n);
+                st.add(k, a);
+            });
+            o.add("stages", st);
+        }
         return o;
+    }
+
+    /** Adds an area's members to {@code stages}: by block id, a count for each value of its age state. */
+    static void stages(BlockMemory.Entry en, java.util.Map<String, int[]> stages) {
+        for (long p : en.positions()) {
+            String s = en.stateAt(p);
+            if (!s.startsWith("age=")) continue;
+            net.minecraft.world.level.block.Block b = en.blockAt(p);
+            int max = local.maidbrain.senses.BlockWords.maxAge(b), age;
+            try {
+                age = Integer.parseInt(s.substring(4));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (max < 1 || age < 0 || age > max) continue;
+            stages.computeIfAbsent(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString(), k -> new int[max + 1])[age]++;
+        }
     }
 
     private static void warn(RuntimeException ex) {

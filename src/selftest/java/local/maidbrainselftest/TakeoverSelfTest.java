@@ -130,6 +130,24 @@ final class TakeoverSelfTest {
             MaidBrainConfig.PATH_OWN.set(true);
             check("takeover: ... she arrives, on TLM's path", near(hina, new BlockPos(ax0 + 30, gy, lane(0)), 2.6) && sawTlm && !sawOurs,
                     "ours " + sawOurs + ", TLM's " + sawTlm);
+            // 0.25.2: path stats say whose walks went to TLM's pathfinder and why, with the last case; her trace names the why.
+            String own = "her own walks, this kind of walk off in the settings";
+            String lastOwn = local.maidbrain.path.PathTrace.lastFallback(own);
+            var trace = local.maidbrain.mind.MindTrace.since(hina.getUUID(), 0).stream().map(local.maidbrain.net.Payloads.MindEvent::text).toList();
+            check("takeover (0.25.2): path stats count her own walks left to TLM's pathfinder by why, the last case names her, where she stood and what for; her trace says why",
+                    local.maidbrain.path.PathTrace.fallbacks(own) >= 1 && lastOwn.startsWith(hina.getName().getString() + " at ") && lastOwn.contains(" (in ")
+                            && lastOwn.contains(", for ") && trace.contains("left her way to TLM's pathfinder: this kind of walk off in the settings"),
+                    local.maidbrain.path.PathTrace.stats() + " | " + trace.stream().filter(t -> t.startsWith("left her way")).toList());
+            String tasks = "TLM's tasks, this kind of walk off in the settings";
+            long before = local.maidbrain.path.PathTrace.fallbacks(tasks);
+            MaidBrainConfig.PATH_TASKS.set(false);
+            Errands.cancel(hina, true);
+            hina.getNavigation().createPath(new BlockPos(ax0 + 26, gy, lane(0) + 2), 0); // as a task's canReach check does
+            MaidBrainConfig.PATH_TASKS.set(true);
+            String stats = local.maidbrain.path.PathTrace.stats();
+            check("takeover (0.25.2): ... and a check for TLM's tasks with that scope off is counted under TLM's tasks, as only a check, on a line of its own",
+                    local.maidbrain.path.PathTrace.fallbacks(tasks) == before + 1 && local.maidbrain.path.PathTrace.lastFallback(tasks).endsWith("(only a check)")
+                            && stats.contains("\nLeft to TLM's pathfinder:") && stats.contains("\n- " + tasks + ": "), stats);
         });
         s.then("takeover: a wall built on her way: she plans again", 600, () -> {
             replansBefore = counter("REPLANS");

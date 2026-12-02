@@ -863,8 +863,9 @@ final class ErrandSelfTest {
                     && fb.get("note").getAsString().equals("the cage was walled in, ask me first") && fb.get("by").getAsString().equals("master")
                     && fb.get("what").getAsString().startsWith("Errand failed (cage)"), r1 + " " + fb);
             Journal.Entry je = Journal.entries(server, remilia.getUUID()).getLast();
-            check("mind (0.25.1): ... in her journal, as told (importance 3 for bad)", je.kind().equals("told") && je.importance() == 3 && je.source().equals(Journal.SENSOR)
-                    && je.text().matches("\\S.* marked \"Errand failed \\(cage\\).*\" bad: \"the cage was walled in, ask me first\"$"), je);
+            check("mind (0.25.1): ... in her journal, as told (importance 3 for bad); 0.25.2: the outcome not in quotes, the note as said",
+                    je.kind().equals("told") && je.importance() == 3 && je.source().equals(Journal.SENSOR)
+                    && je.text().matches("(\\S.*) marked it bad: Errand failed \\(cage\\).*[^.]\\. \\1 said: \"the cage was walled in, ask me first\"$"), je);
             var marked = local.maidbrain.mind.MindTrace.since(remilia.getUUID(), report == null ? 0 : report.seq()).stream().filter(x -> x.kind().equals("mark")).toList();
             check("mind (0.25.1): ... in her trace, in the report's flow, carrying the errand's line", !marked.isEmpty() && marked.getLast().outcome().equals(id)
                     && marked.getLast().raw().equals("bad") && report != null && marked.getLast().flow() == report.flow(), marked);

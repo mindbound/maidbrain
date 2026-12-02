@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit;
  * 0.24.8 (Planner's want): a {@code version} line ({@code mod}, {@code t}, {@code day}) goes in before the first line a
  * version of Maid Brain writes to a file whose last version line names another (or that has none), so lines can be told
  * apart by the version that wrote them: {@code expected} is her pathfinder's estimate, and 0.24.5 and 0.24.7 changed it.
- * Version lines are kept with no limit, like def lines.
+ * Version lines are kept with no limit, like def lines. 0.25.2: a {@code feedback} line goes when the line it marks goes.
  */
 public final class OutcomeFiles {
     private OutcomeFiles() {}
@@ -130,11 +130,18 @@ public final class OutcomeFiles {
         return prune(path, now, days, defs, new String[1]);
     }
 
-    /** ... and gives the version its last version line names in {@code lastMod[0]} (0.24.8; kept with no limit, as defs). */
+    /**
+     * ... and gives the version its last version line names in {@code lastMod[0]} (0.24.8; kept with no limit, as defs).
+     * 0.25.2: a {@code feedback} line (her master's mark) is kept exactly as long as the line its {@code on} names, not by
+     * its own age: a mark made days after its outcome no longer outlives it, and a mark on a Work as step stays with it.
+     */
     public static int prune(Path path, long now, int days, Set<String> defs, String[] lastMod) throws IOException {
         if (!Files.isRegularFile(path)) return 0;
         List<String> lines = Files.readAllLines(path, StandardCharsets.UTF_8);
-        List<String> keep = new ArrayList<>(lines.size());
+        List<String> kept = new ArrayList<>(lines.size());
+        List<String> marks = new ArrayList<>(); // feedback lines, by the index in kept they stand at
+        List<String> marksOn = new ArrayList<>();
+        Set<String> keptIds = new HashSet<>();
         long oldest = now - days * 24000L;
         int dropped = 0;
         for (String line : lines) {
@@ -143,18 +150,24 @@ public final class OutcomeFiles {
             try {
                 o = JsonParser.parseString(line).getAsJsonObject();
             } catch (RuntimeException e) {
-                keep.add(line); // not ours to judge: kept as it is
+                kept.add(line); // not ours to judge: kept as it is
                 continue;
             }
             String kind = str(o, "kind");
             if (kind.equals("version")) {
                 lastMod[0] = str(o, "mod");
-                keep.add(line);
+                kept.add(line);
                 continue;
             }
             if (kind.equals("def")) {
                 defs.add(str(o, "hash"));
-                keep.add(line);
+                kept.add(line);
+                continue;
+            }
+            if (kind.equals("feedback")) { // judged below, once it is known whether its line stays
+                kept.add(null);
+                marks.add(line);
+                marksOn.add(str(o, "on"));
                 continue;
             }
             JsonElement t = o.get("t");
@@ -163,7 +176,20 @@ public final class OutcomeFiles {
                 dropped++;
                 continue;
             }
-            keep.add(line);
+            kept.add(line);
+            String id = str(o, "id");
+            if (!id.isEmpty()) keptIds.add(id);
+        }
+        List<String> keep = new ArrayList<>(kept.size());
+        int mark = 0;
+        for (String l : kept) {
+            if (l != null) {
+                keep.add(l);
+                continue;
+            }
+            if (keptIds.contains(marksOn.get(mark))) keep.add(marks.get(mark));
+            else dropped++;
+            mark++;
         }
         if (dropped > 0) {
             StringBuilder sb = new StringBuilder();

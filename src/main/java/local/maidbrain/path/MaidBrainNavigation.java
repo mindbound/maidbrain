@@ -620,16 +620,22 @@ public class MaidBrainNavigation extends MaidPathNavigation {
 
     /** Whether Maid Brain's search plans this request (else TLM's pathfinder does). */
     private boolean ours(Scope sc, Set<BlockPos> goals) {
-        if (!on() || !(level instanceof ServerLevel)) return false;
+        return notOurs(sc, goals) == null;
+    }
+
+    /** 0.25.2: why TLM's pathfinder plans this request and Maid Brain's doesn't (for {@code path stats}), or null. */
+    @Nullable
+    private String notOurs(Scope sc, Set<BlockPos> goals) {
+        if (!on() || !(level instanceof ServerLevel)) return "her own pathfinder off";
         boolean wanted = switch (sc) {
             case OWN -> setting(MaidBrainConfig.PATH_OWN);
             case FOLLOW -> setting(MaidBrainConfig.PATH_FOLLOW);
             case TASKS -> setting(MaidBrainConfig.PATH_TASKS);
         };
-        if (!wanted) return false;
-        if (Ships.on(maid)) return false;
-        for (BlockPos g : goals) if (Ships.in(level, g)) return false;
-        return true;
+        if (!wanted) return "this kind of walk off in the settings";
+        if (Ships.on(maid)) return "she's on a ship";
+        for (BlockPos g : goals) if (Ships.in(level, g)) return "the way's end on a ship";
+        return null;
     }
 
     /** Her speeds for a scope at a speed modifier: her own walks swim faster (the {@code swimBoost} setting). */
@@ -655,8 +661,9 @@ public class MaidBrainNavigation extends MaidPathNavigation {
     @Override
     protected Path createPath(Set<BlockPos> goals, int regionOffset, boolean offsetUpward, int acc, float followRange) {
         Scope sc = scope();
-        if (!ours(sc, goals)) {
-            PathTrace.fallback(maid, "TLM's pathfinder (" + (on() ? "scope " + sc.name().toLowerCase() + " off, or a ship" : "her own pathfinder off") + ")");
+        String not = notOurs(sc, goals);
+        if (not != null) {
+            PathTrace.fallback(maid, sc, not, goals, acc);
             tlmPlanned(sc, goals);
             return super.createPath(goals, regionOffset, offsetUpward, acc, followRange);
         }
@@ -670,7 +677,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         String about = sc == Scope.OWN ? PathTrace.about(maid, goals, acc) : "";
         Planner.Plan plan = instant(sc, goals, acc, about);
         if (plan.steps().isEmpty()) {
-            PathTrace.fallback(maid, "TLM's pathfinder (" + plan.why() + ")");
+            PathTrace.fallback(maid, sc, plan.why(), goals, acc);
             tlmPlanned(sc, goals);
             return super.createPath(goals, regionOffset, offsetUpward, acc, followRange);
         }
@@ -681,7 +688,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
             } else {
                 Path tlm = super.createPath(goals, regionOffset, offsetUpward, acc, followRange);
                 if (tlm != null && tlm.canReach()) {
-                    PathTrace.fallback(maid, "TLM's pathfinder found a way hers didn't (" + plan.why() + ")");
+                    PathTrace.fallback(maid, sc, "TLM's found a way hers didn't (" + plan.why() + ")", goals, acc);
                     tlmPlanned(sc, goals);
                     return tlm;
                 }
