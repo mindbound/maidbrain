@@ -1696,7 +1696,39 @@ final class RoutineSelfTest {
             check("track record (0.25.0): her track record in her context, the routine the message names first: as her task, all done, its time, its version",
                     b.split("\n {2}- ")[1].matches("routine \"rt track\": " + runs + " runs \\(as her task\\), all done; a run takes [^;]+; unchanged since day \\d+"), b);
             check("track record (0.25.0): ... within its room (contextChars)", b.length() <= MaidBrainConfig.OUTCOME_CONTEXT_CHARS.get(), b.length());
+            // 0.25.1: a routine step's end in her trace carries its step line
+            var steps = local.maidbrain.mind.MindTrace.since(aya.getUUID(), 0).stream().filter(x -> x.kind().equals("routine") && x.text().equals("go to rt b: done")).toList();
+            String sid = steps.isEmpty() ? "" : steps.getLast().outcome();
+            check("mind (0.25.1): a routine step's end in her trace carries its step line (for her master's mark)", sid.startsWith("s-")
+                    && local.maidbrain.outcomes.OutcomeFiles.read(server, aya.getUUID()).stream().anyMatch(o -> (o.has("id") ? o.get("id").getAsString() : "").equals(sid)
+                    && o.get("kind").getAsString().equals("step") && o.get("op").getAsString().equals("go_to")), sid);
         });
+        // 0.25.1: her master's Stop in the Mind tab, on her routine task: it ends for good, reported; then her usual ways
+        u.then("mind (0.25.1): her master's Stop on her routine task", 2000, () -> {
+            begin();
+            aya.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            RoutineTools.run(aya, "rt track", "as my task");
+        }, () -> now() - mark > 30 && Errands.get(aya) != null && Runner.isTask(Errands.get(aya)), () -> {
+            String id = local.maidbrain.outcomes.Outcomes.idOf(aya, Errands.get(aya));
+            String r = local.maidbrain.mind.MindFeedback.stop(aya, "usual");
+            List<com.google.gson.JsonObject> lines = local.maidbrain.outcomes.OutcomeFiles.read(server, aya.getUUID());
+            com.google.gson.JsonObject run = lines.stream().filter(o -> (o.has("id") ? o.get("id").getAsString() : "").equals(id) && o.get("kind").getAsString().equals("run")).findFirst().orElse(null);
+            check("mind (0.25.1): Stop: her errand gone, her task Idle (for good), the run's line stopped by her master (mind_stop)",
+                    r.equals("stopped") && Errands.get(aya) == null && !Runner.onTask(aya) && run != null && run.get("outcome").getAsString().equals("stopped")
+                            && run.get("by").getAsString().equals("master") && run.get("how").getAsString().equals("mind_stop"), r + " " + run);
+            com.google.gson.JsonObject fb = lines.getLast();
+            check("mind (0.25.1): ... every stop is feedback too: a line with verdict stop on that run, what she was doing, and what then",
+                    fb.get("kind").getAsString().equals("feedback") && fb.get("on").getAsString().equals(id) && fb.get("verdict").getAsString().equals("stop")
+                            && fb.get("note").getAsString().equals("then back to her usual ways") && fb.get("what").getAsString().contains("rt track"), fb);
+            check("mind (0.25.1): ... reported (\"her master stopped her\")", since("errand_cancelled").stream().anyMatch(t -> t.startsWith("Errand stopped (the routine \"rt track\"): her master stopped her.")),
+                    since("errand_cancelled"));
+            var mk = local.maidbrain.mind.MindTrace.since(aya.getUUID(), 0).stream().filter(x -> x.kind().equals("mark")).toList();
+            check("mind (0.25.1): ... in her trace", !mk.isEmpty() && mk.getLast().raw().equals("stop") && mk.getLast().outcome().equals(id), mk.isEmpty() ? "" : mk.getLast());
+            check("mind (0.25.1): ... and a Stop with nothing going on says so", local.maidbrain.mind.MindFeedback.stop(aya, "usual").equals("nothing to stop")
+                    && local.maidbrain.mind.MindFeedback.stop(aya, "dance").equals("no such fallback"), "");
+        });
+        u.then("mind (0.25.1): ... she stays stopped", 200, () -> mark = now(), () -> now() - mark > 160, () ->
+                check("mind (0.25.1): ... her routine doesn't come back by itself", Errands.get(aya) == null && !Runner.onTask(aya), Errands.get(aya)));
     }
 
     /** 0.25.0: runs of "rt track" ended since the step began, from her outcome log. */

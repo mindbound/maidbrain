@@ -115,6 +115,13 @@ final class OutcomesSelfTest {
                     continue;
                 }
                 if (kind.equals("version")) continue; // 0.24.8: checked below
+                if (kind.equals("feedback")) { // 0.25.1: her master's word on an outcome, from the Mind tab
+                    if (!ids.add(str(o, "id"))) bad.add("id twice: " + str(o, "id"));
+                    if (!Set.of("good", "bad", "stop").contains(str(o, "verdict")) || !str(o, "by").equals("master") || str(o, "on").isEmpty()
+                            || !o.has("day") || !o.has("tod") || !o.has("what")) bad.add("feedback: " + o);
+                    if (f.getValue().stream().noneMatch(x -> str(x, "id").equals(str(o, "on")))) bad.add("feedback on no line: " + o);
+                    continue;
+                }
                 if (!Set.of("errand", "run", "step").contains(kind)) bad.add("kind: " + o);
                 if (!ids.add(str(o, "id"))) bad.add("id twice: " + str(o, "id"));
                 if (!OUTCOMES.contains(str(o, "outcome"))) bad.add("outcome: " + o);

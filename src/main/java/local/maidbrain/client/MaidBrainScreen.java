@@ -552,6 +552,7 @@ public final class MaidBrainScreen extends Screen {
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (mind && mindPanel.key(key, scan, mods)) return true; // 0.25.1: a mark's note being written
         if (key == GLFW.GLFW_KEY_ESCAPE && popup != Popup.NONE) {
             popup = Popup.NONE;
             return true;
@@ -580,6 +581,7 @@ public final class MaidBrainScreen extends Screen {
 
     @Override
     public boolean charTyped(char c, int mods) {
+        if (mind && mindPanel.typed(c, mods)) return true; // 0.25.1
         boolean r = super.charTyped(c, mods);
         recall = -1;
         updateButtons();

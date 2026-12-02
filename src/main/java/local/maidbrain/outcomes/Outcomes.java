@@ -190,6 +190,9 @@ public final class Outcomes {
     static final Map<Errand, Totals> ERRANDS = Collections.synchronizedMap(new WeakHashMap<>());
     static final Map<String, Totals> RUNS = new ConcurrentHashMap<>();
     static final Map<UUID, Hint> END_BY = new ConcurrentHashMap<>();
+    /** 0.25.1: the ids of her last step line and her last errand or run line, and the tick they were written (for the Mind trace). */
+    record Last(long stepAt, @Nullable String step, long endedAt, @Nullable String ended) {}
+    static final Map<UUID, Last> LAST = new ConcurrentHashMap<>();
     static final AtomicLong SEQ = new AtomicLong();
 
     public static void register() {
@@ -237,6 +240,7 @@ public final class Outcomes {
         ERRANDS.clear();
         RUNS.clear();
         END_BY.clear();
+        LAST.clear();
         TrackRecord.clear();
     }
 
@@ -1099,6 +1103,51 @@ public final class Outcomes {
         if (server == null) return;
         TrackRecord.written(maid, o, now); // 0.25.0: her track record, and an unusual errand's detail for its report
         OutcomeFiles.write(server, maid.getUUID(), o, def, now, days());
+        String kind = o.has("kind") ? o.get("kind").getAsString() : "", id = o.has("id") ? o.get("id").getAsString() : null;
+        if (kind.equals("step")) LAST.merge(maid.getUUID(), new Last(now, id, -1, null), (a, b) -> new Last(now, id, a.endedAt(), a.ended()));
+        else if (kind.equals("run") || kind.equals("errand"))
+            LAST.merge(maid.getUUID(), new Last(-1, null, now, id), (a, b) -> new Last(a.stepAt(), a.step(), now, id));
+    }
+
+    /**
+     * 0.25.1: the id of the step line ({@code step}) or the errand or run line written for her this tick, or "" (for the
+     * Mind trace, so her master can mark that outcome good or bad).
+     */
+    public static String justWritten(EntityMaid maid, boolean step) {
+        Last l = LAST.get(maid.getUUID());
+        if (l == null) return "";
+        long now = maid.level().getGameTime();
+        String id = step ? (l.stepAt() == now ? l.step() : null) : (l.endedAt() == now ? l.ended() : null);
+        return id == null ? "" : id;
+    }
+
+    /** 0.25.1: the id her errand's line (a routine's: its run line) will have, or "" (outcomes off, no run). */
+    public static String idOf(EntityMaid maid, Errand e) {
+        if (!on() || e == null) return "";
+        if (Runner.isRoutine(e)) {
+            Runner.Run r = Runner.run(maid, e);
+            return r == null ? "" : runId(r);
+        }
+        return errandId(e, maid.level().getGameTime());
+    }
+
+    /**
+     * 0.25.1: her master's word on an outcome, from the Mind tab: {@code verdict} good, bad or stop, a note of his (may be
+     * empty), the outcome's line id ({@code on}) and what it was (the trace's words). A line of its own, kind feedback.
+     */
+    public static void feedback(EntityMaid maid, String on, String what, String verdict, String note) {
+        if (!on() || maid.level().isClientSide) return;
+        try {
+            long now = maid.level().getGameTime();
+            JsonObject o = head(maid, newId("f", now), null, "feedback", what, now);
+            o.addProperty("on", on);
+            o.addProperty("verdict", verdict);
+            if (!note.isEmpty()) o.addProperty("note", note);
+            o.addProperty("by", "master");
+            write(maid, o, null, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
     }
 
     private static void routineOf(Act a, Runner.Run r) {

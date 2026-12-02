@@ -733,8 +733,8 @@ public final class Runner {
         if (r == null) return;
         Program.Step act = r.action();
         if (act != null && act.kind.equals("wait_until")) {
+            local.maidbrain.outcomes.Outcomes.actionTimedOut(maid, r, now); // 0.24.0 (0.25.1: before the trace, which takes its line)
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), "the time was up");
-            local.maidbrain.outcomes.Outcomes.actionTimedOut(maid, r, now); // 0.24.0
             r.st.lastWorked = false;
             r.st.failure = null;
             r.st.actionBlock = null;
@@ -862,6 +862,25 @@ public final class Runner {
         if (isTask(cur) && RoutineTask.UID.toString().equals(cur.workBefore)) cur.workBefore = TaskManager.getIdleTask().getUid().toString();
         if (task) maid.setTask(TaskManager.getIdleTask());
         if (running) Errands.cancel(maid, false);
+        return name;
+    }
+
+    /**
+     * 0.25.1: her master's Stop in the Mind tab: as {@link #stopForGood}, her routine task becomes Idle (also when a Work as
+     * step had switched it), but her errand ends through {@code end} (reported, its run "stopped" by her master) before
+     * her task changes, so the run isn't ended first as "task changed". Her routine's name, or null when she ran none.
+     */
+    @Nullable
+    public static String stopByMaster(EntityMaid maid, Runnable end) {
+        Errand cur = Errands.get(maid);
+        boolean running = isRoutine(cur);
+        boolean task = onTask(maid) || isTask(cur);
+        Run r = running ? run(maid, cur) : null;
+        String name = r != null ? r.name : running ? cur.what : task ? taskRoutineNow(maid) : null;
+        if (isTask(cur) && RoutineTask.UID.toString().equals(cur.workBefore)) cur.workBefore = TaskManager.getIdleTask().getUid().toString();
+        if (cur != null) end.run();
+        if (task && onTask(maid)) maid.setTask(TaskManager.getIdleTask());
+        if (task) saveTaskRun(maid, null);
         return name;
     }
 

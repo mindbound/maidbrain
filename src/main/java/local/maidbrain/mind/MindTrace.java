@@ -62,6 +62,15 @@ public final class MindTrace {
         return out;
     }
 
+    /** 0.25.1: one of her events still kept, or null. */
+    @Nullable
+    public static synchronized Payloads.MindEvent event(UUID maid, long seq) {
+        Deque<Payloads.MindEvent> d = EVENTS.get(maid);
+        if (d == null) return null;
+        for (Payloads.MindEvent e : d) if (e.seq() == seq) return e;
+        return null;
+    }
+
     /** The oldest event still kept (0: none). */
     public static synchronized long first(UUID maid) {
         Deque<Payloads.MindEvent> d = EVENTS.get(maid);
@@ -103,10 +112,16 @@ public final class MindTrace {
     /** {@code logged}: what the game log gets after the details instead of nothing (0.22.0: a request's diagnostics), or null. */
     static synchronized long add(EntityMaid maid, long flow, String kind, String text, String note, String raw, @Nullable String full,
                                  @Nullable java.util.function.Supplier<String> logged) {
+        return add(maid, flow, kind, text, note, raw, full, logged, "");
+    }
+
+    /** {@code outcome} (0.25.1): the outcome log line the event is about, or "". */
+    static synchronized long add(EntityMaid maid, long flow, String kind, String text, String note, String raw, @Nullable String full,
+                                 @Nullable java.util.function.Supplier<String> logged, String outcome) {
         long seq = SEQ.incrementAndGet();
         long dayTime = maid.level().getDayTime();
         Payloads.MindEvent e = new Payloads.MindEvent(seq, flow == 0 ? seq : flow, Journal.day(dayTime), Journal.clock(dayTime), kind, cut(text, MAX_TEXT), cut(note, MAX_TEXT),
-                cut(raw, MAX_RAW), full != null);
+                cut(raw, MAX_RAW), full != null, outcome == null ? "" : outcome);
         log(maid, dayTime, kind, text, note, raw, logged);
         Deque<Payloads.MindEvent> d = EVENTS.computeIfAbsent(maid.getUUID(), k -> new ArrayDeque<>());
         d.addLast(e);
@@ -227,7 +242,20 @@ public final class MindTrace {
 
     /** A Maid Brain report about her. */
     public static synchronized void report(EntityMaid maid, String kind, String text) {
-        PENDING_REPORT.put(maid.getUUID(), add(maid, "report", text, kind, "", null));
+        // 0.25.1: an errand's or a run's end carries its line, for her master's mark
+        String outcome = OUTCOME_REPORTS.contains(kind) ? local.maidbrain.outcomes.Outcomes.justWritten(maid, false) : "";
+        PENDING_REPORT.put(maid.getUUID(), add(maid, 0, "report", text, kind, "", null, null, outcome));
+    }
+
+    /** 0.25.1: the reports of an errand's or a run's end. */
+    static final java.util.Set<String> OUTCOME_REPORTS = java.util.Set.of("errand_done", "errand_failed", "errand_cancelled", "routine_stopped");
+
+    /**
+     * 0.25.1: her master marked an outcome good or bad, or stopped her ({@code verdict} stop): in the flow of the event he
+     * marked (0: a new one); {@code note}: his note, or for a stop what came of it.
+     */
+    public static void mark(EntityMaid maid, long flow, String outcome, String verdict, String text, String note) {
+        add(maid, flow, "mark", text, note, verdict, null, null, outcome);
     }
 
     /** Her words for a report, or why there are none. */
@@ -253,7 +281,10 @@ public final class MindTrace {
 
     /** 0.17.0: a routine's piece as it runs: "store all Wheat at shed: done". */
     public static void routineStep(EntityMaid maid, String routine, String piece, String how) {
-        add(maid, "routine", piece + ": " + how, routine, "routine " + routine, null);
+        // 0.25.1: a step's end carries its line, the run's end its run line, for her master's mark
+        String outcome = piece.equals("end") ? local.maidbrain.outcomes.Outcomes.justWritten(maid, false)
+                : how.startsWith("done") || how.startsWith("failed") || how.startsWith("the time was up") ? local.maidbrain.outcomes.Outcomes.justWritten(maid, true) : "";
+        add(maid, 0, "routine", piece + ": " + how, routine, "routine " + routine, null, null, outcome);
     }
 
     /** Her own pathfinder (0.16.0): a plan for one of her own walks, a fallback to TLM's, a new plan, giving up. */
@@ -268,7 +299,7 @@ public final class MindTrace {
 
     /** An errand that ended without a report (her AI cancelled it, or reports are off). */
     public static void errandEnded(EntityMaid maid, Errand e, String how) {
-        add(maid, "errand", "errand " + how + ": " + Errands.summary(e), "", e.kind, null);
+        add(maid, 0, "errand", "errand " + how + ": " + Errands.summary(e), "", e.kind, null, null, local.maidbrain.outcomes.Outcomes.justWritten(maid, false)); // 0.25.1: its line
     }
 
     /**

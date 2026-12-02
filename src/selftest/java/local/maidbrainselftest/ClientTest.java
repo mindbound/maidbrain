@@ -1443,7 +1443,169 @@ final class ClientTest {
                         if (sightFrom != null) p.connection.teleport(sightFrom.x, sightFrom.y, sightFrom.z, p.getYRot(), 0);
                     }).join();
                 }
-                case 4040 -> {
+                // --- 0.25.1: her master's word on an outcome, and his Stop, in the Mind tab -----------------------------
+                case 4040 -> server.submit(() -> {
+                    ServerLevel sl = server.overworld();
+                    EntityMaid m = (EntityMaid) sl.getEntity(marisa);
+                    var player = server.getPlayerList().getPlayers().getFirst();
+                    m.setInSittingPose(false);
+                    m.setNoAi(false);
+                    local.maidbrain.world.WorldTools.cancel(m);
+                    for (int i = 0; i < 2; i++) {
+                        BlockPos at = i == 0 ? m.blockPosition().offset(4, 0, 0) : player.blockPosition().offset(-40, 0, 20);
+                        at = new BlockPos(at.getX(), sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()), at.getZ());
+                        local.maidbrain.world.Places.get(server).mark(player.getUUID(), new local.maidbrain.world.Places.Place(i == 0 ? "mark spot" : "stop spot",
+                                "minecraft:overworld", at, "", "test", 1));
+                    }
+                    local.maidbrain.world.WorldTools.goTo(m, "mark spot", "return", 0);
+                }).join();
+                case 4045 -> MaidBrainScreen.open(marisa);
+                case 4100 -> {
+                    MaidBrainScreen s = (MaidBrainScreen) mc.screen;
+                    int[] t = (int[]) call(s, "tabs", new Class<?>[0]);
+                    s.mouseClicked(t[4] + 2, (int) field(s, "cy") + 4, 0); // "Mind"
+                    Object p = field(s, "mindPanel");
+                    int[] h = (int[]) call(p, "header", new Class<?>[]{int.class, int.class}, (int) field(s, "cx") + 2, (int) field(s, "cw") - 6);
+                    s.mouseClicked(h[2] + 2, (int) call(s, "boxTop", new Class<?>[0]) + 3, 0); // "Trace"
+                }
+                case 4300 -> {
+                    MaidBrainScreen s = (MaidBrainScreen) mc.screen;
+                    Object p = field(s, "mindPanel");
+                    @SuppressWarnings("unchecked") var cache = ((java.util.Map<UUID, ?>) staticField("MINDS")).get(marisa);
+                    @SuppressWarnings("unchecked") var events = (List<local.maidbrain.net.Payloads.MindEvent>) call(cache, "events", new Class<?>[0]);
+                    var rep = events.stream().filter(ev -> ev.kind().equals("report") && ev.text().startsWith("Went to mark spot")).findFirst().orElse(null);
+                    check("mind (0.25.1): her errand's report in the trace carries its outcome line", rep != null && rep.outcome().startsWith("e-"), rep);
+                    @SuppressWarnings("unchecked") var open = (java.util.Set<Long>) field(p, "open");
+                    if (rep != null) open.add(rep.flow());
+                }
+                case 4305 -> {
+                    List<String> rows = mindRows();
+                    check("mind (0.25.1): opened, the report offers its marks", rows.stream().anyMatch(r -> r.contains("mark it: ✓ good · ✗ bad")), rows);
+                    Object p = field((MaidBrainScreen) mc.screen, "mindPanel");
+                    outer:
+                    for (Object r : (List<?>) field(p, "rows")) {
+                        for (Object sg : (List<?>) call(r, "segs", new Class<?>[0])) {
+                            if (((String) call(sg, "text", new Class<?>[0])).contains("bad") && call(sg, "click", new Class<?>[0]) != null) {
+                                ((Runnable) call(sg, "click", new Class<?>[0])).run();
+                                break outer;
+                            }
+                        }
+                    }
+                    check("mind (0.25.1): a click on bad opens the note box under it", field(p, "noting") != null, field(p, "noting"));
+                }
+                case 4308 -> {
+                    Object p = field((MaidBrainScreen) mc.screen, "mindPanel");
+                    net.minecraft.client.gui.components.EditBox box = (net.minecraft.client.gui.components.EditBox) field(p, "noteBox");
+                    check("mind (0.25.1): ... shown, with the keys", box.isVisible() && box.isFocused(), box.isVisible() + " " + box.isFocused());
+                    for (char c : "you took the long way round".toCharArray()) mc.screen.charTyped(c, 0);
+                    shot("47_mind_mark_note");
+                }
+                case 4312 -> mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0);
+                case 4350 -> {
+                    Object[] out = new Object[2];
+                    server.submit(() -> {
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(marisa);
+                        var lines = local.maidbrain.outcomes.OutcomeFiles.read(server, marisa);
+                        out[0] = lines.stream().filter(o -> o.get("kind").getAsString().equals("feedback")).reduce((a, b) -> b).orElse(null);
+                        var j = local.maidbrain.journal.Journal.entries(server, marisa);
+                        out[1] = j.isEmpty() ? null : j.getLast();
+                    }).join();
+                    com.google.gson.JsonObject fb = (com.google.gson.JsonObject) out[0];
+                    check("mind (0.25.1): Enter sends it: a feedback line, bad, with what you typed", fb != null && fb.get("verdict").getAsString().equals("bad")
+                            && fb.get("note").getAsString().equals("you took the long way round") && fb.get("what").getAsString().startsWith("Went to mark spot"), fb);
+                    check("mind (0.25.1): ... and her journal has it", out[1] instanceof local.maidbrain.journal.Journal.Entry je && je.kind().equals("told")
+                            && je.text().endsWith(" bad: \"you took the long way round\""), out[1]);
+                    List<String> rows = mindRows();
+                    check("mind (0.25.1): ... the trace shows your mark, and the report says it's marked", rows.stream().anyMatch(r -> r.contains("✗ You marked it bad: “you took the long way round”"))
+                            && rows.stream().anyMatch(r -> r.contains("Report: Went to mark spot") && r.endsWith("| marked bad")), rows);
+                    Object p = field((MaidBrainScreen) mc.screen, "mindPanel");
+                    check("mind (0.25.1): ... the box closed", field(p, "noting") == null && !((net.minecraft.client.gui.components.EditBox) field(p, "noteBox")).isVisible(), "");
+                }
+                case 4355 -> shot("48_mind_marked");
+                case 4360 -> server.submit(() -> local.maidbrain.world.WorldTools.goTo((EntityMaid) server.overworld().getEntity(marisa), "stop spot", "return", 0)).join();
+                case 4400 -> {
+                    MaidBrainScreen s = (MaidBrainScreen) mc.screen;
+                    Object p = field(s, "mindPanel");
+                    int[] h = (int[]) call(p, "header", new Class<?>[]{int.class, int.class}, (int) field(s, "cx") + 2, (int) field(s, "cw") - 6);
+                    check("mind (0.25.1): Stop shows while she's on an errand", (Boolean) call(p, "busy", new Class<?>[0]), "");
+                    s.mouseClicked(h[6] + 2, (int) call(s, "boxTop", new Class<?>[0]) + 3, 0); // "■ Stop"
+                    check("mind (0.25.1): ... a click on it asks what then, at the top of her plan", (Boolean) field(p, "stopAsk") && field(p, "view").toString().equals("PLAN"), "");
+                }
+                case 4404 -> {
+                    List<String> rows = mindRows();
+                    check("mind (0.25.1): ... she comes to you, or back to her usual ways, or never mind", rows.size() > 1 && rows.get(0).contains("Stop what Marisa is doing, and then:")
+                            && rows.get(1).contains("she comes to you · back to her usual ways · never mind"), rows);
+                    shot("49_mind_stop");
+                }
+                case 4408 -> {
+                    Object p = field((MaidBrainScreen) mc.screen, "mindPanel");
+                    for (Object sg : (List<?>) call(((List<?>) field(p, "rows")).get(1), "segs", new Class<?>[0])) {
+                        if (((String) call(sg, "text", new Class<?>[0])).contains("usual ways")) ((Runnable) call(sg, "click", new Class<?>[0])).run();
+                    }
+                }
+                case 4440 -> {
+                    Object[] out = new Object[3];
+                    server.submit(() -> {
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(marisa);
+                        out[0] = local.maidbrain.world.Errands.get(m);
+                        var lines = local.maidbrain.outcomes.OutcomeFiles.read(server, marisa);
+                        out[1] = lines.stream().filter(o -> o.get("kind").getAsString().equals("errand")).reduce((a, b) -> b).orElse(null);
+                        out[2] = lines.stream().filter(o -> o.get("kind").getAsString().equals("feedback")).reduce((a, b) -> b).orElse(null);
+                    }).join();
+                    com.google.gson.JsonObject el = (com.google.gson.JsonObject) out[1], fb = (com.google.gson.JsonObject) out[2];
+                    check("mind (0.25.1): Stop, then her usual ways: her errand stopped by you (mind_stop), none left", out[0] == null && el != null
+                            && el.get("what").getAsString().equals("stop spot") && el.get("outcome").getAsString().equals("stopped") && el.get("how").getAsString().equals("mind_stop"), el);
+                    check("mind (0.25.1): ... with a feedback line, verdict stop", fb != null && fb.get("verdict").getAsString().equals("stop")
+                            && fb.get("on").getAsString().equals(el == null ? "" : el.get("id").getAsString()) && fb.get("note").getAsString().equals("then back to her usual ways"), fb);
+                    MaidBrainScreen s = (MaidBrainScreen) mc.screen;
+                    Object p = field(s, "mindPanel");
+                    int[] h = (int[]) call(p, "header", new Class<?>[]{int.class, int.class}, (int) field(s, "cx") + 2, (int) field(s, "cw") - 6);
+                    s.mouseClicked(h[2] + 2, (int) call(s, "boxTop", new Class<?>[0]) + 3, 0); // "Trace"
+                }
+                case 4444 -> {
+                    List<String> rows = mindRows();
+                    check("mind (0.25.1): ... in the trace: you stopped her, and then", rows.stream().anyMatch(r -> r.contains("■ You stopped her: ") && r.contains("then back to her usual ways")), rows);
+                    shot("50_mind_stopped");
+                    server.submit(() -> local.maidbrain.world.WorldTools.goTo((EntityMaid) server.overworld().getEntity(marisa), "stop spot", "return", 0)).join();
+                }
+                case 4480 -> {
+                    MaidBrainScreen s = (MaidBrainScreen) mc.screen;
+                    Object p = field(s, "mindPanel");
+                    int[] h = (int[]) call(p, "header", new Class<?>[]{int.class, int.class}, (int) field(s, "cx") + 2, (int) field(s, "cw") - 6);
+                    s.mouseClicked(h[6] + 2, (int) call(s, "boxTop", new Class<?>[0]) + 3, 0); // "■ Stop"
+                }
+                case 4484 -> {
+                    Object p = field((MaidBrainScreen) mc.screen, "mindPanel");
+                    for (Object sg : (List<?>) call(((List<?>) field(p, "rows")).get(1), "segs", new Class<?>[0])) {
+                        if (((String) call(sg, "text", new Class<?>[0])).contains("comes to you")) ((Runnable) call(sg, "click", new Class<?>[0])).run();
+                    }
+                }
+                case 4520 -> {
+                    Object[] out = new Object[3];
+                    server.submit(() -> {
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(marisa);
+                        var cur = local.maidbrain.world.Errands.get(m);
+                        out[0] = cur == null ? "none" : cur.kind;
+                        out[1] = local.maidbrain.outcomes.OutcomeFiles.read(server, marisa).stream().filter(o -> o.get("kind").getAsString().equals("feedback"))
+                                .reduce((a, b) -> b).orElse(null);
+                        out[2] = m.isHomeModeEnable() + " " + Math.round(m.distanceTo(server.getPlayerList().getPlayers().getFirst()));
+                    }).join();
+                    com.google.gson.JsonObject fb = (com.google.gson.JsonObject) out[1];
+                    check("mind (0.25.1): Stop, then she comes to you: on her way (or following you already)", fb != null && fb.get("verdict").getAsString().equals("stop")
+                            && fb.get("note").getAsString().equals("then she came to you")
+                            && (out[0].equals(local.maidbrain.world.WorldTools.COME) || out[0].equals("none") && out[2].toString().startsWith("false")), out[0] + " | " + out[2] + " | " + fb);
+                    server.submit(() -> {
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(marisa);
+                        local.maidbrain.world.WorldTools.cancel(m);
+                        m.setInSittingPose(true);
+                        m.setNoAi(true);
+                        var owner = server.getPlayerList().getPlayers().getFirst().getUUID();
+                        local.maidbrain.world.Places.get(server).forget(owner, "mark spot");
+                        local.maidbrain.world.Places.get(server).forget(owner, "stop spot");
+                    }).join();
+                    mc.setScreen(null);
+                }
+                case 4540 -> {
                     SelfTest.LOG.info("[CLIENTTEST] DONE: {} passed, {} failed", pass, fail);
                     mc.stop();
                 }

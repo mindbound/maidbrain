@@ -13,7 +13,7 @@ public final class MaidBrainNetwork {
     private MaidBrainNetwork() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("10"); // 7: the Mind tab (0.13.0); 8: paths drawn as lines (0.16.1); 9: the routine editor (0.17.0); 10: its history (0.17.3)
+        PayloadRegistrar r = event.registrar("11"); // 7: the Mind tab (0.13.0); 8: paths drawn as lines (0.16.1); 9: the routine editor (0.17.0); 10: its history (0.17.3); 11: the Mind tab's marks and Stop, an outcome on its events (0.25.1)
 
         r.playToServer(Payloads.Open.TYPE, Payloads.Open.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> ChatSessions.onOpen((ServerPlayer) ctx.player())));
@@ -33,6 +33,10 @@ public final class MaidBrainNetwork {
                 (p, ctx) -> ctx.enqueueWork(() -> local.maidbrain.mind.MindView.onRequest((ServerPlayer) ctx.player(), p)));
         r.playToServer(Payloads.MindFullRequest.TYPE, Payloads.MindFullRequest.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> local.maidbrain.mind.MindView.onFull((ServerPlayer) ctx.player(), p)));
+        r.playToServer(Payloads.MindMark.TYPE, Payloads.MindMark.CODEC, // 0.25.1: her master's word on an outcome
+                (p, ctx) -> ctx.enqueueWork(() -> local.maidbrain.mind.MindView.onMark((ServerPlayer) ctx.player(), p)));
+        r.playToServer(Payloads.MindStop.TYPE, Payloads.MindStop.CODEC, // 0.25.1: her master's Stop
+                (p, ctx) -> ctx.enqueueWork(() -> local.maidbrain.mind.MindView.onStop((ServerPlayer) ctx.player(), p)));
 
         // 0.17.0: the routine editor
         r.playToServer(RoutinePayloads.Open.TYPE, RoutinePayloads.Open.CODEC,

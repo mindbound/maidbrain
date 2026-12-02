@@ -529,9 +529,11 @@ public final class Payloads {
     /**
      * One event in the Trace view. {@code kind}: you, request, call, result, said, self, report, words, guard, error,
      * errand; {@code flow}: the conversation it belongs to (the event that started it), so concurrent ones don't
-     * interleave; {@code full}: the whole request can be asked for ({@link MindFullRequest}).
+     * interleave; {@code full}: the whole request can be asked for ({@link MindFullRequest}); {@code outcome} (0.25.1):
+     * the outcome log line it's about (an errand's or a run's end, a routine's step), which her master can mark good or
+     * bad ({@link MindMark}), or "" (a mark's own event carries the line it marked).
      */
-    public record MindEvent(long seq, long flow, long day, String clock, String kind, String text, String note, String raw, boolean full) {
+    public record MindEvent(long seq, long flow, long day, String clock, String kind, String text, String note, String raw, boolean full, String outcome) {
         static final int MAX = 4096;
 
         static void write(FriendlyByteBuf buf, MindEvent e) {
@@ -544,11 +546,40 @@ public final class Payloads {
             buf.writeUtf(cut(e.note, MAX), MAX);
             buf.writeUtf(cut(e.raw, MAX), MAX);
             buf.writeBoolean(e.full);
+            buf.writeUtf(cut(e.outcome, 64), 64);
         }
 
         static MindEvent read(FriendlyByteBuf buf) {
-            return new MindEvent(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readUtf(16), buf.readUtf(16), buf.readUtf(MAX), buf.readUtf(MAX), buf.readUtf(MAX), buf.readBoolean());
+            return new MindEvent(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readUtf(16), buf.readUtf(16), buf.readUtf(MAX), buf.readUtf(MAX), buf.readUtf(MAX), buf.readBoolean(),
+                    buf.readUtf(64));
         }
+    }
+
+    /** 0.25.1: her master marks the outcome of an event in her trace ({@code seq}) good or bad, with a note (may be empty). */
+    public record MindMark(UUID maid, long seq, String verdict, String note) implements CustomPacketPayload {
+        public static final Type<MindMark> TYPE = payloadType("mind_mark");
+        public static final int MAX_NOTE = 300;
+        public static final StreamCodec<FriendlyByteBuf, MindMark> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeUUID(p.maid);
+                    buf.writeVarLong(p.seq);
+                    buf.writeUtf(p.verdict, 8);
+                    buf.writeUtf(cut(p.note, MAX_NOTE), MAX_NOTE);
+                },
+                buf -> new MindMark(buf.readUUID(), buf.readVarLong(), buf.readUtf(8), buf.readUtf(MAX_NOTE)));
+        @Override public Type<MindMark> type() { return TYPE; }
+    }
+
+    /** 0.25.1: her master's Stop in the Mind tab; {@code then}: "come" (she comes to him) or "usual" (her usual ways). */
+    public record MindStop(UUID maid, String then) implements CustomPacketPayload {
+        public static final Type<MindStop> TYPE = payloadType("mind_stop");
+        public static final StreamCodec<FriendlyByteBuf, MindStop> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeUUID(p.maid);
+                    buf.writeUtf(p.then, 8);
+                },
+                buf -> new MindStop(buf.readUUID(), buf.readUtf(8)));
+        @Override public Type<MindStop> type() { return TYPE; }
     }
 
     /** The Mind tab, for one maid: her plan now and her trace after event {@code since} (0: all that's kept). */

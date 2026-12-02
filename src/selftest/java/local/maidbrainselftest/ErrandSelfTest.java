@@ -846,6 +846,33 @@ final class ErrandSelfTest {
             check("errand (0.25.0): her track record: the cage, which the message names, first: reached none of her walks there, the last miss with how short",
                     b.startsWith("counted by Maid Brain, last 7 days; today is day ") && b.split("\n {2}- ")[1].matches("reaching: cage 0 of [2-9] \\(missed [2-9] times, last day \\d+, stuck \\d+ short\\).*"), b);
             check("errand (0.25.0): ... and her go_to_place errands, with the last failure's why", b.contains("\n  - errand go_to_place: ") && b.contains(": she found no way to cage"), b);
+            // 0.25.1: her master's word on it, from the Mind tab
+            var ev = local.maidbrain.mind.MindTrace.since(remilia.getUUID(), 0).stream()
+                    .filter(x -> x.kind().equals("report") && x.note().equals("errand_failed") && x.text().startsWith("Errand failed (cage)")).toList();
+            var report = ev.isEmpty() ? null : ev.getLast();
+            List<com.google.gson.JsonObject> lines = local.maidbrain.outcomes.OutcomeFiles.read(server, remilia.getUUID());
+            String id = report == null ? "" : report.outcome();
+            boolean known = lines.stream().anyMatch(o -> (o.has("id") ? o.get("id").getAsString() : "").equals(id) && o.get("kind").getAsString().equals("errand")
+                    && o.get("outcome").getAsString().equals("failed"));
+            check("mind (0.25.1): her failed errand's report in her trace carries its line in the outcome log (for her master's mark)", id.startsWith("e-") && known, id);
+            String r1 = local.maidbrain.mind.MindFeedback.mark(remilia, report == null ? -1 : report.seq(), "bad", "  the cage was walled in, ask me first\n");
+            List<com.google.gson.JsonObject> after = local.maidbrain.outcomes.OutcomeFiles.read(server, remilia.getUUID());
+            com.google.gson.JsonObject fb = after.getLast();
+            check("mind (0.25.1): marked bad with a note: a feedback line on that errand (verdict, the note trimmed, by her master)", r1.equals("marked")
+                    && fb.get("kind").getAsString().equals("feedback") && fb.get("on").getAsString().equals(id) && fb.get("verdict").getAsString().equals("bad")
+                    && fb.get("note").getAsString().equals("the cage was walled in, ask me first") && fb.get("by").getAsString().equals("master")
+                    && fb.get("what").getAsString().startsWith("Errand failed (cage)"), r1 + " " + fb);
+            Journal.Entry je = Journal.entries(server, remilia.getUUID()).getLast();
+            check("mind (0.25.1): ... in her journal, as told (importance 3 for bad)", je.kind().equals("told") && je.importance() == 3 && je.source().equals(Journal.SENSOR)
+                    && je.text().matches("\\S.* marked \"Errand failed \\(cage\\).*\" bad: \"the cage was walled in, ask me first\"$"), je);
+            var marked = local.maidbrain.mind.MindTrace.since(remilia.getUUID(), report == null ? 0 : report.seq()).stream().filter(x -> x.kind().equals("mark")).toList();
+            check("mind (0.25.1): ... in her trace, in the report's flow, carrying the errand's line", !marked.isEmpty() && marked.getLast().outcome().equals(id)
+                    && marked.getLast().raw().equals("bad") && report != null && marked.getLast().flow() == report.flow(), marked);
+            check("mind (0.25.1): ... nothing for an event no longer kept, one with no outcome, or a verdict other than good or bad",
+                    local.maidbrain.mind.MindFeedback.mark(remilia, -5, "good", "").equals("gone")
+                            && local.maidbrain.mind.MindFeedback.mark(remilia, marked.isEmpty() ? -5 : marked.getLast().seq(), "good", "").equals("nothing to mark")
+                            && local.maidbrain.mind.MindFeedback.mark(remilia, report == null ? -5 : report.seq(), "meh", "").equals("no such verdict")
+                            && local.maidbrain.outcomes.OutcomeFiles.read(server, remilia.getUUID()).size() == after.size(), "");
             Errands.PROGRESS_EVERY = stuckEvery;
             Errands.STUCK_LIMIT = stuckLimit;
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy < 4; dy++) {

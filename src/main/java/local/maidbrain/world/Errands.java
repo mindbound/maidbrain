@@ -526,8 +526,16 @@ public final class Errands {
         }
     }
 
+    /**
+     * 0.25.1: her master's Stop in the Mind tab: her errand and the waiting ones end, reported with why; a routine as
+     * the errand ends too (no pause: {@code Runner.stopByMaster} has her task Idle).
+     */
+    public static void stopByMaster(EntityMaid maid, Why why) {
+        end(maid, Outcome.CANCELLED, why, true, true);
+    }
+
     /** What she calls her master, for her journal: TLM's Owner Name if set, else "Master". */
-    static String masterName(EntityMaid maid) {
+    public static String masterName(EntityMaid maid) {
         String n = local.maidbrain.context.MasterInfo.nickname(maid);
         return n == null ? "Master" : n;
     }
