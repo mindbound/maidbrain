@@ -700,6 +700,11 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   with a typed note, Stop both ways; screenshots 47 to 50). Full self-test 1067 of 1067, 444 with only.txt storage;
   client test 153 of 153 (138 of 138 on 0.25.0's code; a first 0.25.1 client run had the path-lines checks at tick 3126
   fail once, the server a second late answering `path show`, then pass twice: a timing flake, not 0.25.1's).
+  Planner's read of 0.25.1 (2026-12-02, its message on the channel): `OutcomeFiles.prune` drops a `feedback` line by
+  its own age, not with the line it names, so near a file's old end a mark can outlive its outcome, and a mark on a Work
+  as step goes after 60 days while the step stays. The user: fix it in the next release that touches the log (open,
+  see the last item of *Status and open threads*). Planner's copy of this run's lines: `claude-tmp\claude\
+  outcomes-selftest-0.25.1\` (the full run before the stop report check's words were fixed, plus the client test's).
 - After 0.23.4, scene code only (2026-11-28, 16:10; no new jar, the manifest's `mod` still 0.23.4): scene 14, Planner's
   labelled cases (`messages/m1795872046000-planner-cases`, which reached Core after 0.23.4's run; the user: "Build it
   now", as a commit on top of 0.23.4). `Kind.CASES`, `cases()`, `casePlace()`: its own Random (seed × 1000003 + 1414,
@@ -2962,3 +2967,6 @@ Keeping it current (the user's choice, 2026-11-27):
 - Tell Maids can come out of the pack (the user's call).
 - Not done in 0.1 (possible later): more than one conversation shown at once,
   translations other than English.
+- Open for the next release that touches the outcome log (the user, 2026-12-02): keep a `feedback` line exactly as long
+  as the line its `on` names (in `OutcomeFiles.prune`: a mark on a Work as step, kept with no limit, stays too; one whose
+  line is pruned goes with it), with a check in `OutcomesSelfTest.pruning`. Found by Planner reading 0.25.1.
