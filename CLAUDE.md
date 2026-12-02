@@ -15,8 +15,9 @@ back.
 
 Maid Brain (`maidbrain`, package `local.maidbrain`): a local NeoForge 1.21.1 mod with extended capabilities for Touhou
 Little Maid's AI and for how maids interact with the world, where core TLM doesn't support them (the user's aim). Private;
-not published. No git yet (like packfixes and glasstone): this folder is the master copy, `releases\` holds each jar and
-a source snapshot.
+not published. A git repo since 2026-11-27 (github.com/mindbound/maidbrain, see *Git and syncing*): the user's clone in
+this folder is the master copy, `releases\` (outside git) holds each jar, and a tag `v<version>` marks each release
+(source zips there up to 0.21.9; dropped 2026-12-02, the user: the repo has taken their place).
 
 0.1.0 is the MVP: a chat screen replacing Tell Maids' `/tellmaid` (the user found it awkward and it fills the command
 history). The user plans to remove Tell Maids once Maid Brain works in game.
@@ -1805,11 +1806,11 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   with a dead player brings up the death screen whenever a screen closes. `run-client/config/touhou_little_maid/sites/llm.json`
   points TLM's DeepSeek entry at the stub with a dummy key (test files only; the user's real config is never touched).
 - **Release:** bump `version` in `build.gradle` and `neoforge.mods.toml`; README (Install line, Versions, last-run
-  lines); build; copy the jar to `releases/maidbrain-<version>-neoforge-1.21.1.jar`; zip the sources as
-  `releases/maidbrain-<version>-src.zip` (`src/`, `tools/`, `docs/` (the last client run's screenshots), README, CLAUDE.md, Gradle files and wrapper,
-  `libs/README.txt`, `run-selftest/server.properties`, `run-client/options.txt`, the stub's `llm.json`, the mods-folder
-  notes; no jars, worlds or build output); sync to the PC and hand over the commit (below); tell the user which jar
-  to install and to tag the release commit `v<version>`; update the roadmap doc (section Roadmap below).
+  lines); build; sync to the PC and hand over the commit (below); once the user has committed and pushed, check that
+  the pushed tree is what the jar was built from, then copy the jar to `releases\maidbrain-<version>-neoforge-1.21.1.jar`
+  (and `claude-tmp`); tell the user which jar to install and to tag the release commit `v<version>`; update the
+  roadmap doc (section Roadmap below). No source zips (dropped 2026-12-02, the user: the repo and its tags replace
+  them; the last is 0.21.9).
 - **Git and syncing (since 2026-11-27).** The repo is https://github.com/mindbound/maidbrain (public). The PC folder
   is the user's clone; only the user commits, tags and pushes. Core's scratch copy (`/root/mb/maidbrain`) is a clone
   of it, with `core.fileMode false` (commits made on Windows carry no executable bits) and
@@ -1829,7 +1830,9 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
   - Handover: the files written as before (a tar under a new name, `tar --overwrite`, hashes on both sides), one
     commit message per logical change in `claude-tmp\claude\maidbrain-commit-<topic>.txt`, and the exact commands
     for the user (`git add <paths>`, `git commit -F <file>`, `git push`). An fyi with the paths on the team channel.
-  - Releases: from a committed and pushed state; the jar and the source zip still go to `releases\` (outside git).
+  - Releases: from a committed and pushed state; the jar goes to `releases\` (outside git), no source zip (since
+    2026-12-02). 0.25.0's jar went there only on the user's reminder: copy it in the same turn as the handover's
+    check of the pushed tree, or right after the user says it's pushed.
 
 ## Roadmap
 
