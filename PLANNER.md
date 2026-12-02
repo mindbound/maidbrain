@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-02, 10:55 (0.25.0 and 0.25.1 read: her track record and her master's marks, a new line kind `feedback`; the first step models drafted and tried on her 65 lines: `planner/step-models.md`).
+Last updated: 2026-12-02, 11:29 (the lead: the crops were left alone on day 64 as well, so both harvests behind "she cuts what is ripe as she begins" are her own; eb82c74 committed).
+Before that: 2026-12-02, 10:55 (0.25.0 and 0.25.1 read: her track record and her master's marks, a new line kind `feedback`; the first step models drafted and tried on her 65 lines: `planner/step-models.md`).
 Before that: 2026-12-01, 18:04 (0.24.8 and 0.24.9 read: version lines in the log, as asked; the way down from the lookout found and mended; what to look for in the next lines of play).
 Before that: 2026-12-01, 15:32 (0.24.6 and 0.24.7 read: `gain_at`, her own doings in her memory, the cost of climbing; `expected` depends on the version, and the lines do not say which; see "Open threads").
 Before that: 2026-12-01, 10:37 (the fourth test scored against what was said before it: three of four held, the fourth missed in a way worth having).
@@ -705,8 +706,8 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     - **What it found that the lines alone did not say:** what a walk costs over the estimate belongs to the
       route (the same to a tick or two each time, −5 to +80 between routes), so the simulator's doubt about a walk
       is about ground she has not walked; a chest's memory went wrong by who else was at it, never by its age;
-      left alone she cuts what is ripe as she begins, in ten ticks a crop, and the time asked beyond that is
-      waiting; how many crops will be ripe when she has not looked cannot be said from four intervals.
+      left alone she cuts what is ripe as she begins (days 63 and 64, both left alone by the lead's word), in
+      ten ticks a crop, and the time asked beyond that is waiting; how many crops will be ripe when she has not looked cannot be said from four intervals.
     - **For Design A it fixes:** one model per step kind, pure, beside `routine/Spec`; the learned store keyed by
       route and version, place, and routine and version; predictions in the log's shape and never written to it;
       the backtest as the first scoring. It will need from Core, not asked now: the pathfinder's estimate for a

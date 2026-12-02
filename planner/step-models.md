@@ -157,11 +157,11 @@ in the storage room between days 60 and 61).
 | 61 | 2 h | 20 | 21 | 54 | 13,620 ticks | Bone Meal; seen 2 blocks off |
 | 62 | 2 h | 0 | 3 | 5 | 6,169 | Bone Meal; seen 3 blocks off |
 | 63 | 2 h | 19 | 19 | 49 | 20,242 | left the crops alone; seen 4 blocks off |
-| 64 | ½ h | 3 | 3 | 8 | 13,563 | nothing said of Bone Meal; seen 4 blocks off |
+| 64 | ½ h | 3 | 3 | 8 | 13,563 | left the crops alone; seen 4 blocks off |
 
 - **How much.** Wheat = the crops ripe as she begins, when nobody else has a hand in it: 19 and 3, two cases
-  of two (the second taken as left alone: the lead did not say). With Bone Meal she brought more each time (13,
-  1 and 3 more). Her count of ripe crops is fresh then
+  of two (both left alone by the lead's word, the second given on 2026-12-02 at 11:27). With Bone Meal she
+  brought more each time (13, 1 and 3 more). Her count of ripe crops is fresh then
   (17 to 30 ticks old: she looks as she arrives), so this half of the model needs no guess about growth. Seeds:
   2.53 a Wheat over all five (1.67 to 2.67 in single steps).
 - **How long it needs.** One recording has every cut: 19 crops between the 5th and the 193rd tick of the step,
