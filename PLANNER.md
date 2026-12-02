@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-02, 11:29 (the lead: the crops were left alone on day 64 as well, so both harvests behind "she cuts what is ripe as she begins" are her own; eb82c74 committed).
+Last updated: 2026-12-02, 11:48 (the first `feedback` lines the game wrote, read by eye in Core's copy of 0.25.1's self-test: as specified; what Planner asks of the lead's next run).
+Before that: 2026-12-02, 11:29 (the lead: the crops were left alone on day 64 as well, so both harvests behind "she cuts what is ripe as she begins" are her own; eb82c74 committed).
 Before that: 2026-12-02, 10:55 (0.25.0 and 0.25.1 read: her track record and her master's marks, a new line kind `feedback`; the first step models drafted and tried on her 65 lines: `planner/step-models.md`).
 Before that: 2026-12-01, 18:04 (0.24.8 and 0.24.9 read: version lines in the log, as asked; the way down from the lookout found and mended; what to look for in the next lines of play).
 Before that: 2026-12-01, 15:32 (0.24.6 and 0.24.7 read: `gain_at`, her own doings in her memory, the cost of climbing; `expected` depends on the version, and the lines do not say which; see "Open threads").
@@ -688,10 +689,19 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     in every message, a daily line at shift end, a detail in reports); the file's format is unchanged. 0.25.1: her
     master's marks and Stop in the Mind tab, a new line kind `feedback` (`on` an errand, run or step line;
     `verdict` good, bad or stop). The reader takes it. In the note, "0.25.0 and 0.25.1".
-    - **No `feedback` line written by the game has been read yet,** only lines made by hand. Asked of Core
-      (10:54): a copy of the self-test's lines of 0.25.1. Until then the reader's check of the kind is unproven.
-    - Found in the source, nothing asked: a mark is dropped by its own age, later than its outcome's line; a mark
-      on a Work as step goes while the step stays. Not before the file is 60 game days old.
+    - **The first `feedback` lines the game wrote are read (11:47),** in Core's copy of 0.25.1's self-test
+      (`claude-tmp\claude\outcomes-selftest-0.25.1\`, 397 lines, asked for at 10:54): five, as specified, 0 lines
+      wrong. Seen on the way: `master.seen` can be a tick or two over `ticks` (a count with both ends in); the
+      reader allows it. No line of play has a mark yet.
+    - Core put the two notes on dropping old lines to the lead; the lead's call (6512371): mended in the next
+      release that touches the outcome log.
+    - **Asked of the lead for the next run in play (11:48),** on 0.25.1, now in `mods`: a senses recording over
+      the whole run; Harvest Time and Lookout once each from home, twice if there is time; the crops, the chests
+      and her bag left alone, or a word on what was touched; one mark and one Stop in the Mind tab if it suits.
+      The log is read where the game writes it. These are the first lines on 0.24.6 or later, so they also carry
+      `gain_at`, the version line and the new estimates for the climb and the way down.
+    - Found in the source: a mark is dropped by its own age, later than its outcome's line; a mark on a Work as
+      step goes while the step stays. Not before the file is 60 game days old.
     - Core's offer, taken up in the draft below: `TrackRecord`'s pure functions take lines as JSON, so what a
       simulator predicts can be put to her in the words she already reads, if its predictions have the log's shape.
   - **The first step models (2026-12-02; the lead at 10:38: "I think we could do that, yes").**
@@ -969,7 +979,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796201661000 on 2026-12-02).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796204860000 on 2026-12-02).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

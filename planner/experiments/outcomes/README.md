@@ -26,8 +26,10 @@ self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 
 
 Since 0.25.1 a line can be her master's word on an outcome (`kind` `feedback`: `on` names the errand, run or step
 line, `verdict` is good, bad or stop). The reader checks these lines and prints the marks; no figure of the
-reading uses them yet. **No such line written by the game has been read so far** (2026-12-02): the check was tried
-on lines made by hand only. Two things follow from how old lines are dropped (`outcomes.days`, 60 game days; Work
+reading uses them yet. Read on 2026-12-02 in the 397 lines of 0.25.1's self-test and client test (Core's copy,
+`claude-tmp\claude\outcomes-selftest-0.25.1\`; 0 wrong): five such lines, two `bad` with a note and three
+`stop`, each naming a line of its file, each stop's errand or run ended `stopped` by her master. No line of play
+has one yet. Two things follow from how old lines are dropped (`outcomes.days`, 60 game days; Work
 as steps are kept with no limit): a Work as step older than every line that could have been dropped is not
 counted as wrong when its run's line is gone, and a mark whose outcome's line is gone is still reported, with
 that as the likely reason.

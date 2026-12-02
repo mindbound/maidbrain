@@ -578,8 +578,15 @@ A `feedback` line: `{"v":1,"id":"f-...","t","day","tod","kind":"feedback","what"
   its own age, so later than the outcome it names, and at the file's old end it can name a line that is gone.
   A mark on a Work as step is dropped while the step is kept. Neither comes up before the file is 60 game days
   old; the reader reports the first with that as the likely reason, and no change is asked.
-- **Not read by eye yet.** No line of this kind written by the game has been seen: the reader's check was tried
-  on lines made by hand. Asked of Core: a copy of the self-test's lines of 0.25.1, as for 0.24.0 to 0.24.3.
+- **Read by eye in the self-test's lines (2026-12-02, 11:47).** Core's copy of a 0.25.1 run, server and client
+  test: 12 files, 397 lines, every file beginning with its version line. Five `feedback` lines, as specified:
+  two `bad` with a note (an errand that failed with `no_way`; an errand that was done, marked 262 ticks later)
+  and three `stop` (two errands, one run as her task). Each `on` names a line of the same file; each stop's
+  line comes right after the errand's or run's, the same tick, and that line reads `stopped`, `by` `master`,
+  `how` `mind_stop`, with `why.key` `mind_stop` too. No line of play has one yet.
+- **`master.seen` can be a tick or two over `ticks`** (the same lines: 18 of 16, 39 of 37, with her master in
+  sight throughout). It counts the ticks she was looked at, both ends included, and `ticks` is end minus start.
+  The reader allows two; as a share it is `seen` over `ticks`, at most 1. Told to Core, nothing asked.
 - **For the planner:** a mark says whether an outcome was wanted, not what happened. The step models learn from
   a marked line as from any other (`planner/step-models.md`, "What the models do not cover yet"); marks are for
   choosing among plans. What her track record calls usual (the median of the earlier done ones of the same

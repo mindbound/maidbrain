@@ -188,7 +188,9 @@ def check_step(o, ids, bad, want, edge=None):
     if "master" in o and want("master", lambda v: isinstance(v, dict)):
         want("seen", lambda v: is_int(v) and v > 0, where=o["master"])
         want("nearest", lambda v: is_int(v) and v >= 0, where=o["master"], must=False)
-        if is_int(o["master"].get("seen")) and is_int(o.get("ticks")) and o["master"]["seen"] > o["ticks"] + 1:
+        # `seen` counts the ticks she was looked at in the step, both ends included, and `ticks` is end minus start:
+        # with her master in sight throughout it is a tick or two over (0.25.1's self-test: 18 of 16, 39 of 37)
+        if is_int(o["master"].get("seen")) and is_int(o.get("ticks")) and o["master"]["seen"] > o["ticks"] + 2:
             bad.append("her master in sight for %d ticks of a step of %d" % (o["master"]["seen"], o["ticks"]))
     active = o.get("ticks", 0) - o.get("paused", 0) if is_int(o.get("ticks")) and is_int(o.get("paused")) else None
     if "walk" in o and want("walk", lambda v: isinstance(v, dict)):
