@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-02, 23:33 (the fifth test: the first 20 lines of 0.25.1 with a recording, scored against what the step models had said: 8 of 16 held, 5 missed; a want to Core: the crops' growth stages on Work as lines).
+Last updated: 2026-12-03, 00:22 (0.25.2 read: the crops' growth stages on Work as lines, as asked; marks kept with their line; the reader takes both and says what grew between two harvests).
+Before that: 2026-12-02, 23:33 (the fifth test: the first 20 lines of 0.25.1 with a recording, scored against what the step models had said: 8 of 16 held, 5 missed; a want to Core: the crops' growth stages on Work as lines).
 Before that: 2026-12-02, 11:48 (the first `feedback` lines the game wrote, read by eye in Core's copy of 0.25.1's self-test: as specified; what Planner asks of the lead's next run).
 Before that: 2026-12-02, 11:29 (the lead: the crops were left alone on day 64 as well, so both harvests behind "she cuts what is ripe as she begins" are her own; eb82c74 committed).
 Before that: 2026-12-02, 10:55 (0.25.0 and 0.25.1 read: her track record and her master's marks, a new line kind `feedback`; the first step models drafted and tried on her 65 lines: `planner/step-models.md`).
@@ -743,6 +744,19 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     - **A want to Core (23:32):** the count of crops at each growth stage in `crops` and `crops_end`, so that the
       field's growth between harvests can be learned (7 ripe after 5,723 ticks, 3 after 13,563: it is not of one
       age). Told, nothing asked: bunker to storage room now 16 over its estimate; the bunker's chests 83 ticks.
+  - **0.25.2 (Core, 2026-12-03; commit 28c0ba4; read at 00:22).** The want of the fifth test, at the lead's go:
+    `crops` and `crops_end` carry `stages` (per crop, how many she remembers at each age). Also: a mark is kept
+    exactly as long as the line it names; `master.seen` is at most the step's ticks. In the note, "0.25.2".
+    - The reader checks `stages` and prints, for two Work as steps at the same place, how far the crops moved up
+      between her two looks and whether any went back (a sign of other hands at the field). Tried on made lines
+      only: **no line with `stages` has been read yet.** Asked of Core (00:22): a copy of the self-test's lines if
+      at hand.
+    - What is expected of the first such lines, and the first form of the growth model, are written before any
+      exist: in the note ("0.25.2") and in `planner/step-models.md` ("The field between harvests").
+    - **Planner's wants so far, all built:** `walk.left`, `walk.planned_at`, `master`, `place` on Work as,
+      `gain_at`, the version line, `stages`. Nothing is open with Core.
+    - **For the first growth interval** it takes two harvests on 0.25.2 at the same field, the field left alone
+      between them (the harvest of the fifth test has no stages).
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker, read by eye and run through the backtest when
@@ -1000,7 +1014,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796247150000 on 2026-12-02).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796250120000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

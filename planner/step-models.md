@@ -385,6 +385,22 @@ has every crop's growth stage. **Asked of Core as a want (23:32):** the count of
 and `crops_end`. With it, each pair of harvests gives 24 crops' growth over a known time, and "how many will be
 ripe" becomes something to learn where now it cannot be said.
 
+**Built in 0.25.2** (2026-12-03): `stages`, per crop, how many she remembers at each age. No line has it yet.
+What will be done with it, written before any does (00:22):
+
+- **The measure.** Between her look as she left the field and her look as she came back, the counts give how
+  far the 24 crops moved up on average. A crop at its last stage cannot show more, so the figure is a floor
+  once some are ripe. Counts that go back mean someone else was at the field, and that interval is set aside.
+- **The first form of the model.** A crop moves up one stage at a time, at one rate for the field and the
+  season, the same at every stage. The steps up in a given time then scatter around rate times ticks, and the
+  crops ripe at a later time are those whose stage plus steps reaches the last. From what she remembers of each
+  crop and the time gone, that gives a count of ripe crops with a spread, before she has gone to look.
+- **The doubt it carries.** The rate is learned for each interval; how much it differs between intervals is
+  the spread the simulator uses. It will be wide as long as she cannot tell when the ground was loaded, and
+  the lines so far already say so (7 ripe after 5,723 ticks, 3 after 13,563).
+- **What would break this form,** and would show in the counts: a rate that differs by stage; a season's term
+  that changes it; Bone Meal, which moves crops up at once.
+
 ### Next
 
 Draft 2 of the models takes the four changes above. It is not made now: the script stays as committed until

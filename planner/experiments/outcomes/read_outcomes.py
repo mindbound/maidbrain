@@ -130,9 +130,9 @@ def check(o, ids, edge=None):
         want("by", lambda v: v == "master")
         want("note", lambda v: isinstance(v, str), must=False)
         if want("on", lambda v: isinstance(v, str) and v) and o["on"] not in ids:
-            # the outcome's line is dropped by its own, earlier age: where the file reaches back as far as lines are
-            # kept, a mark can be left without it for a while. Rare, and not told apart from a wrong id here.
-            bad.append("on %s: no such line in the file (dropped by age before its mark, if the file is that old)" % o["on"])
+            # before 0.25.2 the outcome's line was dropped by its own, earlier age, so where a file reaches back as far
+            # as lines are kept a mark could be left without it for a while; since 0.25.2 the mark goes with its line
+            bad.append("on %s: no such line in the file (before 0.25.2: perhaps dropped by age before its mark)" % o["on"])
         return bad
     if kind not in ("errand", "run", "step"):
         return bad + ["kind is %r" % kind]
@@ -267,6 +267,15 @@ def check_step(o, ids, bad, want, edge=None):
         want("gain", is_counts, must=False)
         for name in ("crops", "crops_end"):
             want(name, lambda v: isinstance(v, dict) and all(is_int(v.get(x)) for x in ("ripe", "total", "age")) and v["ripe"] <= v["total"], must=False)
+            c = o.get(name)
+            if isinstance(c, dict) and "stages" in c:  # 0.25.2: per crop, how many she remembers at each age
+                st = c["stages"]
+                if not is_stages(st):
+                    bad.append("%s.stages is %r" % (name, st))
+                elif is_int(c.get("total")) and is_int(c.get("ripe")):
+                    # only a crop whose age is out of its range is left out of the arrays, so they can fall short
+                    if sum(sum(a) for a in st.values()) > c["total"] or sum(a[-1] for a in st.values()) > c["ripe"]:
+                        bad.append("%s.stages %s with %d ripe of %d" % (name, st, c["ripe"], c["total"]))
         for name in ("season", "term", "weather"):
             want(name, lambda v: isinstance(v, str), must=False)
         if active is not None and is_int(o.get("worked")) and o["worked"] > o.get("ticks", 0) + 1:
@@ -429,11 +438,19 @@ def reading(lines, show):
         by_id[(o["_file"], o.get("in"))].append(o)
     ended = {}  # (file, place) -> the tick the Work as before this one ended there
     since = {}
+    left = {}   # (file, place) -> the Work as before this one there
+    growth = {}
     for o in sorted(work, key=lambda x: x.get("t", 0)):
         key = (o["_file"], where(o, by_id[(o["_file"], o.get("in"))]).replace(" (from the step before)", ""), o.get("task"))
         if key in ended:
             since[o.get("id")] = o["t"] - o.get("ticks", 0) - ended[key]
+            a, b = (left[key].get("crops_end") or {}), (o.get("crops") or {})
+            if is_stages(a.get("stages")) and is_stages(b.get("stages")):
+                # from her last look at the field in the step before to her look as this one began
+                ticks = (o["t"] - o.get("ticks", 0) - b.get("age", 0)) - (left[key]["t"] - a.get("age", 0))
+                growth[o.get("id")] = (ticks, grown(a["stages"], b["stages"]))
         ended[key] = o["t"]
+        left[key] = o
     for o in work[-show:]:
         m = o.get("master")
         g = o.get("gain_at")
@@ -446,6 +463,13 @@ def reading(lines, show):
             " (%d ticks after the Work as before it there ended)" % since[o.get("id")] if o.get("id") in since else "", o.get("outcome"),
             "; her master in sight %s ticks, nearest %s blocks%s" % (m.get("seen"), m.get("nearest", "?"),
                 " (at her side: he may have had a hand in it)" if is_int(m.get("nearest")) and m["nearest"] <= WORK_RANGE else "") if isinstance(m, dict) else ""))
+        for name, label in (("crops", "as she began"), ("crops_end", "as she left it")):
+            st = (o.get(name) or {}).get("stages")
+            if is_stages(st):
+                print("          stages %s: %s" % (label, "; ".join("%s %s" % (k.split(":")[-1], a) for k, a in sorted(st.items()))))
+        if o.get("id") in growth:
+            ticks, what = growth[o["id"]]
+            print("          since she left it, %d ticks between her two looks: %s" % (ticks, "; ".join(what)))
 
     print("\nRuns:")
     by_run = defaultdict(list)
@@ -499,6 +523,29 @@ def crops(c):
     return "%d of %d ripe" % (c["ripe"], c["total"]) if isinstance(c, dict) and "total" in c else "not seen"
 
 
+def is_stages(v):
+    return isinstance(v, dict) and bool(v) and all(
+        isinstance(k, str) and isinstance(a, list) and len(a) >= 2 and all(is_int(n) and n >= 0 for n in a) for k, a in v.items())
+
+
+def grown(before, after):
+    """What the stage counts of two looks at a field say: for each crop, how many, how far they moved up on average,
+    and whether any went back. Crops only grow, so the count at or above any stage can only rise; where it fell,
+    someone cut, trampled or replanted in between."""
+    out = []
+    for crop in sorted(set(before) | set(after)):
+        a, b = before.get(crop), after.get(crop)
+        if a is None or b is None or len(a) != len(b) or sum(a) != sum(b) or sum(a) == 0:
+            out.append("%s: %s then %s, not the same crops" % (crop.split(":")[-1], a, b))
+            continue
+        n = sum(a)
+        up = (sum(k * c for k, c in enumerate(b)) - sum(k * c for k, c in enumerate(a))) / n
+        back = any(sum(b[k:]) < sum(a[k:]) for k in range(len(a)))
+        out.append("%s: %d crops, %+.2f stages a crop, %d at the last stage%s" % (
+            crop.split(":")[-1], n, up, b[-1], "; SOME WENT BACK (cut, trampled or replanted by someone else?)" if back else ""))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("paths", nargs="+", help="outcome files, or folders of them")
@@ -518,9 +565,11 @@ def main():
             by_file[o["_file"]].add(o["id"])
         if o.get("kind") in ("errand", "run", "step") and isinstance(o.get("id"), str):
             all_ids[o["_file"]].add(o["id"])
-    edge = {}  # per file, the oldest line that age could have dropped: anything but a def, a version line, a Work as step
+    # per file, the oldest line that age could have dropped: anything but a def, a version line, a Work as step, or a
+    # mark (0.25.2: kept exactly as long as the line it names, so a mark on a Work as step can be older than the rest)
+    edge = {}
     for o in lines:
-        if o.get("kind") in ("errand", "run", "feedback", "step") and o.get("op") != "work_as" and is_int(o.get("t")):
+        if o.get("kind") in ("errand", "run", "step") and o.get("op") != "work_as" and is_int(o.get("t")):
             edge[o["_file"]] = min(edge.get(o["_file"], o["t"]), o["t"])
     problems = list(broken)
     seen = defaultdict(set)

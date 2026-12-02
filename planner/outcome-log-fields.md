@@ -634,6 +634,39 @@ finds none of the 85 lines wrong; the new ones were read by eye first.
 - **Told to Core, nothing asked:** bunker to storage room 146 estimated and 162 taken where it was 152 and 157;
   the bunker's chests in 83 ticks where 96.
 
+### 0.25.2 (Core, 2026-12-03; commit 28c0ba4; read at 00:22)
+
+Built from the fifth test and Planner's reading of it. No line of play is on it yet (85 lines; 0.25.2 is in
+`mods`).
+
+| Change | In the lines |
+|---|---|
+| `stages` in `crops` and `crops_end` (Planner's want, the lead's go) | per crop by its block id, how many she remembers at each value of its `age` state, from 0 to its last: `"stages": {"minecraft:wheat": [0,2,0,5,0,0,0,7]}` |
+| A mark is kept exactly as long as the line it names | nothing in a line; `OutcomeFiles.prune` keeps a `feedback` line while the line of its `on` stays, so a mark on a Work as step stays with the step |
+| `master.seen` is at most the step's `ticks` | lines of 0.25.1 and older can be up to 2 over |
+
+Also in it, not in the lines: `path stats` says whose walks were left to TLM's pathfinder and why; her journal's
+wording for a mark.
+
+- **How `stages` is read.** It is counted over the same areas of her block memory as `ripe` and `total`. For a
+  field of one crop the array adds up to `total` and its last entry is `ripe`. A crop whose `age` is outside
+  its range is left out, so the arrays can fall short of `total`, never go over (the reader checks). It is her
+  memory, as old as `age` says, not the field.
+- **What the reader does with it.** It prints the stages of each Work as, and for two Work as steps at the same
+  place what the counts say between her look as she left and her look as she came back: how far the crops
+  moved up on average, and whether any went back. Crops only grow, so the count at or above any stage can only
+  rise; where it fell, someone cut, trampled or replanted in between. That makes it a sign of other hands at
+  the field as well as a measure of growth.
+- **The reader and the marks:** a mark no longer counts towards the oldest line that age could have dropped
+  (one on a Work as step can now be older than everything else).
+- **Not read by eye yet.** No line with `stages` has been seen; the check was tried on made lines. Asked of
+  Core: a copy of the self-test's lines if it is at hand; otherwise the first lines of play are read by eye.
+- **Said before any line has it (00:22):** for the Field, an array of 8 for wheat that adds up to 24, its last
+  entry `ripe`. In `crops_end` after her own harvest: the last entry 0; the first entry that of `crops` plus
+  the Wheat she gained (each cut crop replanted, remembered as she left it); the entries between as in `crops`,
+  give or take a crop she saw move up while she cut. Between two harvests with the field left alone: no crop
+  goes back.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

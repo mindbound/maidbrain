@@ -35,6 +35,11 @@ as steps are kept with no limit): a Work as step older than every line that coul
 counted as wrong when its run's line is gone, and a mark whose outcome's line is gone is still reported, with
 that as the likely reason.
 
+Since 0.25.2 the `crops` and `crops_end` of a Work as line carry `stages` (per crop, how many she remembers at
+each age). The reader checks them and prints, for two Work as steps at the same place, how far the crops moved up
+between her two looks and whether any went back. Tried on made lines only (2026-12-03): no line with `stages` has
+been read yet.
+
 `backtest_steps.py OUTCOMES [--unmarked ...] [--all]` tries the first step models (`../../step-models.md`) on a
 log: before each step line it says the step's ticks from the lines above only, then scores itself against the
 line and learns from it. Run on the lead's 65 lines on 2026-12-02; the figures and what they are worth are in
