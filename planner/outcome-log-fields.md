@@ -557,6 +557,42 @@ No lines of play on them yet (65 lines; at 18:02 the instance still had 0.24.6 i
   where it was 311, and `actual` near it; the level routes where they were (bunker to storage room +5 or +6);
   `gain_at` on the Work as with `last` at about ten ticks a crop; `crops_end` with nothing ripe and a small `age`.
 
+### 0.25.0 and 0.25.1 (Core, 2026-12-01 and 02; read on 2026-12-02 at 10:40)
+
+No lines of play on them yet (65 lines; at 10:39 the instance had 0.25.0 in `mods`, not 0.25.1). With 0.25.1,
+step 12 phase 1 is complete on Core's side.
+
+| Version | Change | In the lines |
+|---|---|---|
+| 0.25.0 | What she makes of her log (`outcomes/TrackRecord`): her track record in every message, a daily line at the end of her shift, a detail in a report when her way was the trouble or a run took over 1.5 times its usual | nothing: the format is unchanged, and what the block needs is summed in memory |
+| 0.25.1 | Her master's word from the Mind tab (`mind/MindFeedback`): an outcome marked good or bad with a note, and Stop | a new line kind, `feedback`; and a stop ends the errand or run `stopped`, `by` `master`, `how` `mind_stop` |
+
+A `feedback` line: `{"v":1,"id":"f-...","t","day","tod","kind":"feedback","what","on","verdict","note","by":"master"}`.
+
+- `on` is the id of the errand, run or step line the word is about; `verdict` is `good`, `bad` or `stop`;
+  `note` is her master's text and may be absent (for a stop it says what came next); `what` is the trace line
+  that was marked, in words, and is not for parsing.
+- An outcome can be marked more than once: the latest counts (Core's rule; the reader follows it).
+- A stop writes the errand's or run's line first, the same tick, and then the mark that names it.
+- **How old lines are dropped matters here** (`OutcomeFiles.prune`, read in the source): a mark is dropped by
+  its own age, so later than the outcome it names, and at the file's old end it can name a line that is gone.
+  A mark on a Work as step is dropped while the step is kept. Neither comes up before the file is 60 game days
+  old; the reader reports the first with that as the likely reason, and no change is asked.
+- **Not read by eye yet.** No line of this kind written by the game has been seen: the reader's check was tried
+  on lines made by hand. Asked of Core: a copy of the self-test's lines of 0.25.1, as for 0.24.0 to 0.24.3.
+- **For the planner:** a mark says whether an outcome was wanted, not what happened. The step models learn from
+  a marked line as from any other (`planner/step-models.md`, "What the models do not cover yet"); marks are for
+  choosing among plans. What her track record calls usual (the median of the earlier done ones of the same
+  routine and version, at least five) is the same subject the models keep a run's time by.
+
+### The first step models (2026-12-02)
+
+Drafted from the lines so far, at the lead's word: `planner/step-models.md` (a walk, a container visit, a
+harvest), with `experiments/outcomes/backtest_steps.py`, which says each step's ticks from the lines before it
+and scores itself. On the 65 lines: half the steps within 2 ticks, nine in ten within 44, the worst 85; what
+that is and is not worth is in the note. It adds rows to "what to look for in the next lines" (its last
+section), written before there are any.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

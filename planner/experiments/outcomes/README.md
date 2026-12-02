@@ -4,7 +4,7 @@ Planner's reader for the outcome log Core built in 0.24.0 (`data/maidbrain/outco
 the format: the main `README.md`, *The outcome log*; what the planner asked for and why:
 `../../outcome-log-fields.md`).
 
-    python3 read_outcomes.py FILE_OR_FOLDER [...] [--check-only] [--show N]
+    python3 read_outcomes.py FILE_OR_FOLDER [...] [--check-only] [--show N] [--unmarked N=VERSION,...]
 
 - **It checks** every line against the names and types of the note, and what belongs together (a step's errand or
   run in the same file, `expected` with `partial`, a container step's `boxes` as many as `opened`, no more moved
@@ -22,7 +22,20 @@ container step whose start was recorded twice lists its kind twice (told to Core
 what found it; the check for it was added afterwards. Then the 321 lines of 0.24.2's self-test run (0 wrong: the
 flaw is mended), the first 17 lines of play (0 wrong; read by eye as well), and the 324 lines of 0.24.3's
 self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 the 44 lines of play and on
-2026-12-01 the 58 (0 wrong both times).
+2026-12-01 the 58 (0 wrong both times), on 2026-12-02 the 65 (0 wrong).
+
+Since 0.25.1 a line can be her master's word on an outcome (`kind` `feedback`: `on` names the errand, run or step
+line, `verdict` is good, bad or stop). The reader checks these lines and prints the marks; no figure of the
+reading uses them yet. **No such line written by the game has been read so far** (2026-12-02): the check was tried
+on lines made by hand only. Two things follow from how old lines are dropped (`outcomes.days`, 60 game days; Work
+as steps are kept with no limit): a Work as step older than every line that could have been dropped is not
+counted as wrong when its run's line is gone, and a mark whose outcome's line is gone is still reported, with
+that as the likely reason.
+
+`backtest_steps.py OUTCOMES [--unmarked ...] [--all]` tries the first step models (`../../step-models.md`) on a
+log: before each step line it says the step's ticks from the lines above only, then scores itself against the
+line and learns from it. Run on the lead's 65 lines on 2026-12-02; the figures and what they are worth are in
+the note ("The backtest"). The models were chosen after those lines were read, so only later lines test them.
 
 `master_against_recording.py RECORDING OUTCOMES` sets a step line's `master.seen` and `master.nearest` (0.24.3)
 against a recording of her senses of the same stretch of play. Run on the recording of 2026-11-30: nine steps,

@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-01, 18:04 (0.24.8 and 0.24.9 read: version lines in the log, as asked; the way down from the lookout found and mended; what to look for in the next lines of play).
+Last updated: 2026-12-02, 10:55 (0.25.0 and 0.25.1 read: her track record and her master's marks, a new line kind `feedback`; the first step models drafted and tried on her 65 lines: `planner/step-models.md`).
+Before that: 2026-12-01, 18:04 (0.24.8 and 0.24.9 read: version lines in the log, as asked; the way down from the lookout found and mended; what to look for in the next lines of play).
 Before that: 2026-12-01, 15:32 (0.24.6 and 0.24.7 read: `gain_at`, her own doings in her memory, the cost of climbing; `expected` depends on the version, and the lines do not say which; see "Open threads").
 Before that: 2026-12-01, 10:37 (the fourth test scored against what was said before it: three of four held, the fourth missed in a way worth having).
 Before that: 2026-12-01, 10:33 (the lead left the crops alone in the third test: the first Work as line of her own yield; what Planner expects of the run with half an hour, written before its lines are read).
@@ -681,11 +682,42 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       `gain_at`, the version line. Nothing is open with Core.
     - **What to look for in the next lines of play** is in the note ("0.24.8 and 0.24.9"), written before there
       are any. At 18:02 the instance had 0.24.6 in `mods`: no line of play is on 0.24.7 or later yet.
+  - **0.25.0 and 0.25.1 (Core, 2026-12-01 and 02; commits db4c6db, 06db338; read on 2026-12-02 at 10:40).** Step
+    12 phase 1 is complete with them. 0.25.0: what she makes of her log (`outcomes/TrackRecord`: her track record
+    in every message, a daily line at shift end, a detail in reports); the file's format is unchanged. 0.25.1: her
+    master's marks and Stop in the Mind tab, a new line kind `feedback` (`on` an errand, run or step line;
+    `verdict` good, bad or stop). The reader takes it. In the note, "0.25.0 and 0.25.1".
+    - **No `feedback` line written by the game has been read yet,** only lines made by hand. Asked of Core
+      (10:54): a copy of the self-test's lines of 0.25.1. Until then the reader's check of the kind is unproven.
+    - Found in the source, nothing asked: a mark is dropped by its own age, later than its outcome's line; a mark
+      on a Work as step goes while the step stays. Not before the file is 60 game days old.
+    - Core's offer, taken up in the draft below: `TrackRecord`'s pure functions take lines as JSON, so what a
+      simulator predicts can be put to her in the words she already reads, if its predictions have the log's shape.
+  - **The first step models (2026-12-02; the lead at 10:38: "I think we could do that, yes").**
+    `planner/step-models.md`, draft 1: a walk, a container visit, a harvest; each our executor restated plus
+    numbers learned from her log. `planner/experiments/outcomes/backtest_steps.py` says each step's ticks from the
+    lines before it and scores itself: on her 65 lines half the steps within 2 ticks, nine in ten within 44, the
+    worst 85; Harvest Time runs within 1%.
+    - **It flatters the models, and the note says how:** they were chosen after these lines were read; three
+      quarters of a Harvest Time run is a wait whose length is asked for; four destinations, one season, one
+      failed step, none set aside. Only lines written after the note test them; what it says of the next lines is
+      its last section, with numbers.
+    - **What it found that the lines alone did not say:** what a walk costs over the estimate belongs to the
+      route (the same to a tick or two each time, −5 to +80 between routes), so the simulator's doubt about a walk
+      is about ground she has not walked; a chest's memory went wrong by who else was at it, never by its age;
+      left alone she cuts what is ripe as she begins, in ten ticks a crop, and the time asked beyond that is
+      waiting; how many crops will be ripe when she has not looked cannot be said from four intervals.
+    - **For Design A it fixes:** one model per step kind, pure, beside `routine/Spec`; the learned store keyed by
+      route and version, place, and routine and version; predictions in the log's shape and never written to it;
+      the backtest as the first scoring. It will need from Core, not asked now: the pathfinder's estimate for a
+      walk not begun, and a snapshot of what she believes.
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
-    any statistic is fixed; new lines are run through the checker and read by eye when the lead says there are some.
-  - **Then, on Core's side:** a later release (her track record, the daily line, detail on failures, the lead's
-    feedback buttons), then routines phase 3, for which Planner writes the exact spec changes when Core starts it.
+    any statistic is fixed; new lines are run through the checker, read by eye and run through the backtest when
+    the lead says there are some. The lead's rerun on a fuller field with a recording, crops left alone, is still
+    the best single test of the harvest.
+  - **Then, on Core's side:** routines phase 3, for which Planner writes the exact spec changes when Core starts
+    it.
 - **The post-mortem (2026-11-28, 22:20; asked for by the lead at 21:51).** `planner/nal-post-mortem.md`:
   Planner's analysis, for the lead's review; nothing in it is decided and it does not reopen the experiment. No
   new round was read. New beside it: a worked example on one count, `planner/experiments/nal/mixture_example.py`.
@@ -936,7 +968,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one, 1795862302000.
+  ahead of the clock. Planner's `ts` must stay above its last one (1796201661000 on 2026-12-02).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

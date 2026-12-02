@@ -29,6 +29,8 @@ How it reads, where the lines leave a choice:
   - a Work as with her master seen inside her work range (master.nearest, 0.24.3) is marked: he may have had a
     hand in its gain. The line says that he was there, not what he did. And only what she saw is in it: no master
     on a line does not mean he was not there;
+  - her master's word on an outcome (a `feedback` line, 0.25.1) is printed and not yet used: an outcome he marked
+    bad, or stopped, is still in every figure here;
   - a Take's believed is used only for steps never set aside: picked up again, the step's start is recorded a second
     time (0.24.0, 0.24.1), believed is then her memory after she had already taken, and the kinds are listed twice.
     The checker reports those lines.
@@ -95,7 +97,7 @@ def is_counts(x):
     return isinstance(x, dict) and all(isinstance(k, str) and is_int(v) for k, v in x.items())
 
 
-def check(o, ids):
+def check(o, ids, edge=None):
     """What is wrong with one line, as a list of words; empty if nothing."""
     bad = []
 
@@ -119,6 +121,18 @@ def check(o, ids):
     if kind == "version":  # 0.24.8: which version of the mod wrote the lines after it
         want("mod", lambda v: isinstance(v, str) and v)
         want("day", is_int, must=False)
+        return bad
+    if kind == "feedback":  # 0.25.1: her master's word on an outcome, from the Mind tab
+        want("id", lambda v: isinstance(v, str) and v)
+        want("day", is_int)
+        want("what", lambda v: isinstance(v, str))
+        want("verdict", lambda v: v in ("good", "bad", "stop"))
+        want("by", lambda v: v == "master")
+        want("note", lambda v: isinstance(v, str), must=False)
+        if want("on", lambda v: isinstance(v, str) and v) and o["on"] not in ids:
+            # the outcome's line is dropped by its own, earlier age: where the file reaches back as far as lines are
+            # kept, a mark can be left without it for a while. Rare, and not told apart from a wrong id here.
+            bad.append("on %s: no such line in the file (dropped by age before its mark, if the file is that old)" % o["on"])
         return bad
     if kind not in ("errand", "run", "step"):
         return bad + ["kind is %r" % kind]
@@ -153,14 +167,18 @@ def check(o, ids):
         want("actions", lambda v: is_int(v) and v >= 0)
         want("ended", is_int, must=False)
     else:
-        check_step(o, ids, bad, want)
+        check_step(o, ids, bad, want, edge)
     return bad
 
 
-def check_step(o, ids, bad, want):
+def check_step(o, ids, bad, want, edge=None):
     want("op", lambda v: v in OPS)
     if want("in", lambda v: isinstance(v, str) and v) and o["in"] not in ids:
-        bad.append("in %s: no such errand or run in the file" % o["in"])
+        # Work as steps are kept with no limit, their run's or errand's line only `outcomes.days` game days
+        if o.get("op") == "work_as" and edge is not None and is_int(o.get("t")) and o["t"] < edge:
+            o["_aged"] = True
+        else:
+            bad.append("in %s: no such errand or run in the file" % o["in"])
     want("at", is_pos)
     want("line", lambda v: is_int(v) and v > 0, must=False)
     if want("path", lambda v: isinstance(v, dict)):
@@ -439,6 +457,14 @@ def reading(lines, show):
             key[0], key[1], key[2], len(rs), c["done"], c["failed"], c["cancelled"] + c["stopped"],
             "median %d" % statistics.median(active) if active else "none"))
     print("\nErrands: " + ", ".join("%s %d" % kv for kv in Counter(o.get("errand") for o in errands).most_common()))
+    marks = {}
+    for o in lines:  # the latest word on an outcome counts
+        if o.get("kind") == "feedback" and isinstance(o.get("on"), str):
+            marks[(o["_file"], o["on"])] = o
+    print("\nHer master's word on what she did (0.25.1): %d outcomes marked; %s" % (
+        len(marks), ", ".join("%s %d" % kv for kv in Counter(o.get("verdict") for o in marks.values()).most_common()) or "none"))
+    for o in list(marks.values())[-show:]:
+        print("  day %s  %s: %s%s" % (o.get("day"), o.get("verdict"), o.get("what"), "  (\"%s\")" % o["note"] if o.get("note") else ""))
 
 
 def arrived(o):
@@ -484,15 +510,21 @@ def main():
     except ValueError:
         ap.error("--unmarked takes pairs like 1=0.24.2,18=0.24.3")
     files, lines, broken = load(args.paths, unmarked)
-    by_file = defaultdict(set)
+    by_file, all_ids = defaultdict(set), defaultdict(set)
     for o in lines:
         if o.get("kind") in ("errand", "run") and isinstance(o.get("id"), str):
             by_file[o["_file"]].add(o["id"])
+        if o.get("kind") in ("errand", "run", "step") and isinstance(o.get("id"), str):
+            all_ids[o["_file"]].add(o["id"])
+    edge = {}  # per file, the oldest line that age could have dropped: anything but a def, a version line, a Work as step
+    for o in lines:
+        if o.get("kind") in ("errand", "run", "feedback", "step") and o.get("op") != "work_as" and is_int(o.get("t")):
+            edge[o["_file"]] = min(edge.get(o["_file"], o["t"]), o["t"])
     problems = list(broken)
     seen = defaultdict(set)
     for o in lines:
-        bad = check(o, by_file[o["_file"]])
-        if o.get("kind") != "def" and isinstance(o.get("id"), str):
+        bad = check(o, all_ids[o["_file"]] if o.get("kind") == "feedback" else by_file[o["_file"]], edge.get(o["_file"]))
+        if o.get("kind") not in ("def", "version") and isinstance(o.get("id"), str):
             if o["id"] in seen[o["_file"]]:
                 bad.append("the id is in the file twice")
             seen[o["_file"]].add(o["id"])
@@ -501,6 +533,9 @@ def main():
     print("%d files, %d lines; %d with something wrong%s" % (
         len(files), len(lines), len(problems),
         " (%d of them a step whose errand or run has no line: lost at a stop, or not ended yet)" % orphans if orphans else ""))
+    aged = sum(1 for o in lines if o.get("_aged"))
+    if aged:
+        print("  (%d more are Work as steps older than every line age could have dropped: kept with no limit, their run's line is gone)" % aged)
     for p in problems[:40]:
         print("  " + p)
     if len(problems) > 40:

@@ -1,0 +1,285 @@
+# The first step models: a walk, a container visit, a harvest
+
+2026-12-02, 10:50. Draft 1, Planner's, at the lead's word of 10:38 ("I think we could do that, yes"). Groundwork
+for the simulator (Design A in `PLANNER.md`); nothing here is built into the mod and nothing is asked of Core.
+What it stands on: the 65 lines of her outcome log from play (game days 60 to 64, written by 0.24.2, 0.24.3 and
+0.24.5), three senses recordings, and Core's source at 06db338 (0.25.1). The lines themselves are in
+`planner/outcome-log-fields.md`, test by test; this note is what they add up to.
+
+## In short
+
+1. **A step model answers three things for one step before she takes it:** how it ends (done, or failed and
+   why), how long it takes, and what it changes (her bag, where she is, what she believes of a chest or a
+   field). Each of the three models below is a small piece of our own executor restated, plus numbers that are
+   learned from her log and never written down.
+2. **Walk:** her pathfinder's estimate, plus what the same route has cost over the estimate before. The
+   difference between estimate and walk belongs to the route: the same route repeats to a tick or two, and
+   routes differ from each other by up to 85 ticks. So a walk she has made is known closely, and a walk she has
+   not made is known only as well as the estimate is good on that ground.
+3. **Container visit:** the time at the chests is the same every time for the same place and the same number of
+   chests opened. Whether she finds what she believes is there has not depended on how old her memory was, in
+   these lines: it depended on whether someone else had been at the chest.
+4. **Harvest:** left alone, she brings as much Wheat as there were ripe crops when she began (19 of 19, 3 of 3:
+   two cases), cuts one in about ten ticks, and the rest of the time asked is waiting. How many crops will be
+   ripe at a time she has not looked cannot be said from four intervals.
+5. **Tried on the 65 lines, each step said from the lines before it:** half the steps within 2 ticks, nine in
+   ten within 44, the worst 85 (the hillside, each first time). Whole runs of Harvest Time within 1%. **This
+   flatters the models** and the section on the backtest says by how much and why: they were chosen after
+   reading these lines, three quarters of a Harvest Time run is a wait whose length is asked for, and the lines
+   hold four destinations, one season, one failed step and no step set aside.
+6. **What is said before the next lines** is at the end, with numbers.
+
+## What a step model is
+
+For a step kind (go_to, take, store, look_in, work_as, stay, ...), given what she believes when the step
+would begin, a model gives outcomes with their chances:
+
+| Asked of the model | Its answer | Where it comes from |
+|---|---|---|
+| How does it end? | `done`, or `failed` with the errand's why key (`no_way`, `nothing_found`, `no_room`, ...) | Our executor's own rules, set against what she believes; the chance that her belief is wrong, learned |
+| How long? | Ticks, as a middle value and a spread | Our pathfinder's estimate and the asked times; what they miss, learned per route and per place |
+| What changes? | Her bag, her position, her beliefs (a chest she has just opened she knows exactly) | Our executor's own rules |
+
+"What she believes" is a snapshot: where she is, her bag, what she remembers of each container at a place and
+how old that is, the crops she remembers at a place and how old that is, her places, her home area, the time
+and season. The simulator's world (`SimWorld` in `PLANNER.md`) is that snapshot moved forward by these
+models; the routine itself is run by the unmodified interpreter.
+
+This keeps to "What may be written by hand" in `PLANNER.md`: the structure restates our own code and can be
+checked against the real executor on one scripted scene; every number is learned with its record beside it;
+nothing says what the game's content does. The harvest shows what the rule is for. From memory of the game's
+loot (not checked in this pack's data), a ripe wheat crop gives one Wheat and one seed plus up to three more,
+2.7 seeds on average, and replanting takes one back: a hand-written yield would have been 1.7 seeds a crop. Her
+lines say 2.53 (210 seeds for 83 Wheat). Why is not known to Planner, and the model does not need to know.
+
+## Walk
+
+**Form.** A walk's ticks = the pathfinder's estimate for it + what this route costs over the estimate. The log
+has both sides for every walk she made (`walk.expected`, `walk.actual`). For a walk she has not begun, the
+simulator has to ask the pathfinder for the estimate (see "For the build").
+
+**What the lines show** (`actual` minus `expected`, in ticks; a bar where the mod's version changed):
+
+| Route | Blocks | 0.24.2 | 0.24.3 | 0.24.5 | Ticks taken |
+|---|---|---|---|---|---|
+| storage room to Field | 11 to 12 | −2 | −2, −2 | −5, −5 | 35, five times |
+| bunker to storage room | 43 | +6 | +6, +5 | +5, +5 | 158, 158, 157, 157, 157 |
+| Field (wherever she stopped) to bunker | 38 to 52 | −3 | −3, −4 | −4, −3 | 118 to 160 |
+| to the storage room from elsewhere | 25 to 45 | +5, +7, +6 | +5, +6, +11 | −5, −3, +1 | 75 to 172 |
+| up to Lookout Point | 56 to 83 | +71 | +71, +69 | +80 | 291 to 391 |
+| down from it to her master | 69 to 91 | +51 | +49, +45 | +11 | 305 to 332 |
+| home after a put-away | 24 to 37 | no estimate | no estimate | 71 said, 45 taken | 45 to 135 |
+
+Three things follow.
+
+- **The difference is the route's.** Within a version, the same route gives the same difference to a tick or
+  two, and so does the same place approached from different spots (the storage room: +5, +6, +7). Between
+  routes it runs from −5 to +80. A walk's uncertainty is therefore almost all "which ground is this", and
+  hardly at all "how did it go this time".
+- **The estimate changes with the mod.** 0.24.5 moved the storage room's and the Field's figures by 3 to 10
+  ticks; 0.24.7 puts the climb into the estimate and 0.24.9 the way down. What is learned over the estimate
+  holds only within a version (hence the `version` line of 0.24.8). The ticks a named route took do not
+  change with the version: 35 and 157 are the same across all three.
+- **Where a walk ends is our own rule,** and the model restates it: within 2.5 blocks of a place, within reach
+  of the first container, at the edge of her home area on the way home (71 said, 45 taken: the estimate went
+  to the middle).
+
+**The model, as tried.** For a walk it takes the closest case it has, in this order: the same route under the
+same version; walks to the same place under it; what the same route took under any version; all her walks
+under this version; the estimate alone; her usual pace over the straight-line distance when there is no
+estimate. "Her master" and "home" count as places of their own. The spread goes with the level: a tick or two
+at the first, some ten ticks at the second and third, and at the fourth and fifth whatever the estimate misses
+on that ground, which on the hillside was 45 to 85 ticks on walks of 290 to 390.
+
+**Does she arrive?** In these lines always: 36 walks, none ended short. With no failure in 36 the chance of
+one is put at about 1.4%, and below 5.2% with nineteen chances in twenty (a Beta(½, ½) prior). That figure is
+not the model, though. A walk fails because of where it leads (water she will not cross, a wall), and the same
+walk then fails every time: Core's self-test has such a walk (the walled-in cage: twelve plans in twelve
+seconds, `no_way`). So the pathfinder is asked: a whole plan means she arrives, a partial one means the estimate is a
+lower bound and the walk is in doubt, and the learned rate covers only what is left (set aside by something
+more urgent, stuck on the way).
+
+**Not in it yet:** a walk on ground she has never walked; a walk at night or with creatures about (getting to
+safety sets a step aside: no line has `paused` above 0 so far); another dimension; a ship.
+
+## Container visit
+
+**Time at the chests** (the step's ticks after its walk):
+
+| Step | Place | Chests opened | Ticks, each time |
+|---|---|---|---|
+| store | bunker | 3 of 3 | 96, 96, 96, 96, 96 |
+| store | storage room | 2 of 2 | 49 seven times, 48 once |
+| take | storage room | 1 of 2 | 18, 18, 18, 18, 18 |
+| take (the one that failed) | storage room | 2 of 2 | 48 |
+
+The model: as last time for the same step, place and number of chests; before there is a last time, 18 ticks
+and 30 for each chest after the first. How many she opens is our own rule (`world/ContainerSteps`): a Take
+goes to the chest she believes holds enough and stops there, else through all she knows at the place; a Store
+goes through all. Said that way before each line, the count was right in 19 of 19.
+
+**What she finds.** Her memory of each chest, each time she came back to it (a chest she knows exactly on
+leaving it):
+
+| Chest | Visits | Away, in ticks | Found changed |
+|---|---|---|---|
+| bunker, first | 5 | 8,148 to 170,376 | never |
+| bunker, second | 5 | the same | never |
+| bunker, third | 5 | the same | once, after 15,631 (four of five kinds as believed) |
+| storage room, first | 9 | 843 to 232,861 | never |
+| storage room, second | 14 | 843 to 230,421 | twice: after 230,421 (none of three kinds as believed) and after 4,797 |
+
+Three changes in 38 returns. Age did not predict them: two chests were as she remembered after seven and
+after nearly ten game days, and one was not after a fifth of a day. All three were someone else's doing: the
+first by the lead's word (2026-11-29), the other two by inference (75 seeds that left the bunker and turned up
+in the storage room between days 60 and 61).
+
+- **The form the model takes:** changes by others come to a chest at some rate, so the chance that it is still
+  as she left it falls with the time away. With a rate learned per place and a weak prior, three changes in
+  1,277,453 chest-ticks give about one change per chest in 18 game days: still as she left it after a day with
+  chance 0.94, after ten days 0.55.
+- **What that figure is worth:** little yet. The changes are not spread evenly in time; they are what her
+  master did on the days he tested things. A rate per place is the right first form, the number will move, and
+  what would really tell her is the roadmap's "What others do around her": a chest someone was seen at since
+  she last looked is in doubt, and the others are not.
+- **A Take, then:** it is also a look. She gets what was asked if at least that much is there, and afterwards
+  she knows the chest. Of five Takes of a counted kind she believed enough was there every time and got it
+  every time; the one Take with nothing believed found nothing and failed. The rule has not yet had to say
+  "no" where she believed "yes", so it is untested where it matters.
+- **A Store:** in 13 Stores everything fit, and the room she believed free was the room she found in 12 (once
+  63 believed, 65 found). No full chest has occurred.
+
+## Harvest (Work as, the Farm task, at the Field)
+
+| Day | Asked | Ripe of 24 as she began | Wheat | Seeds | Since her last harvest there | Her master |
+|---|---|---|---|---|---|---|
+| 60 | 2 h | 24 | 37 | 94 | | Bone Meal; her bag was touched |
+| 61 | 2 h | 20 | 21 | 54 | 13,620 ticks | Bone Meal; seen 2 blocks off |
+| 62 | 2 h | 0 | 3 | 5 | 6,169 | Bone Meal; seen 3 blocks off |
+| 63 | 2 h | 19 | 19 | 49 | 20,242 | left the crops alone; seen 4 blocks off |
+| 64 | ½ h | 3 | 3 | 8 | 13,563 | nothing said of Bone Meal; seen 4 blocks off |
+
+- **How much.** Wheat = the crops ripe as she begins, when nobody else has a hand in it: 19 and 3, two cases
+  of two (the second taken as left alone: the lead did not say). With Bone Meal she brought more each time (13,
+  1 and 3 more). Her count of ripe crops is fresh then
+  (17 to 30 ticks old: she looks as she arrives), so this half of the model needs no guess about growth. Seeds:
+  2.53 a Wheat over all five (1.67 to 2.67 in single steps).
+- **How long it needs.** One recording has every cut: 19 crops between the 5th and the 193rd tick of the step,
+  one every ten ticks, and nothing in the 1,800 ticks after. The step takes the time asked whatever she finds
+  (2,000 and 500 ticks). So the time asked is the routine's choice, and the time needed is about ten ticks a
+  ripe crop: on day 63 a tenth of what was asked. `gain_at` (0.24.6) will say this in every line; no line of
+  play has it yet.
+- **Before she is there.** How many crops are ripe at a time she has not looked is a different question, and
+  the lines cannot answer it: the same 13,600 ticks gave 20 ripe once and 3 once. Bone Meal was on the field
+  on three of the five days; the season's term changed; and the time that passed is not the time the field
+  grew, which only happens while that ground is loaded, and she does not know when it was. What the model can honestly
+  give here is wide, and the better plan is to look first: go, count, then decide how long to work.
+- **What it asks of the routine language** is already on the list for phase 3 (`PLANNER.md`, spec changes): a
+  sensor for the ripe crops she remembers at a place and how old that is. With it, "work until nothing is ripe"
+  can be written, where "work 2 h" is written now.
+
+## The backtest
+
+`planner/experiments/outcomes/backtest_steps.py` goes through the log once. Before each step line it says the
+step's ticks from the lines above only, then reads the line, scores itself and learns from it. Said minus
+taken, in ticks, on the lead's 65 lines (48 steps done and never set aside):
+
+| What was said | Cases | Middle | Half within | Nine in ten within | Worst |
+|---|---|---|---|---|---|
+| **A step's ticks** | 48 | 0 | 1.5 | 43.5 | 84.5 |
+| **A walk's ticks** | 35 | −1 | 4 | 45.5 | 84.5 |
+| ... by the same route, same version | 6 | +0.5 | 0.5 | 4 | 4 |
+| ... by the same place, same version | 10 | −1 | 2 | 10 | 10 |
+| ... by the same route, an older version | 3 | 0 | 0 | 11 | 11 |
+| ... by the estimate alone (a version's first walk) | 3 | −5 | 5 | 5 | 5 |
+| ... by all her walks under the version | 10 | −29 | 33 | 84.5 | 84.5 |
+| ... by her pace (no estimate) | 3 | +19 | 19 | 33 | 33 |
+| The time at the chests, as last time | 15 | 0 | 0 | 1 | 1 |
+| The time at the chests, first time (18 and 30) | 3 | −1 | 1 | 18 | 18 |
+| **A whole run or errand** | 12 | −6 | 15 | 100 | 112 |
+
+Whole runs, said against taken: Harvest Time five times within 0.6% (within 2.4% of the part that is not a
+wait); Lookout +0.4% where the climb had been walked under that version and −5.6% where it had not (−13.7% of
+the part that is not a wait); the two go-and-look errands −6.6% and −4.5%; the three put-aways −1.2%, +5.6%
+and +13.6% (the walk home, see above).
+
+**How to read it.**
+
+- **It is the right shape, not a proof.** The table's own split says what the models know: a walk seen before
+  is said to a few ticks, and a walk not seen before is said as badly as the estimate is off on that ground.
+  The ten cases "by all her walks" are nearly all the hillside, up or down, the first time under a version.
+- **The models were chosen after these lines were read.** Each number is said from earlier lines, but the
+  order of cases, the 18 and 30, and "her master and home are places" were all picked with the lines in view.
+  Only lines written after this note count as a test, and the script as committed with it is what they are
+  scored by.
+- **Much of a run is not predicted at all.** 2,000 of Harvest Time's 2,650 ticks and 1,060 of Lookout's 1,700
+  are waits whose length the routine asks for. The figures "of the part that is not a wait" are the ones to
+  go by.
+- **The lines are narrow:** one maid, one base, four destinations, five game days of one autumn, three
+  versions of the mod, one failed step, none set aside, none at night.
+- **Against the kill criterion** ("predicted duration off by more than 50% in the middle, once there are 50
+  and more samples"): far inside, on lines that cannot yet fail it. It says the criterion can be met on
+  repeated work. It says nothing about work she has not done before.
+
+## What the models do not cover yet
+
+- **Failure.** One failed step in 49. Which steps fail, and how often, cannot be learned from one. What can be
+  said without a rate is what our own rules give for certain: no plan, nothing believed there, no room believed.
+- **Being set aside** (danger, an errand in between, the end of her shift): no line has it.
+- **Other people's doings** as more than a rate: stages 2 and 3 of "What others do around her".
+- **The other step kinds:** hand over, come to her master, wait until, look in, look around, mark and forget a
+  place, report. Most are short and fixed (look around: 60 ticks, four times of four); `wait_until` is as long
+  as the thing it waits for, and needs that thing's model.
+- **Other tasks than Farm,** other fields, other crops, other seasons.
+- **Her master's word.** A mark (`feedback`, 0.25.1) says whether an outcome was wanted. It does not change
+  what happened, so the step models learn from a line marked bad as from any other; a run her master stopped is
+  not `done` and its time is left out as before. Marks belong to choosing among plans (Design B's judge), not
+  to saying what a plan will do.
+
+## For the build (Design A, when its time comes)
+
+Not a build design; what this draft fixes for it and what it will need.
+
+- **One model per step kind, in plain Java beside `routine/Spec`,** each a pure function from (snapshot, step)
+  to outcomes with chances, and a small store of what was learned, read from the outcome log at start and fed
+  by each new line. The learned store is keyed as above: route and version; place; step, place and chests
+  opened; routine and version for what a run takes over its steps.
+- **From Core's side it will need two things, neither asked now:** the pathfinder's estimate for a walk not
+  begun, from a spot or place to a place, off the server thread (the log's `expected` is that number for walks
+  she made); and the snapshot of what she believes (bag, container memory with ages, crops remembered with
+  ages, places, home area).
+- **What the simulator says is in the log's own shape and is never written to the log.** A predicted step is a
+  step line with the same fields. Then `TrackRecord`'s pure functions (0.25.0: `block`, `daily`, `unusual`) can
+  put an imagined run into the words she already reads, as Core offered, and the difference between a
+  predicted line and the real one is one subtraction per field.
+- **Conformance:** each model and the real executor on the same scripted scene, as `PLANNER.md` has it. The
+  first scenes are already in the self-test (the storeroom, "rt track", the walled-in cage).
+- **The backtest script is the first version of the scoring** and stays: every new file of lines is run
+  through it before anything is changed.
+
+## Said before the next lines (2026-12-02, 10:50; her log ends at line 65, written by 0.24.5)
+
+For the next Harvest Time and Lookout runs, under 0.24.9 or later, with her home where it is now. A new
+version starts the learning over the estimate afresh, so the first lines are said from what the routes took
+before.
+
+| What | Said |
+|---|---|
+| storage room to Field | 35 ticks |
+| bunker to storage room | 157 ticks |
+| home to the storage room | 75 ticks (one case behind it) |
+| Take 16 seeds, at the chest | 18 ticks; one chest opened; she gets 16 |
+| Store at the bunker, at the chests | 96 ticks, three opened |
+| Store at the storage room, at the chests | 49 ticks, two opened |
+| Wheat, if the crops are left alone | as many as are ripe when she begins |
+| Seeds | 2.5 a Wheat; for 19 Wheat 48, and 41 to 55 with nineteen chances in twenty |
+| Harvest Time, the run over its five steps | 6 ticks |
+| Lookout, the run over its four steps | 4 ticks |
+| home to Lookout Point | 391 ticks by the route's one case; the estimate itself now near 378 (0.24.7) |
+| Each of these, from the second time under the new version | within 2 ticks of the first |
+
+And from `planner/outcome-log-fields.md` ("What to look for in the next lines of play"), unchanged: the walk
+down within a few ticks of its estimate; level routes where they were; `gain_at.last` at about ten ticks a
+crop; `crops_end` with nothing ripe and a small `age`.
+
+A miss on any row is to be written down as a miss, with the line.
