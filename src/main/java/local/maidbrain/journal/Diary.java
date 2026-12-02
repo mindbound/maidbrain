@@ -82,6 +82,9 @@ public final class Diary {
         if (!dusk) return;
         for (ServerLevel level : server.getAllLevels()) {
             for (EntityMaid maid : level.getEntities(EntityMaid.TYPE, m -> m.isAlive() && m.getOwnerUUID() != null && m.getSchedule() == MaidSchedule.ALL)) {
+                String daily = local.maidbrain.outcomes.TrackRecord.dusk(maid); // 0.25.0: her daily line first, so the diary has it
+                if (daily != null && MaidBrainConfig.REPORT_SHIFT.get())
+                    local.maidbrain.report.ReportTriggers.report(maid, "shift_over", local.maidbrain.report.ReportText.tr("maidbrain.report.shift_over.dusk", daily));
                 maybeWrite(maid);
             }
         }

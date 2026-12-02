@@ -47,6 +47,10 @@ public final class MaidBrainConfig {
     /** 0.24.0: the outcome log (roadmap step 12, phase 1). */
     public static final ModConfigSpec.BooleanValue OUTCOMES;
     public static final ModConfigSpec.IntValue OUTCOME_DAYS;
+    /** 0.25.0: what she makes of the outcome log (roadmap step 12, phase 1's second half). */
+    public static final ModConfigSpec.IntValue OUTCOME_TRACK_DAYS, OUTCOME_CONTEXT_CHARS;
+    public static final ModConfigSpec.DoubleValue OUTCOME_UNUSUAL;
+    public static final ModConfigSpec.BooleanValue OUTCOME_DAILY, OUTCOME_DETAIL;
     /** 0.21.5: places she marks by herself (infection, her diary). */
     public static final ModConfigSpec.BooleanValue AUTO_PLACES;
     /** 0.21.6: her places on the master's Xaero's Minimap. */
@@ -318,10 +322,21 @@ public final class MaidBrainConfig {
                 .defineInRange("restartSeconds", 10, 1, 3600);
         common.pop();
         common.comment("The outcome log (0.24.0, roadmap step 12): Maid Brain counts how her errands, routine runs and their steps turn",
-                "out, one line each in data/maidbrain/outcomes/<her uuid>.jsonl in the world. Nothing of it reaches her yet.").push("outcomes");
+                "out, one line each in data/maidbrain/outcomes/<her uuid>.jsonl in the world. Since 0.25.0 she sees what it adds up to:",
+                "her track record in every message, a daily line at the end of her shift, and detail when something fails or runs unusually.").push("outcomes");
         OUTCOMES = common.comment("Keep the outcome log at all.").define("enabled", true);
         OUTCOME_DAYS = common.comment("Game days its lines are kept (by game time; Work as steps and routines' definitions are kept with no limit).")
                 .defineInRange("days", 60, 1, 3650);
+        OUTCOME_TRACK_DAYS = common.comment("0.25.0: game days her track record looks back (the block in every message, and \"usually\" in her reports).")
+                .defineInRange("trackDays", 7, 1, 60);
+        OUTCOME_CONTEXT_CHARS = common.comment("0.25.0: room for her track record in every message, in characters (about 4 per token); 0: none.")
+                .defineInRange("contextChars", 1200, 0, 20000);
+        OUTCOME_UNUSUAL = common.comment("0.25.0: a run or errand that took more than this many times its usual time (or way) says so in her report,",
+                "once there are at least 5 earlier ones to compare with.").defineInRange("unusual", 1.5, 1.05, 100.0);
+        OUTCOME_DAILY = common.comment("0.25.0: at the end of her work shift (at dusk on the all-day schedule), a line in her journal and her shift report",
+                "for each routine she ran as her task: runs done, stopped or failed, the usual time, what she harvested and stored.").define("dailyLine", true);
+        OUTCOME_DETAIL = common.comment("0.25.0: when an errand or routine fails or stops, her report says how (time on the step, new plans, the longest,",
+                "how far short); a done one that took unusually long says that too.").define("detail", true);
         common.pop();
         common.comment("Her Mind trace (the console's Mind tab): what went on in her AI, kept in memory only (the last 80 events per maid).")
                 .push("mind");

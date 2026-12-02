@@ -67,6 +67,7 @@
   "maidbrain.report.favorability": "Favorability rose to level %s.",
   "maidbrain.report.shift_over": "%s over; done with %s for now.",
   "maidbrain.report.shift_over.routine": "%s over; her routine paused partway, not done yet: %s. She picks it up there next shift.",
+  "maidbrain.report.shift_over.dusk": "Dusk; her day's work so far (she works all day): %s",
   "maidbrain.report.errand_arrived": "Arrived at %s; staying until %s.",
   "maidbrain.report.errand_arrived.look": "At %s, staying until %s. Looked around: %s.",
   "maidbrain.report.errand_done": "Errand done: %s.",

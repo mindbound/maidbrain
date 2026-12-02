@@ -37,6 +37,7 @@ final class OutcomesSelfTest {
 
     static void run(MinecraftServer server) {
         pruning();
+        TrackSelfTest.run(); // 0.25.0: what she makes of it, on made-up lines
         if (!ErrandSelfTest.ONLY.isEmpty()) return; // only some scripts ran: their lines can't be expected
         lines(server);
     }

@@ -14,6 +14,7 @@ public final class MaidBrainTlmExtension implements ILittleMaid {
     public void registerAIMaidContext(GameContextRegister register) {
         MaidContext.register(register);
         local.maidbrain.journal.JournalContext.register(register);
+        local.maidbrain.outcomes.TrackRecord.register(register); // 0.25.0: her track record
         local.maidbrain.world.WorldContext.register(register);
     }
 

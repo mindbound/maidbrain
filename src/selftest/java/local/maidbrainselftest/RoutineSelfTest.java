@@ -1670,6 +1670,43 @@ final class RoutineSelfTest {
             Runner.stopForGood(aya);
             sticksStart(5, 0);
         });
+
+        // 0.25.0: what she makes of her outcome log: a routine as her task for a few runs, her track record, and the daily
+        // line at a forced end of her shift (the shift itself ends in SelfTest's shift checks, with no routine run there)
+        u.then("track record (0.25.0): a routine as her task, three runs", 4000, () -> {
+            begin();
+            aya.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            save("rt track", """
+                    {"steps": [{"do": "go_to", "place": "rt a"}, {"do": "go_to", "place": "rt b"}]}""");
+            RoutineTools.run(aya, "rt track", "as my task");
+        }, () -> now() % 20 == 0 && Errands.get(aya) == null && trackRuns() >= 3, () -> {
+            Runner.stopForGood(aya);
+            int runs = trackRuns();
+            String told = local.maidbrain.outcomes.TrackRecord.shiftEnded(aya);
+            check("track record (0.25.0): at the end of her shift, the daily line for her shift report: the routine as her task, its runs, the usual time",
+                    told != null && told.matches("(?s).*The routine \"rt track\" as her task: " + runs + " runs done \\(usually [\\d.]+ (s|min)\\)[.,;].*"), told);
+            List<Journal.Entry> all = Journal.entries(server, aya.getUUID());
+            List<Journal.Entry> j = all.subList(Math.min(journalBefore, all.size()), all.size()).stream()
+                    .filter(e -> e.text().matches("(Day shift|Night shift|Her day): the routine \"rt track\" as her task: .*")).toList();
+            check("track record (0.25.0): ... in her journal (\"Day shift: the routine ...\", happened, importance 2, a sensor entry)", j.size() == 1
+                    && j.getFirst().kind().equals("happened") && j.getFirst().importance() == 2 && j.getFirst().source().equals(Journal.SENSOR), j);
+            String again = local.maidbrain.outcomes.TrackRecord.shiftEnded(aya);
+            check("track record (0.25.0): ... once: the next shift end has nothing new of it", again == null || !again.contains("rt track"), again);
+            String b = local.maidbrain.outcomes.TrackRecord.forMessage(aya, "How is the track routine going?");
+            check("track record (0.25.0): her track record in her context, the routine the message names first: as her task, all done, its time, its version",
+                    b.split("\n {2}- ")[1].matches("routine \"rt track\": " + runs + " runs \\(as her task\\), all done; a run takes [^;]+; unchanged since day \\d+"), b);
+            check("track record (0.25.0): ... within its room (contextChars)", b.length() <= MaidBrainConfig.OUTCOME_CONTEXT_CHARS.get(), b.length());
+        });
+    }
+
+    /** 0.25.0: runs of "rt track" ended since the step began, from her outcome log. */
+    static int trackRuns() {
+        int n = 0;
+        for (com.google.gson.JsonObject o : local.maidbrain.outcomes.OutcomeFiles.read(server, aya.getUUID())) {
+            if (o.has("kind") && o.get("kind").getAsString().equals("run") && o.has("routine") && o.get("routine").getAsString().equals("rt track")
+                    && o.get("t").getAsLong() >= mark) n++;
+        }
+        return n;
     }
 
     /** Sticks only (her Flint stays). */

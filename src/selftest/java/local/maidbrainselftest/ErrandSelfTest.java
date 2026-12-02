@@ -822,6 +822,30 @@ final class ErrandSelfTest {
         }, () -> Errands.get(remilia) == null, () -> {
             check("errand: no way there: she gives up and reports it", lastText(remilia, "errand_failed").startsWith("Errand failed (cage): she found no way to cage (stuck ")
                     && ErrandTickets.get(server).of(remilia.getUUID()) == null, lastText(remilia, "errand_failed"));
+        });
+        // 0.25.0: as Personality's Calm did on day 32 of the user's world: something keeps taking her path away, she plans
+        // again and again and gets nowhere. Her report says how that step went.
+        s.then("stuck at a walled-in spot, her path taken away again and again", 1200, () -> {
+            Errands.PROGRESS_EVERY = 20;
+            Errands.STUCK_LIMIT = 12;
+            WorldTools.goTo(remilia, "cage", "return", 0);
+        }, () -> {
+            if (Errands.get(remilia) != null && level.getGameTime() % 15 == 0) {
+                remilia.getNavigation().stop();
+                remilia.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.PATH);
+                remilia.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
+            }
+            return Errands.get(remilia) == null;
+        }, () -> {
+            String r = lastText(remilia, "errand_failed");
+            check("errand (0.25.0): ... her report says how the step went: the time on it, the new plans, none longer than so many blocks",
+                    r.startsWith("Errand failed (cage): she found no way to cage (stuck ") && r.matches("(?s).*\\. \\(\\d+ s on this step, \\d+ new plans(, none longer than \\d+ blocks?)?(, circling seen .*)?\\)$"), r);
+            String j = Journal.entries(server, remilia.getUUID()).getLast().text();
+            check("errand (0.25.0): ... her journal line has it too", j.contains(" s on this step, ") && j.contains(" new plans"), j);
+            String b = local.maidbrain.outcomes.TrackRecord.forMessage(remilia, "Why couldn't you get to the cage?");
+            check("errand (0.25.0): her track record: the cage, which the message names, first: reached none of her walks there, the last miss with how short",
+                    b.startsWith("counted by Maid Brain, last 7 days; today is day ") && b.split("\n {2}- ")[1].matches("reaching: cage 0 of [2-9] \\(missed [2-9] times, last day \\d+, stuck \\d+ short\\).*"), b);
+            check("errand (0.25.0): ... and her go_to_place errands, with the last failure's why", b.contains("\n  - errand go_to_place: ") && b.contains(": she found no way to cage"), b);
             Errands.PROGRESS_EVERY = stuckEvery;
             Errands.STUCK_LIMIT = stuckLimit;
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy < 4; dy++) {
@@ -831,8 +855,10 @@ final class ErrandSelfTest {
         s.then("too long on the way", 20, () -> {
             WorldTools.goTo(remilia, "storeroom", "return", 0);
         }, () -> remilia.getBrain().isActive(Errands.ERRAND.get()), () -> SelfTest.advance(level, 10 * 1200 + 100));
-        s.then("too long on the way (result)", 10, () -> {}, () -> Errands.get(remilia) == null, () -> check("errand: a walk over the time limit fails, and says so",
-                lastText(remilia, "errand_failed").equals("Errand failed (The Storeroom): the way took too long (more than 10 minutes)."), lastText(remilia, "errand_failed")));
+        s.then("too long on the way (result)", 10, () -> {}, () -> Errands.get(remilia) == null, () -> check("errand: a walk over the time limit fails, and says so"
+                        + " (0.25.0: with the time on the step)",
+                lastText(remilia, "errand_failed").startsWith("Errand failed (The Storeroom): the way took too long (more than 10 minutes). (")
+                        && lastText(remilia, "errand_failed").contains(" s on this step"), lastText(remilia, "errand_failed")));
         s.then("saved with her", 10, () -> {
             WorldTools.goTo(remilia, "storeroom", "stay", 3);
             WorldTools.goTo(remilia, "porch", "return", 0);
@@ -1154,7 +1180,7 @@ final class ErrandSelfTest {
         });
         s.then("containers: none at the place", 1600, () -> WorldTools.fetch(sakuya, "cage", List.of(new WorldTools.Want("bread", 1)), "keep"),
                 () -> Errands.get(sakuya) == null, () -> check("fetch_items: no containers there: fails, and says so",
-                        lastText(sakuya, "errand_failed").equals("Errand failed (1 Bread from cage): there are no containers at cage."), lastText(sakuya, "errand_failed")));
+                        lastText(sakuya, "errand_failed").startsWith("Errand failed (1 Bread from cage): there are no containers at cage."), lastText(sakuya, "errand_failed")));
         s.then("come here: stay a while (home area)", 2400, () -> {
             sakuya.teleportTo(home2.getX() + 0.5, home2.getY(), home2.getZ() + 0.5);
             sakuya.getSchedulePos().load(SelfTest.schedulePos(home2, "minecraft:overworld", true), sakuya);

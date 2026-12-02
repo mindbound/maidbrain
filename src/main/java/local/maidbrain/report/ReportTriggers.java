@@ -89,6 +89,11 @@ public final class ReportTriggers {
         UUID owner = maid.getOwnerUUID();
         if (owner == null || !(maid.level() instanceof ServerLevel level)) return;
         MinecraftServer server = level.getServer();
+        String detail = local.maidbrain.outcomes.TrackRecord.detailFor(maid, kind, level.getGameTime()); // 0.25.0
+        if (detail != null) {
+            text = text.copy().append(" " + detail);
+            if (journal != null) journal = journal.copy().append(" " + detail);
+        }
         ReportStore.Entry entry = ReportStore.get(server).add(owner, maid.getUUID(), kind, text, level.getGameTime());
         local.maidbrain.mind.MindTrace.report(maid, kind, text.getString());
         LAST.computeIfAbsent(maid.getUUID(), k -> new HashMap<>()).put(kind, level.getGameTime());
@@ -109,6 +114,11 @@ public final class ReportTriggers {
     public static void recordOnly(EntityMaid maid, String kind, Component text, @org.jetbrains.annotations.Nullable Component journal) {
         UUID owner = maid.getOwnerUUID();
         if (owner == null || !(maid.level() instanceof ServerLevel level)) return;
+        String detail = local.maidbrain.outcomes.TrackRecord.detailFor(maid, kind, level.getGameTime()); // 0.25.0
+        if (detail != null) {
+            text = text.copy().append(" " + detail);
+            if (journal != null) journal = journal.copy().append(" " + detail);
+        }
         ReportStore.get(level.getServer()).add(owner, maid.getUUID(), kind, text, level.getGameTime());
         local.maidbrain.mind.MindTrace.report(maid, kind, text.getString() + " (not told again: the routine's own report said it)");
         LAST.computeIfAbsent(maid.getUUID(), k -> new HashMap<>()).put(kind, level.getGameTime());
@@ -277,12 +287,14 @@ public final class ReportTriggers {
                 Shift was = ACTIVITY.put(maid.getUUID(), new Shift(maid.getSchedule(), now));
                 boolean ended = was != null && was.schedule() == maid.getSchedule()
                         && was.activity() == net.minecraft.world.entity.schedule.Activity.WORK && now != net.minecraft.world.entity.schedule.Activity.WORK;
+                String daily = ended ? local.maidbrain.outcomes.TrackRecord.shiftEnded(maid) : null; // 0.25.0: her daily line, into her journal
                 if (ended && MaidBrainConfig.REPORT_SHIFT.get()
                         && maid.getTask() != com.github.tartaricacid.touhoulittlemaid.entity.task.TaskManager.getIdleTask()) {
                     Component shift = Component.translatable("gui.touhou_little_maid.schedule." + maid.getSchedule().name().toLowerCase(java.util.Locale.ROOT));
                     String paused = local.maidbrain.routines.Runner.pausedNote(maid); // 0.17.3: her routine stopped partway, not done
-                    report(maid, "shift_over", paused != null ? ReportText.tr("maidbrain.report.shift_over.routine", shift, paused)
-                            : ReportText.tr("maidbrain.report.shift_over", shift, maid.getTask().getName()));
+                    net.minecraft.network.chat.MutableComponent text = paused != null ? ReportText.tr("maidbrain.report.shift_over.routine", shift, paused)
+                            : ReportText.tr("maidbrain.report.shift_over", shift, maid.getTask().getName());
+                    report(maid, "shift_over", daily == null ? text : text.append(" " + daily));
                 }
                 if (ended) local.maidbrain.journal.Diary.onShiftEnd(maid);
             }

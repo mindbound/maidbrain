@@ -237,6 +237,7 @@ public final class Outcomes {
         ERRANDS.clear();
         RUNS.clear();
         END_BY.clear();
+        TrackRecord.clear();
     }
 
     // --- ids ----------------------------------------------------------------------------------------------------------
@@ -998,6 +999,11 @@ public final class Outcomes {
                 a.stored.forEach((k, v) -> t.stored.merge(k, v, Integer::sum));
                 a.given.forEach((k, v) -> t.given.merge(k, v, Integer::sum));
             }
+            if (MaidBrainConfig.OUTCOME_DETAIL.get() && (out.equals("failed") || out.equals("stopped"))) { // 0.25.0: how it went, for the report
+                String d = TrackRecord.stepDetail(out.equals("failed"), why == null ? null : why.key(), a.walk == null ? 0 : a.walk.shortBy,
+                        Math.max(0, now - a.began - a.paused) / 20, a.plans, a.longest, a.circling);
+                if (d != null) TrackRecord.stash(maid.getUUID(), now, d);
+            }
             write(maid, o, a.json == null ? null : new OutcomeFiles.Def(a.routineName, a.hash, a.json), now);
         } catch (RuntimeException ex) {
             warn(ex);
@@ -1091,6 +1097,7 @@ public final class Outcomes {
     private static void write(EntityMaid maid, JsonObject o, @Nullable OutcomeFiles.Def def, long now) {
         MinecraftServer server = maid.getServer();
         if (server == null) return;
+        TrackRecord.written(maid, o, now); // 0.25.0: her track record, and an unusual errand's detail for its report
         OutcomeFiles.write(server, maid.getUUID(), o, def, now, days());
     }
 

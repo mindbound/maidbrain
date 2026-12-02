@@ -187,6 +187,8 @@ public final class OutcomeFiles {
     public static void move(MinecraftServer server, UUID from, UUID to) {
         if (from.equals(to)) return;
         flush();
+        TrackRecord.forget(from); // 0.25.0: read again from the moved file
+        TrackRecord.forget(to);
         Path a = file(server, from), b = file(server, to);
         try {
             if (!Files.isRegularFile(a)) return;
@@ -264,6 +266,7 @@ public final class OutcomeFiles {
     /** For the self-test: the next write to this file prunes it again (as at the first write of a run). */
     public static void forget(MinecraftServer server, UUID maid) {
         flush();
+        TrackRecord.forget(maid);
         synchronized (OutcomeFiles.class) {
             DEFS.remove(file(server, maid));
             MODS.remove(file(server, maid));
