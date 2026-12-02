@@ -22,7 +22,8 @@ container step whose start was recorded twice lists its kind twice (told to Core
 what found it; the check for it was added afterwards. Then the 321 lines of 0.24.2's self-test run (0 wrong: the
 flaw is mended), the first 17 lines of play (0 wrong; read by eye as well), and the 324 lines of 0.24.3's
 self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 the 44 lines of play and on
-2026-12-01 the 58 (0 wrong both times), on 2026-12-02 the 65 (0 wrong).
+2026-12-01 the 58 (0 wrong both times), on 2026-12-02 the 65 and in the evening the 85 (0 wrong both times;
+the first marks, `gain_at` and version line of play among them).
 
 Since 0.25.1 a line can be her master's word on an outcome (`kind` `feedback`: `on` names the errand, run or step
 line, `verdict` is good, bad or stop). The reader checks these lines and prints the marks; no figure of the
@@ -38,6 +39,8 @@ that as the likely reason.
 log: before each step line it says the step's ticks from the lines above only, then scores itself against the
 line and learns from it. Run on the lead's 65 lines on 2026-12-02; the figures and what they are worth are in
 the note ("The backtest"). The models were chosen after those lines were read, so only later lines test them.
+The first that did, lines 66 to 85 (2026-12-02, evening): on the steps that are not waits, 12 ticks in the middle
+where it had been 4; the note's last section has the scoring. The script is unchanged since, on purpose.
 
 `master_against_recording.py RECORDING OUTCOMES` sets a step line's `master.seen` and `master.nearest` (0.24.3)
 against a recording of her senses of the same stretch of play. Run on the recording of 2026-11-30: nine steps,

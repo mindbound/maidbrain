@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-02, 11:48 (the first `feedback` lines the game wrote, read by eye in Core's copy of 0.25.1's self-test: as specified; what Planner asks of the lead's next run).
+Last updated: 2026-12-02, 23:33 (the fifth test: the first 20 lines of 0.25.1 with a recording, scored against what the step models had said: 8 of 16 held, 5 missed; a want to Core: the crops' growth stages on Work as lines).
+Before that: 2026-12-02, 11:48 (the first `feedback` lines the game wrote, read by eye in Core's copy of 0.25.1's self-test: as specified; what Planner asks of the lead's next run).
 Before that: 2026-12-02, 11:29 (the lead: the crops were left alone on day 64 as well, so both harvests behind "she cuts what is ripe as she begins" are her own; eb82c74 committed).
 Before that: 2026-12-02, 10:55 (0.25.0 and 0.25.1 read: her track record and her master's marks, a new line kind `feedback`; the first step models drafted and tried on her 65 lines: `planner/step-models.md`).
 Before that: 2026-12-01, 18:04 (0.24.8 and 0.24.9 read: version lines in the log, as asked; the way down from the lookout found and mended; what to look for in the next lines of play).
@@ -717,11 +718,31 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       route (the same to a tick or two each time, −5 to +80 between routes), so the simulator's doubt about a walk
       is about ground she has not walked; a chest's memory went wrong by who else was at it, never by its age;
       left alone she cuts what is ripe as she begins (days 63 and 64, both left alone by the lead's word), in
-      ten ticks a crop, and the time asked beyond that is waiting; how many crops will be ripe when she has not looked cannot be said from four intervals.
+      ten ticks a crop, and the time asked beyond that is waiting; how many crops will be ripe when she has not
+      looked cannot be said from four intervals.
     - **For Design A it fixes:** one model per step kind, pure, beside `routine/Spec`; the learned store keyed by
       route and version, place, and routine and version; predictions in the log's shape and never written to it;
       the backtest as the first scoring. It will need from Core, not asked now: the pathfinder's estimate for a
       walk not begun, and a snapshot of what she believes.
+  - **The fifth test (2026-12-02, 23:26; the lead: "The new recording is in").** Lines 66 to 85, the first of
+    0.25.1: Harvest Time (½ h), a put-away, Lookout, five marks (all good), a recording over all of it; hands off
+    the field, by the lead's word beforehand. None of the 85 lines wrong. In the notes: "The fifth test"
+    (`outcome-log-fields.md`) and "Scored: lines 66 to 85" (`step-models.md`).
+    - **Scored against what was said beforehand: 8 of 16 held, 5 missed, 1 half, 2 not or hardly tested.** Held:
+      Wheat = the crops ripe as she begins (7 of 7, a third case and the first said in advance), the Take, the
+      storage room's chests, storage room to Field, both runs' ticks over their steps, the walk down. Missed: the
+      bunker's chests (83 where 96), bunker to storage room (162 where 157), home to the storage room (61 where
+      75), `gain_at.last` (180 for 7 crops).
+    - **The script on the new steps, without the waits: 12 ticks in the middle, 6.2% of the step** (8 steps),
+      where it was 4 ticks and 2.6% on the lines the models were chosen on. The worst is 23 where it was 85: that
+      is Core's estimate, which now has the climb (+15 on 401) and the way down (−4 on 325) in it.
+    - **For draft 2, not made yet** (the script stays as committed until more lines are in): the time at the
+      chests by version too, or as walks between standing spots; "what the route took before" only where the
+      distance is the same; the rule that she is home at the edge of her home area; the time a harvest needs is
+      when her bag last grew, not when she last cut.
+    - **A want to Core (23:32):** the count of crops at each growth stage in `crops` and `crops_end`, so that the
+      field's growth between harvests can be learned (7 ripe after 5,723 ticks, 3 after 13,563: it is not of one
+      age). Told, nothing asked: bunker to storage room now 16 over its estimate; the bunker's chests 83 ticks.
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker, read by eye and run through the backtest when
@@ -979,7 +1000,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796204860000 on 2026-12-02).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796247150000 on 2026-12-02).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

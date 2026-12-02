@@ -600,6 +600,40 @@ and scores itself. On the 65 lines: half the steps within 2 ticks, nine in ten w
 that is and is not worth is in the note. It adds rows to "what to look for in the next lines" (its last
 section), written before there are any.
 
+### The fifth test (2026-12-02, evening): the first lines of 0.25.1
+
+Lines 66 to 85, game day 64, with a recording over all of it (8,583 ticks). The lead beforehand: hands off her
+work in the field. A Harvest Time run (½ h), a put-away of the seeds, a Lookout run, five marks. The reader
+finds none of the 85 lines wrong; the new ones were read by eye first.
+
+| New in these lines | As it reads |
+|---|---|
+| The version line (0.24.8) | line 66, `mod` `0.25.1`, before the first line the version wrote: as specified |
+| `gain_at` (0.24.6) | on the Work as: `first` 20, `last` 180, for 7 Wheat and 20 seeds |
+| `crops_end` after her own cuts (0.24.6) | nothing ripe of 24 (right); `age` 430 of the step's 500 ticks |
+| `feedback` (0.25.1), the first of play | five lines: two on steps of the run, two on the run itself (the later counts), one on the Lookout run; all `good`, one with a note; each `on` names a line above it |
+| The climb in the estimate (0.24.7) | 401 estimated, 416 taken, over 96 blocks: +15, where the hillside was +69 to +80 |
+| The way down (0.24.9) | 325 estimated, 321 taken: −4, where it was +45 to +51 |
+
+- **`master` against the recording:** eleven steps inside it, the largest difference 2 ticks; no step's
+  `nearest` above the recording's.
+- **What was said beforehand, scored:** in `planner/step-models.md` ("Scored: lines 66 to 85"). Of the four
+  things this note had said to look for: the walk down held; the level routes did not all stay where they were
+  (bunker to storage room +16 where +5 or +6); `gain_at.last` is not at ten ticks a crop; `crops_end` has
+  nothing ripe but no small `age`.
+- **How two fields are to be read, corrected:** `gain_at.last` is when her bag last grew, which was about a
+  hundred ticks after her last cut here (she stood still from the 88th tick; her memory of the field dates
+  from the 70th). `crops_end.age` is the time since she last looked at or cut the crops; after her own cuts the
+  count is right whatever the age.
+- **The recording cannot time her cuts any more:** since 0.24.6 her own harvest is no news to her ears, so no
+  `heard` record carries it. What she heard in the Work as were a sprinkler and butterflies.
+- **Asked of Core as a want (23:32):** the count of crops at each growth stage in `crops` and `crops_end`
+  (her memory has each crop's stage; the line has only how many are ripe). 7 were ripe 5,723 ticks after the
+  harvest before and 3 after 13,563: the field is not of one age, and without the stages its growth cannot be
+  learned from the lines.
+- **Told to Core, nothing asked:** bunker to storage room 146 estimated and 162 taken where it was 152 and 157;
+  the bunker's chests in 83 ticks where 96.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by
