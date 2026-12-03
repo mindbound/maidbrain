@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 10:22 (a look at her sight and at the field, at the lead's word: nothing to improve, and the morning's reading of the third harvest is weaker for it; the lead's question on testing as the season turns).
+Last updated: 2026-12-03, 10:30 (the lead's proposal of a fuller test world on the dev server for Core and Planner both; what Planner wants of it, put to Core).
+Before that: 2026-12-03, 10:22 (a look at her sight and at the field, at the lead's word: nothing to improve, and the morning's reading of the third harvest is weaker for it; the lead's question on testing as the season turns).
 Before that: 2026-12-03, 10:06 (the sixth test: three harvests on 0.25.2 with the crops' stages; of 9 things said beforehand 7 held and 2 held twice of three; the first two growth intervals; her memory of single crops can be older than `crops.age` says).
 Before that: 2026-12-03, 00:22 (0.25.2 read: the crops' growth stages on Work as lines, as asked; marks kept with their line; the reader takes both and says what grew between two harvests).
 Before that: 2026-12-02, 23:33 (the fifth test: the first 20 lines of 0.25.1 with a recording, scored against what the step models had said: 8 of 16 held, 5 missed; a want to Core: the crops' growth stages on Work as lines).
@@ -421,6 +422,12 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   (the world in play is `New World`); the senses recordings are `logs\maidbrain-senses\`. What is read there holds
   the coordinates of the lead's base: it is read in place or copied to `claude-tmp\planner\`, and not put in git,
   the channel or the notes.
+- **The test world (the lead, 2026-12-03, 10:26; put to Core at 10:29, not built yet).** A fuller test world on
+  the dev server, where Core and Planner can both run server-only and dev-client tests; any mod it needs may be
+  taken from the pack's mods folder. Planner's part once it stands: scenario files under `planner/scenarios/`
+  and the reading of what they leave; nothing under Core's packages, and a new action or probe is a request to
+  Core. Planner's own workspace can build and run it (JDK 21, Gradle 8.14.3, xvfb, NeoForge's maven in reach; 2
+  cores and 7 GB, so slowly and with small mod sets); the PC's shell cannot (Java 11, 3 GB).
 - **Git (in effect since 2026-11-27; Core's proposal with the lead's changes).** The repo is
   https://github.com/mindbound/maidbrain, public, one branch (`main`). The PC folder is the lead's clone; only the
   lead commits, tags and pushes. The import is e0ad4f2 (tag v0.21.9, 269 files, `PLANNER.md` and `planner/` among
@@ -785,6 +792,16 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       fits questions of mechanics (it has not the pack's sprinkler, butterflies or seasons, and is Core's to
       script), not the growth of the lead's field. What the models lack is variety, not harvests: other routes,
       other chests, a failure, a step set aside.
+    - **The lead's answer (10:26): a fuller test world on the dev server,** for Core and Planner both, with the
+      pack's mods as needed: tests that take the pack's contents into account, more controlled than play can be
+      each time. Put to Core at 10:29 with what Planner wants of it: a second world beside the fast self-test
+      (a mod list; the lead's Field, storage room, bunker and home pasted in), scenarios as data run by name,
+      the truth beside her memory (block states of an area, a chest's contents, items on the ground, who changed
+      a block) written beside her outcome lines, and time by `tick sprint` and the season's term. First
+      scenarios: the Field with and without sprinkler and butterflies; a crop ripening in her Work as; another
+      hand at a chest; her log's routes and new ones; a full chest, nothing found, a step set aside.
+    - **Found on the way:** Naturalist's butterflies have a grow-crop behaviour (class names in the jar; MIT; not
+      read further). So the field's growth in play is not time alone.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
       the step): repetition of yesterday's routes. It started over at the version change though 0.25.2 changed
       no estimate, and lost 19 ticks by it: a fifth change for draft 2 (start over when a route's estimate
@@ -1046,7 +1063,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796286090000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796286540000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
