@@ -27,3 +27,9 @@ Energetics machines as iron blocks, WariumCE's hard dirt as dirt, TLM's picnic m
 The bunker's glass keycard door is kept as it is (Create: Lights & Controls runs on the dev server; `confirm=false`);
 its desk is a smooth stone block, its folding chair an oak fence; Create's turbines, TFMG and Electro Energetics
 machines iron blocks; Biomes O' Plenty's bushes and Farm & Charm's sprinkler air.
+
+The test world (2026-12-03): `export_base.py` writes `src/selftest/resources/maidbrainselftest/testworld/base-new-world.txt.gz`
+(the user's base, x -48..60, z -25..32 from y 58: home, the Field, the storage room, the bunker, the Lookout hillside)
+from `/root/nw4/base.pkl` (`r.0.0`, `r.0.-1`, `r.-1.0`, `r.-1.-1` copied out of the save on 2026-12-03 after the session
+that ended 09:52). A block of a mod the test world loads is written "real|stand-in" (TestWorld falls back to the
+stand-in when that mod isn't there); the rest as in `export_bunker.py`.

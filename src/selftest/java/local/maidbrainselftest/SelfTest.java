@@ -49,7 +49,7 @@ public final class SelfTest {
     static final Logger LOG = LogUtils.getLogger();
     private static int pass, fail;
 
-    public SelfTest() {
+    public SelfTest(net.neoforged.bus.api.IEventBus modBus) {
         if (FMLEnvironment.dist.isClient()) {
             if (Boolean.getBoolean("maidbrain.clienttest")) ClientTest.init();
             if (Boolean.getBoolean("maidbrain.scenes")) ScenesClient.register(); // the scenes' player side (./gradlew runClientscenes)
@@ -57,6 +57,10 @@ public final class SelfTest {
         }
         if (Boolean.getBoolean("maidbrain.scenes")) { // 0.23.3: Planner's scripted scenes (./gradlew runScenes), not the self-test
             Scenes.register();
+            return;
+        }
+        if (!System.getProperty("maidbrain.testworld", "").isBlank()) { // the test world's scenes (./gradlew runTestworld), not the self-test
+            TestWorld.register(modBus);
             return;
         }
         NeoForge.EVENT_BUS.addListener(SelfTest::onStarted);

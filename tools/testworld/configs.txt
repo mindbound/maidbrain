@@ -1,0 +1,9 @@
+# The pack's config files the test world takes as they are (run-testworld/config), copied by fetch.sh.
+eclipticseasons-common.toml
+eclipticseasons-startup.toml
+eclipticseasons-mixins.toml
+eclipticseasons_multimodpatch-common.toml
+farm_and_charm-common.toml
+farm_and_charm-startup.toml
+naturalist-server.toml
+lithium.properties

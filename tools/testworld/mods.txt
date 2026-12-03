@@ -1,0 +1,15 @@
+# The test world's mods (run-testworld/mods), copied from the pack's mods folder by fetch.sh, never committed. A line is
+# the start of a jar's name; the newest jar that matches is copied. Grown as scenes need it (stage 1, 2026-12-03: what
+# the Field needs, Touhou Little Maid, and Create with Lights & Controls for the bunker's keycard door).
+touhoulittlemaid-
+create-1.21.1-
+create-lights-and-controls-
+EclipticSeasons-
+Ecliptic-Seasons-MultiMod-Patch-
+letsdo-farm_and_charm-
+architectury-
+naturalist-
+lithium-neoforge-
+BiomesOPlenty-
+GlitchCore-
+TerraBlender-

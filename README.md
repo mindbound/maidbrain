@@ -1529,6 +1529,20 @@ PC can't build.
 
   42 rounds, about a minute and a half; it closes the client when done. `-PscenesSeed`, `-Pscenes` and
   `-ProundsPerScene` as for `runScenes`.
+- `./gradlew runTestworld -Pscene=field-growth` (the test world, stage 1, 2026-12-03): a scene on a dev server in
+  `run-testworld/` with the pack's own mods that matter at your base (`tools/testworld/mods.txt`: Touhou Little Maid,
+  Create with Lights & Controls, Ecliptic Seasons with its MultiMod Patch, Farm & Charm, Naturalist, Biomes O' Plenty,
+  Lithium; copied from your instance by `tools/testworld/fetch.sh`, never committed) on your base pasted at its own
+  coordinates (x -48..60, z -25..32: home, the Field, the storage room, the bunker, the Lookout hillside; blocks of
+  mods it doesn't load as vanilla stand-ins), in its own biome (Biomes O' Plenty's shrubland). Random ticks run at the
+  game's rate (the box's chunks are forced as ticking); game time runs in sprint mode. Each run leaves
+  `run-testworld/runs/<scene>-<stamp>/` with a manifest and the truth: what the world held, as the scene probes it.
+  The first scene, `field-growth`: your Field from its ages as copied, left alone a day at a time in a summer and in
+  your autumn term, with and without the sprinkler and butterflies; every crop's age and its farmland's moisture
+  sampled, every change with its cause. In your autumn term the wheat gains about 0.1 stage a crop between two harvests
+  by itself (random ticks reach it a fifth as often as in summer); Naturalist's butterflies grow crops 2 to 5 stages at
+  once and most likely account for most of what you see; the sprinkler matters in summer, hardly in autumn. Details
+  and the table in `tools/testworld/README.md`.
 - `./gradlew runSelftest`: a dedicated dev server (fresh flat world) with TLM in `run-selftest/mods`. It spawns six
   maids (in range, far, someone else's, dead, in the Nether) for a stand-in player and checks the link's reach, the maid
   list, the history lines, the history pushes, sending through TLM's real chat call (no LLM site is set up there, so
