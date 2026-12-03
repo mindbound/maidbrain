@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 16:03 (Core's scene `harvest` read and 36 more harvests run: her picture of the field is right, Wheat is her count plus the late ripe crops she gets to; four things found for Core; the 0.26.0 spec drafted: `planner/routines-phase3-spec.md`).
+Last updated: 2026-12-03, 16:51 (why `gain` under-read with a full bag: what she picks up past her backpack's slots goes to her hands, which the log does not count; the lead's Harvest Time with all seeds stored, checked in the test world and handed to him).
+Before that: 2026-12-03, 16:03 (Core's scene `harvest` read and 36 more harvests run: her picture of the field is right, Wheat is her count plus the late ripe crops she gets to; four things found for Core; the 0.26.0 spec drafted: `planner/routines-phase3-spec.md`).
 Before that: 2026-12-03, 15:17 (the test world runs in Planner's workspace, at the lead's word; two runs of its own: the field by itself through all 24 solar terms, and butterflies in the cold terms).
 Before that: 2026-12-03, 15:05 (Core's test world, stage 1, and its first run read: the field's own growth is slow and even, butterflies make crops ripe outright; 0.25.3 read; Planner's workspace compiles the mod).
 Before that: 2026-12-03, 10:30 (the lead's proposal of a fuller test world on the dev server for Core and Planner both; what Planner wants of it, put to Core).
@@ -1132,7 +1133,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796306580000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796309460000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

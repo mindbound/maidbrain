@@ -778,6 +778,12 @@ rebuilt from the changes (they give every sample back), her counts beside them, 
    with the card and the Wheat that fills the six slots she has without a backpack, and what she picked up
    went where the log does not count (her hands or further slots): the lines said 5 and 0 seeds where the truth
    says 16 and 12, with `bag_left` false. The other 37 runs agree with the truth to the seed.
+   **The cause, checked at 16:50 at the lead's question:** it is her hands. TLM picks an item up into
+   `getAvailableInv(false)`, which is her backpack's slots and then her two hands; `Outcomes.bag` reads
+   `getAvailableBackpackInv`, the slots alone. Without a backpack item she has 6 slots (12, 24 and 36 with the
+   three backpacks): the card, the Wheat and four stacks of seeds fill them, and the sums fit to the seed (251
+   seeds after the Take: 5 more fit, 11 went to her hand; then 256: none fit, 12 went to her hand). Nothing was
+   lost in the world; the log looked in one place too few.
 2. **Field to the bunker: 9 of 27 walks ran 19 to 41 ticks over the estimate,** the other 18 within 3, from the
    same spots (the same block gave 1 under and 28 over). Plans and blocks walked are alike. In the one followed
    through the recording she spent the first 40 ticks within four blocks of where she stood, moving away from
@@ -792,4 +798,11 @@ Harvest Time stores what it took (16 seeds) and keeps what the harvest gave, so 
 about 2.7 for every Wheat. Without a backpack she has six slots; past four stacks of seeds there is no room
 for more, and after that none for the Wheat. Play is far from that (she had 18 after the morning's harvests
 and they were put away by hand); a last step that stores all Wheat Seeds would keep it so.
+
+The lead knew of it and asked for the corrected JSON (16:47): his version 7 with the last step's item changed
+from `taken` to all Wheat Seeds, layout untouched, in `claude-tmp\planner\harvest-time-v8.json`. Checked that
+the save's newest version is the 7 the scene copies, and run in the test world before it went to him (six
+harvests, three butterflies): every run done, nothing on her at a run's end, the storage room's seeds from 64
+to 138, the Wheat in the bunker. The editor's Import would save it under a new name; pasted into the JSON view
+of Harvest Time and saved, it is that routine's next version.
 
