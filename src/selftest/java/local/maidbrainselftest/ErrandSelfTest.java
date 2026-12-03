@@ -247,6 +247,7 @@ final class ErrandSelfTest {
         RoutineSelfTest.forceChunks(bx, bz); // 0.17.0: routines
         RouteSelfTest.forceChunks(bx, bz); // ... and the stretch of the user's world (0.16.1)
         LookoutSelfTest.forceChunks(bx, bz); // 0.24.7: ... and the Lookout routine's hillside
+        BunkerSelfTest.forceChunks(bx, bz); // 0.25.3: ... and the way out of the bunker
     }
 
     static void setUpWorld() {
@@ -1519,6 +1520,15 @@ final class ErrandSelfTest {
         return momiji.getMaxHealth();
     }
 
+    /**
+     * 0.25.3: her health when she decided to fall back, as words match it: set to 30 %, or a point more when she healed
+     * one before Safety's next look (a full run of 0.25.3 had 7/20 for 6/20 in three checks; she regenerates).
+     */
+    static String hurt() {
+        int at = (int) Math.ceil(max() * 0.3f), of = (int) Math.ceil(max());
+        return "(" + at + "|" + (at + 1) + ")/" + of;
+    }
+
     static String hp(float share) {
         return (int) Math.ceil(max() * share) + "/" + (int) Math.ceil(max());
     }
@@ -1615,12 +1625,12 @@ final class ErrandSelfTest {
             Errand e = Errands.get(momiji);
             check("safety: falling back to the bunker: walk there, then recover", e.what.equals("bunker") && e.steps.size() == 2
                     && e.steps.get(0).type() == Errand.Type.GO_TO && e.steps.get(1).type() == Errand.Type.RECOVER
-                    && e.safetyWhy.equals("badly hurt (" + hp(0.3f) + "), by Husk"), e.what + " " + e.steps + " " + e.safetyWhy);
+                    && e.safetyWhy.matches("badly hurt \\(" + hurt() + "\\), by Husk"), e.what + " " + e.steps + " " + e.safetyWhy);
             var brain = momiji.getBrain();
             check("safety: the errand's activity on (not work)", brain.isActive(Errands.ERRAND.get()) && !brain.isActive(net.minecraft.world.entity.schedule.Activity.WORK),
                     brain.getActiveActivities());
             String r = lastText(momiji, "safety");
-            check("safety: her master is told at once", r.startsWith("Falling back to bunker (") && r.endsWith(": badly hurt (" + hp(0.3f) + "), by Husk."), r);
+            check("safety: her master is told at once", r.matches("Falling back to bunker \\(.*\\): badly hurt \\(" + hurt() + "\\), by Husk\\."), r);
         });
         // 0.17.4: within a few ticks, not in the same one: TLM's melee sensor can set the Husk again in the tick she
         // turns to go (seen once, 2026-11-24), and Safety drops it on the next
@@ -1648,7 +1658,7 @@ final class ErrandSelfTest {
         });
         s.then("safety: recovered: she reports and goes back to her usual ways", 100, () -> {}, () -> Errands.get(momiji) == null, () -> {
             String r = lastText(momiji, "errand_done");
-            check("safety: the report", r.equals("Got to safety (bunker): badly hurt (" + hp(0.3f) + "), by Husk; recovered, " + hp(0.9f) + " health now."), r);
+            check("safety: the report", r.matches("Got to safety \\(bunker\\): badly hurt \\(" + hurt() + "\\), by Husk; recovered, " + hp(0.9f) + " health now\\."), r);
             check("safety: her task is still the melee task", momiji.getTask().getUid().equals(attack), momiji.getTask().getUid());
             tHusk(momiji.blockPosition().offset(-5, 0, 0));
             momiji.setHealth(max() * 0.3f);
@@ -1705,7 +1715,7 @@ final class ErrandSelfTest {
         });
         s.then("safety: recovered where she ran to", 100, () -> {}, () -> Errands.get(momiji) == null, () -> {
             String r = lastText(momiji, "errand_done");
-            check("safety: the report (away from the danger)", r.startsWith("Got to safety (away from the danger): badly hurt (" + hp(0.3f) + "), by Husk; recovered, "), r);
+            check("safety: the report (away from the danger)", r.matches("Got to safety \\(away from the danger\\): badly hurt \\(" + hurt() + "\\), by Husk; recovered, .*"), r);
             Errands.masterOf = masterBefore;
             Places.get(server).setSafe(owner, bunkerPlace(), true);
         });

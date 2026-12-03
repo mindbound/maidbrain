@@ -69,7 +69,7 @@ public final class LiveTerrain extends Terrain {
     @Nullable
     @Override
     public PathType levelDoor(BlockPos pos) {
-        return maid == null ? null : Doors.pathType(maid, level, pos, null);
+        return maid == null ? null : Doors.planType(maid, level, pos); // 0.25.3: an open keycard door planned shut
     }
 
     @Nullable

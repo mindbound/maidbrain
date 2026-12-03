@@ -72,7 +72,7 @@ public final class SnapshotTerrain extends Terrain {
                             BlockState st = section.getBlockState(lx, ly, lz);
                             if (!Doors.needsLevel(st)) continue;
                             p.set((cx << 4) + lx, (sy << 4) + ly, (cz << 4) + lz);
-                            PathType t = Doors.pathType(maid, level, p, null);
+                            PathType t = Doors.planType(maid, level, p); // 0.25.3: an open keycard door planned shut
                             if (t != null) s.doors.put(p.asLong(), t);
                         }
                     }

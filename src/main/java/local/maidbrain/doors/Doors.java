@@ -172,6 +172,26 @@ public final class Doors {
         return can ? PathType.DOOR_WOOD_CLOSED : null;
     }
 
+    /** 0.25.3: off only in the self-test, to show the old way beside the new. */
+    public static volatile boolean openKeycardPlannedShut = true;
+
+    /**
+     * 0.25.3: for her own pathfinder ({@link local.maidbrain.path.Terrain#levelDoor}): as {@link #pathType}, but an open
+     * keycard door she could open is planned shut, with a door's cost. It shuts itself 100 ticks after it opened, so a
+     * walk planned through it while it's open often meets it shut: in play her walk out of the bunker was planned
+     * while the door she had come in by was still open, 83 ticks after she got to the chests, and it shut as she got
+     * to it (162 ticks against 146, four times out of four; reproduced on the dev server's copy of the bunker).
+     */
+    @Nullable
+    public static PathType planType(EntityMaid maid, BlockGetter getter, BlockPos pos) {
+        BlockState state = getter.getBlockState(pos);
+        if (on() && openKeycardPlannedShut && kind(state) == Kind.KEYCARD && isOpen(state) && maid.getConfigManager().isOpenDoor() && maid.level() instanceof ServerLevel level) {
+            BlockPos base = base(state, pos);
+            if (!refused(maid, base, level.getGameTime()) && Keycards.cardFor(maid, level, base) != null) return PathType.DOOR_WOOD_CLOSED;
+        }
+        return pathType(maid, getter, pos, null);
+    }
+
     static boolean thinOrEmpty(VoxelShape shape) {
         if (shape.isEmpty()) return true;
         AABB b = shape.bounds();

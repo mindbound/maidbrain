@@ -20,3 +20,10 @@ Paths are hard-coded for the run of 2026-11-22; change the box and the file name
 made with `extract.py`'s loop over that box from `r.0.0`, `r.-1.0`, `r.0.-1` and `r.-1.-1` (copied out of the save on
 2026-12-01). Its stand-ins add Atmospherics' fallen leaves, pipes, shafts and small furniture as air, Create and Electro
 Energetics machines as iron blocks, WariumCE's hard dirt as dirt, TLM's picnic mat as a carpet.
+
+0.25.3: `export_bunker.py` writes `src/selftest/resources/maidbrainselftest/bunker-new-world.txt.gz` for `BunkerSelfTest`
+(the bunker and the storage room, x 10..52, z -20..22 from y 58, no river data) from `/root/nw3/bunker.pkl`, made with
+`extract.py`'s loop over x 0..60, z -30..30, y 58..95 from `r.0.0` and `r.0.-1` (copied out of the save on 2026-12-03).
+The bunker's glass keycard door is kept as it is (Create: Lights & Controls runs on the dev server; `confirm=false`);
+its desk is a smooth stone block, its folding chair an oak fence; Create's turbines, TFMG and Electro Energetics
+machines iron blocks; Biomes O' Plenty's bushes and Farm & Charm's sprinkler air.

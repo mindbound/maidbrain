@@ -70,6 +70,9 @@ final class RoutineSelfTest {
     static EntityMaid bea;
     static int x0, z0;
     static long mark;
+    /** 0.25.3: TLM's tasks' farm walks left to TLM's pathfinder, before "rt work". */
+    static long farmFallbacks;
+    static final String FARM_FALLBACK = "TLM's tasks, TLM's found a way hers didn't (no way to the goal)";
     static boolean walkedBack;
     static java.util.function.BiFunction<net.minecraft.server.MinecraftServer, java.util.UUID, net.minecraft.server.level.ServerPlayer> quietOwners;
     static java.util.function.Predicate<local.maidbrain.report.ReportWording.Request> quietStarter;
@@ -748,6 +751,7 @@ final class RoutineSelfTest {
 
         u.then("routines: Work as switches her task", 400, () -> {
             begin();
+            farmFallbacks = local.maidbrain.path.PathTrace.fallbacks(FARM_FALLBACK);
             Runner.setTaskRoutine(aya, "");
             aya.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
             // 0.24.2: a household place where she works, for the outcome log's Work as line (removed after)
@@ -771,6 +775,14 @@ final class RoutineSelfTest {
                 WorkAs.TICKING.remove();
             }
             check("routines: ... and not outside her brain's tick (her home mode as it is)", !aya.isHomeModeEnable() && WorkAs.realHomeMode(aya) == aya.isHomeModeEnable(), aya.isHomeModeEnable());
+            // 0.25.3: a walk of TLM's Farm task to the Farmland under a crop is her pathfinder's, to where she stands on it
+            BlockPos land = patch.getFirst().below();
+            var nav = aya.getNavigation();
+            var p = nav.createPath(land, 0);
+            check("path (0.25.3): in Work as, a walk of TLM's task to a Farmland block is planned by her pathfinder (TLM's tasks' scope), to the block itself (where she stands on it), reached",
+                    nav instanceof local.maidbrain.path.MaidBrainNavigation mb && mb.scope() == local.maidbrain.path.MaidBrainNavigation.Scope.TASKS
+                            && p instanceof local.maidbrain.path.BrainPath && p.canReach() && p.getTarget().equals(land),
+                    (p == null ? "no path" : p.getClass().getSimpleName() + " to " + p.getTarget() + ", reach " + p.canReach()) + "; " + local.maidbrain.path.PathTrace.stats());
         });
 
         u.then("routines: ... and back after it", 900, () -> {}, () -> Errands.get(aya) == null, () -> {
@@ -784,6 +796,8 @@ final class RoutineSelfTest {
                     harvested + " / " + control);
             check("routines: ... the one outside left", level.getBlockState(cropOut).is(Blocks.WHEAT) && ((CropBlock) Blocks.WHEAT).getAge(level.getBlockState(cropOut)) == 7,
                     level.getBlockState(cropOut));
+            check("path (0.25.3): ... and none of the Farm task's walks (hers or Bea's) went to TLM's pathfinder for want of a way (0.25.2: some did)",
+                    local.maidbrain.path.PathTrace.fallbacks(FARM_FALLBACK) == farmFallbacks, local.maidbrain.path.PathTrace.stats());
             local.maidbrain.outcomes.OutcomeFiles.flush();
             com.google.gson.JsonObject work = null;
             for (var o : local.maidbrain.outcomes.OutcomeFiles.read(server, aya.getUUID()))

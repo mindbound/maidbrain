@@ -165,7 +165,8 @@ public final class Judge {
         if (!tr.doorsOn()) return 0;
         Doors.Kind k = Doors.kind(st);
         if (k == Doors.Kind.NONE) return 0;
-        if (Doors.isOpen(st) || !tr.openDoors()) return DOOR;
+        if (!tr.openDoors()) return DOOR;
+        if (Doors.isOpen(st) && k != Doors.Kind.KEYCARD) return DOOR; // 0.25.3: an open keycard door is planned shut when she can open it (it shuts itself)
         boolean can = switch (k) {
             case USE -> !tr.refused().contains(Doors.base(st, p.set(x, y, z)).asLong());
             case KEYCARD, POWERED -> t.levelDoor(p.set(x, y, z).immutable()) == PathType.DOOR_WOOD_CLOSED;

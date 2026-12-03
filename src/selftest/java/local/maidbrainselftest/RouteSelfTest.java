@@ -306,6 +306,7 @@ final class RouteSelfTest {
             check("route: the watch for circling noted nothing on these walks (no false alarms)", n == 0, n + " noted");
         });
         LookoutSelfTest.add(s); // 0.24.7: the Lookout routine's hillside
+        BunkerSelfTest.add(s); // 0.25.3: the walk out of the bunker, through its keycard door
         return s;
     }
 }

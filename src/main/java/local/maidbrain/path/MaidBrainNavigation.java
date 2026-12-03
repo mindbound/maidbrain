@@ -775,23 +775,37 @@ public class MaidBrainNavigation extends MaidPathNavigation {
      * trace, found by Planner, 2026-12-01). For her errands (and getting to safety, sitting back down) she now plans to
      * where she stands on it in her search's terms, and to a block she uses from beside it (a container, anything with a
      * block entity, a door, a gate, a trapdoor) also from beside it, a block higher or lower too: a chest under a shelf
-     * is reached from its side. Going back to sit where she sat, only the spot itself. TLM's walks and her pathfinder
-     * switched off keep the game's way.
+     * is reached from its side. Going back to sit where she sat, only the spot itself. Following her master and her
+     * pathfinder switched off keep the game's way.
+     * <p>
+     * 0.25.3: TLM's tasks' walks too, where she stands on the block only (not from beside it, which would move where
+     * TLM's tasks stand). TLM's Farm task walks to the Farmland under a crop; the game moved that goal up into the crop,
+     * where her search never stands her, so each such walk was a search with no way to the goal and then TLM's
+     * pathfinder: 10 of about 120 walks in the user's 14 minutes of play on 0.25.2, all of them these (`path stats`).
      */
     @Nullable
     @Override
     public Path createPath(BlockPos pos, int accuracy) {
-        if (on() && level instanceof ServerLevel && level.isLoaded(pos) && scope() == Scope.OWN) {
-            Set<BlockPos> goals = goalsFor(pos);
-            if (goals != null && !goals.isEmpty() && ours(Scope.OWN, goals)) return createPath(goals, accuracy);
+        if (on() && level instanceof ServerLevel && level.isLoaded(pos)) {
+            Scope sc = scope();
+            if (sc != Scope.FOLLOW) {
+                Set<BlockPos> goals = goalsFor(pos, sc == Scope.OWN);
+                if (goals != null && !goals.isEmpty() && ours(sc, goals)) return createPath(goals, accuracy);
+            }
         }
         return super.createPath(pos, accuracy);
     }
 
     /** 0.24.5: her goals for a walk to this block; null where the game's own goal is one she can reach. */
     @Nullable
-    @SuppressWarnings("deprecation") // isSolid: the game's own rule for this, kept the same
     Set<BlockPos> goalsFor(BlockPos pos) {
+        return goalsFor(pos, true);
+    }
+
+    /** ... {@code beside}: also from beside a block she uses from there (her own walks; 0.25.3: not TLM's tasks'). */
+    @Nullable
+    @SuppressWarnings("deprecation") // isSolid: the game's own rule for this, kept the same
+    Set<BlockPos> goalsFor(BlockPos pos, boolean beside) {
         BlockState st = level.getBlockState(pos);
         Set<BlockPos> out = new java.util.LinkedHashSet<>();
         if (st.isAir()) { // the game's way: down to the ground, then the block above it
@@ -808,7 +822,7 @@ public class MaidBrainNavigation extends MaidPathNavigation {
         if (on != null) out.add(on);
         local.maidbrain.world.Errand e = Errands.get(maid);
         boolean sitBack = e != null && e.step() != null && e.step().type() == local.maidbrain.world.Errand.Type.SIT;
-        if (!sitBack && usedFromBeside(pos, st)) out.addAll(beside(pos));
+        if (beside && !sitBack && usedFromBeside(pos, st)) out.addAll(beside(pos));
         return out;
     }
 
