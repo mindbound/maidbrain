@@ -89,7 +89,7 @@ household's places as in play: the storage room (45 66 18) and the bunker (18 66
 waypoint); 64 Wheat Seeds in the storage room's chest, the bunker's barrels empty; the keycard door coded 4242 and her
 card in her bag (the door's code isn't in the region files). The Field as in field-growth, in one term (`-Ptwterms`,
 END_OF_HEAT) with the sprinkler (`-Ptwsprinkler`, on) and `-Ptwbutterflies` (2) spawned at flowers by the field, topped
-up to that many by the field at each run's start (`-Ptwtopup=off`: not; they wander off). The world is made anew for
+up to that many by the field at each run's start (`-Ptwtopup=off`: not; `-Ptwtopup=N`, 0.26.1: N ticks after it; they wander off). The world is made anew for
 each run of `runTestworld` (any scene).
 
 Truth: field-growth's samples and changes, and a change she made is `cause: "her"` with `what` (cut, planted,
@@ -120,8 +120,9 @@ First run, 2026-12-03 15:38 (the defaults; 13,161 ticks in about 12 seconds; `cl
   version 7 stored only what she took, so her bag filled with seeds and, full, her hands took the rest).
 - `-Ptwroutine=/absolute/path.json` runs another routine in its place (its JSON as the editor writes it; the manifest
   keeps it). With version 8's Work as given `"until": {"=": [{"ripe_at": "Field"}, 0]}` (4 harvests 3,000 ticks
-  apart, 2 butterflies): the first harvest's Work as passed at once (she hadn't seen the Field yet: `ripe_at` 0,
-  `crops_at` 0), the others ended by their until after 59, 79 and 159 of the 500 ticks.
+  apart, 2 butterflies): the first harvest's Work as passed at once (none of the Field's 24 crops was ripe at the
+  start, by the truth; corrected in 0.26.1: this said she hadn't seen the Field yet, but she knows its crops as she
+  arrives, Planner's find), the others ended by their until after 59, 79 and 159 of the 500 ticks.
 - `-Ptwtrace=N` logs the first N ticks of each walk to the bunker, a line a tick (where she is, her speed, her task,
   her activities, her walk target, her navigation's path). With it Planner's slow starts were found (12 harvests 3,000
   apart, 2 butterflies): 3 of 12 walks 26 to 53 ticks over the estimate, each with TLM's walk back into her home area
@@ -130,3 +131,11 @@ First run, 2026-12-03 15:38 (the defaults; 13,161 ticks in about 12 seconds; `cl
   replaces a walk target that isn't its own at once: all 12 walks of the same run 0 to 3 ticks under the estimate.
 - The base's export stands a barrel in for the bunker's metal desk drawer (Industrial Hellscape's, a container she
   opens in play), so the bunker has its three containers (her lines: `known` 3, `opened` 3).
+
+0.26.1:
+
+- `-Ptwtopup=N` tops the butterflies up N ticks after each run's start instead of as it starts (the first run's too, not after the last run has ended):
+  `-Ptwtopup=2500` is halfway through the default gap, so they come while she's away, as in play (Planner's ask: with
+  them coming as each run began and acting soonest after coming, crops ripened under her hands in 11 of 12 harvests of
+  version 8, play 1 in 6). Each top-up writes a truth line `topup` (`run`, `butterflies_before`, `butterflies_added`).
+  `on` (the default) is as before, `off` none.

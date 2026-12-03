@@ -311,6 +311,40 @@ final class RoutinePhase3SelfTest {
         check("phase 3: every reason key the log writes is one last_step_why knows", Spec.WHY_KEYS.keySet().containsAll(List.of("no_way", "too_long", "other_dim",
                 "no_way_master", "master_gone", "master_other_dim", "master_not_near", "nothing_left", "no_containers", "nothing_found", "bag_full", "no_room",
                 "work_off", "work_task_gone", "work_cant", "place_gone", "carries_none", "bad_value", "timeout")), Spec.WHY_KEYS.keySet());
+
+        // 0.26.1 (Planner's ask): a failed run says the key of what failed: the failed step's, bad_value, or limit
+        check("0.26.1 interp: a run that a step's failure ends fails with that step's key",
+                failedKey(read("""
+                        {"routine": "k", "steps": [{"do": "go_to", "place": "Field"}, {"do": "look_around"}]}"""), env, line -> line.startsWith("go to") ? "no_way" : null).equals("no_way"),
+                failedKey(read("""
+                        {"routine": "k", "steps": [{"do": "go_to", "place": "Field"}, {"do": "look_around"}]}"""), env, line -> line.startsWith("go to") ? "no_way" : null));
+        check("0.26.1 interp: ... one whose failure got through a Try's else too (the else's own failure)",
+                failedKey(read("""
+                        {"routine": "k", "steps": [{"do": "try", "steps": [{"do": "go_to", "place": "Field"}], "else": [{"do": "take", "items": {"item": "Stick", "count": 1}, "place": "Field"}]}]}"""),
+                        env, line -> line.startsWith("go to") ? "no_way" : line.startsWith("take") ? "nothing_found" : null).equals("nothing_found"), "");
+        check("0.26.1 interp: a value that can't be worked out outside a Try: bad_value",
+                failedKey(read("""
+                        {"routine": "k", "steps": [{"do": "stay", "hours": {"/": [1, {"in_bag": "Diamond"}]}}]}"""), env, line -> null).equals("bad_value"), "");
+        check("0.26.1 interp: the rounds' limit: limit",
+                failedKey(read("""
+                        {"routine": "k", "steps": [{"do": "repeat", "times": 100, "steps": [{"do": "note", "text": "round"}]}]}"""), env, line -> null).equals("limit"), "");
+    }
+
+    /** 0.26.1: the key a run fails with on the made-up world ("" when it doesn't fail). */
+    static String failedKey(Program p, Interp.Env env, java.util.function.Function<String, String> ends) {
+        Interp.State st = Interp.State.start();
+        for (int i = 0; i < 400; i++) {
+            st.values = 0;
+            Interp.Next n = Interp.next(p, st, env);
+            st.caught = null;
+            if (n instanceof Interp.Failed f) return f.key();
+            if (n instanceof Interp.Done) return "";
+            if (n instanceof Interp.Action a) {
+                String key = ends.apply(Render.step(a.step()));
+                Interp.actionEnded(st, key == null, key == null ? null : "it failed", key);
+            }
+        }
+        return "(no end)";
     }
 
     static Grid.Piece stepPiece(String kind) {
@@ -441,6 +475,51 @@ final class RoutinePhase3SelfTest {
             JsonObject w = step(outcomeLines(), "work_as");
             check("routines (0.26.0): ... its line: done, passed, until, ended until, worked 0", w != null && str(w, "outcome").equals("done") && str(w, "passed").equals("true")
                     && str(w, "until").equals("true") && str(w, "ended").equals("until") && w.get("worked").getAsInt() == 0, w);
+            boolean knows = local.maidbrain.outcomes.Outcomes.crops(RoutineSelfTest.aya, RoutineSelfTest.aya.blockPosition(), level.getGameTime()) != null;
+            check("routines (0.26.1): ... and what she remembered as it held, as a begun one has it: the crops she knows there, the weather",
+                    w != null && w.has("weather") && w.has("crops") == knows, knows + " " + w);
+        });
+
+        u.then("routines (0.26.1): a run that a failed step ends: its line's why is the step's", 600, () -> {
+            RoutineSelfTest.begin();
+            since = level.getGameTime();
+            run("rt fails", """
+                    {"steps": [{"do": "go_to", "place": "rt nether"}, {"do": "note", "text": "rt never noted either"}]}""");
+        }, () -> Errands.get(RoutineSelfTest.aya) == null && !RoutineSelfTest.since("errand_failed").isEmpty(), () -> {
+            List<JsonObject> ls = outcomeLines();
+            JsonObject go = step(ls, "go_to");
+            JsonObject runLine = ls.stream().filter(o -> str(o, "kind").equals("run") && str(o, "routine").equals("rt fails")).findFirst().orElse(null);
+            check("routines (0.26.1): ... the run failed, its why other_dim as the step line has it (not routine and a sentence)", go != null && runLine != null
+                    && str(runLine, "outcome").equals("failed") && runLine.has("why") && go.has("why") && runLine.get("why").equals(go.get("why"))
+                    && runLine.getAsJsonObject("why").get("key").getAsString().equals("other_dim"), runLine + " | " + go);
+        });
+
+        u.then("routines (0.26.1): a run that a bad value ends: its line's why is bad_value", 600, () -> {
+            RoutineSelfTest.begin();
+            since = level.getGameTime();
+            run("rt bad value", """
+                    {"steps": [{"do": "stay", "hours": {"/": [1, {"in_bag": "Diamond"}]}}]}""");
+        }, () -> Errands.get(RoutineSelfTest.aya) == null && !RoutineSelfTest.since("errand_failed").isEmpty(), () -> {
+            JsonObject runLine = outcomeLines().stream().filter(o -> str(o, "kind").equals("run") && str(o, "routine").equals("rt bad value")).findFirst().orElse(null);
+            check("routines (0.26.1): ... failed, why bad_value with the sentence", runLine != null && str(runLine, "outcome").equals("failed")
+                    && runLine.getAsJsonObject("why").get("key").getAsString().equals("bad_value")
+                    && runLine.getAsJsonObject("why").getAsJsonArray("args").size() == 1, runLine);
+            check("routines (0.26.1): ... and her track record words it (no bare key)", local.maidbrain.outcomes.TrackRecord.whyWords(runLine.getAsJsonObject("why")).length() > 0
+                    && !local.maidbrain.outcomes.TrackRecord.whyWords(runLine.getAsJsonObject("why")).contains("maidbrain."),
+                    local.maidbrain.outcomes.TrackRecord.whyWords(runLine.getAsJsonObject("why")));
+            // 0.26.1: 0.26.0's new keys had no words: her track record showed the bare key for a step that failed with one
+            List<String> bare = new ArrayList<>();
+            for (String k : List.of("place_gone", "carries_none", "bad_step", "bad_value", "limit", "step", "timeout", "bag_full", "work_task_gone", "work_cant", "nothing_left")) {
+                JsonObject w = new JsonObject();
+                w.addProperty("key", k);
+                com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+                a.add("rt words");
+                a.add("rt more");
+                w.add("args", a);
+                String said = local.maidbrain.outcomes.TrackRecord.whyWords(w);
+                if (said.isBlank() || said.contains("maidbrain.")) bare.add(k + ": " + said);
+            }
+            check("routines (0.26.1): ... every key a routine step or run fails with has words", bare.isEmpty(), bare);
         });
 
         u.then("routines (0.26.0): Work as until that comes true while she works: the step ends then, done", 1500, () -> {
@@ -475,6 +554,17 @@ final class RoutinePhase3SelfTest {
                     crops + " " + ripe + " " + seen);
             check("routines (0.26.0): ... a place in another dimension: no crops, never seen", env.cropsAt("rt nether") == 0 && env.cropsSeenAgo("rt nether") == Spec.NEVER, "");
         }, () -> true, () -> {});
+
+        u.then("routines (0.26.1): Work as until, already true at a patch she knows: its line has the crops she remembered", 900, () -> {
+            RoutineSelfTest.begin();
+            since = level.getGameTime();
+            run("rt until passed at patch", """
+                    {"steps": [{"do": "go_to", "place": "rt patch"}, {"do": "work_as", "task": "Farm", "hours": 0.5, "until": {">=": [{"health": []}, 1]}}]}""");
+        }, () -> Errands.get(RoutineSelfTest.aya) == null && (!RoutineSelfTest.since("errand_done").isEmpty() || !RoutineSelfTest.since("errand_failed").isEmpty()), () -> {
+            JsonObject w = step(outcomeLines(), "work_as");
+            check("routines (0.26.1): ... passed, with crops (all she knows there, as a begun one's)", w != null && str(w, "passed").equals("true") && w.has("crops")
+                    && w.getAsJsonObject("crops").get("total").getAsInt() > 0, w);
+        });
 
         u.then("routines (0.26.0): notes are kept through her draft, and from follows who wrote the steps", 5, () -> {
             RoutineSelfTest.save("rt notes", """

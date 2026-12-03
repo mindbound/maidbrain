@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.0-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.1-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -666,8 +666,9 @@ Planner's draft (`planner/routines-phase3-spec.md`).
   crops, she remembers within Work as's reach of it), `crops_seen_ago` (place, hours). They are her memory, not the
   world: crops ripen while she's away, and one look at a field may not take in every crop, so `ripe_at` is at least
   what's ripe. In the test world "work as Farm until `ripe_at(Field) = 0`" ended her half hour after 59 to 159 ticks;
-  at the first harvest she hadn't seen the Field yet, so it was 0 and she didn't work at all (`crops_at` tells the two
-  apart).
+  at the first harvest none of the Field's 24 crops was ripe, so the until held at once and she didn't work at all
+  (0.26.1, corrected: 0.26.0's notes said she hadn't seen the Field yet; she knows its crops as she arrives, Planner's
+  find).
 - **Notes** beside the steps, never run: `{"achieves": "...", "applies_when": CONDITION, "assumes": ["..."], "from":
   {"by": "master" | "maid" | "planner", "goal": "...", "model": "..."}}`. The grid has no piece for them; the editor keeps
   them through grid edits, the JSON view shows them, History says "only its notes" for a version that changed only
@@ -1258,6 +1259,11 @@ Planner on 2026-11-29).
     said 5 and no seeds where she had 16 and 12). A run line has `steps_hash` beside `hash`: the hash of its steps alone,
     the same while only its notes or its layout change, and `hands` when she held something as it began. A Take that got
     none because her bag was full fails with `bag_full`.
+  - 0.26.1 (Planner's asks): a run that failed says what failed in its `why`: the why of the step whose failure ended
+    it, as that step's own line has it (`{"key": "other_dim", "args": [...]}`), or `bad_value` (a value that couldn't be
+    worked out outside a Try) or `limit` (64 rounds, 256 actions), with the sentence; before, `routine` and a sentence.
+    A Work as whose until held as it began has `crops`, `season`, `term` and `weather` as a begun one has them: what
+    she remembered when it held.
 - A walk she leaves out has no line: the walk back when she goes straight on to the next errand, or with nowhere to
   go back to. Left out partway, its step is done and its walk ends where she turned, with `left` true and `short` what
   was left (none when it had no fixed target: her master gone).
@@ -1792,6 +1798,18 @@ PC can't build.
 
 ## Versions
 
+- **0.26.1** (2026-12-03, the user: "let's do those three now"; Planner's three asks after its run of 0.26.0): a run
+  that failed says what failed in its line's `why`: the why of the step whose failure ended it, as that step's own line
+  has it, or `bad_value` or `limit` with the sentence (it said `routine` and a sentence). A Work as whose until held as
+  it began has the `crops` she remembered then, with `season`, `term` and `weather`, as a begun one has. The test
+  world's `-Ptwtopup=N` brings the butterflies N ticks after each run's start, so they can come while she's away, as in
+  play. Found on the way: 0.26.0's new reasons (`place_gone`, `carries_none`, `bad_step`, and now `bad_value`, `limit`)
+  had no words, so her track record would have shown a bare text key for a run one of them ended; they have words now
+  (`timeout` too). Corrected: 0.26.0's notes said she hadn't seen the Field at the until run's first harvest; nothing
+  there was ripe (Planner's find). The bunker's walk out, 162 ticks against 156 planned with three boxes (Planner's
+  run): the keycard swipe of 0.25.3, left as it is (your call). Full self-test 1164 of 1164; client
+  test not rerun: nothing on the client side changed, and none of its checks reads a run line, a Work as line or her
+  track record (looked for, after 0.25.2's miss).
 - **0.26.0** (2026-12-03, the user: "let's go for A in (1), all three fixes, and the suggested names"; routines phase 3,
   parts 1 to 3, from Planner's spec `planner/routines-phase3-spec.md`): **Try**, **`last_step_why`**, **Work as until**
   on an Until piece (your choice A), **six sensors of what she remembers of a place**, and **notes** beside the steps

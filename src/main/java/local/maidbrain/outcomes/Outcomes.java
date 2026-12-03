@@ -575,6 +575,7 @@ public final class Outcomes {
             a.work.task = act.params.get("task") instanceof Program.Const c && c.value instanceof String t ? t : "";
             a.work.ended = "until";
             a.work.passed = true;
+            workContext(maid, a.work, maid.blockPosition(), now); // 0.26.1 (Planner's ask): what she remembered as it held
             close(maid, a, "done", null, null, null, now);
         } catch (RuntimeException ex) {
             warn(ex);
@@ -592,6 +593,13 @@ public final class Outcomes {
      * that read last_step_worked or last_step_why) when the failure was taken; null: it wasn't (the run fails, or its line
      * just goes out).
      */
+    /** 0.26.1: the why of a routine's failed step whose line waits to be settled (its run is about to fail), or null. */
+    @Nullable
+    public static JsonObject pendingWhy(EntityMaid maid) {
+        Pending p = PENDING.get(maid.getUUID());
+        return p == null || !p.line().has("why") || !p.line().get("why").isJsonObject() ? null : p.line().getAsJsonObject("why").deepCopy();
+    }
+
     public static void settle(EntityMaid maid, @Nullable String caught) {
         Pending p = PENDING.remove(maid.getUUID());
         if (p == null) return;
@@ -662,6 +670,16 @@ public final class Outcomes {
     /** A run ended (done, failed, stopped, cancelled): its line, once; an action of it under way or paused ends with it. */
     public static void runEnded(EntityMaid maid, Runner.Run r, String out, @Nullable Errands.Why why, @Nullable String whyText,
                                 @Nullable String who, @Nullable String how, long now) {
+        runEnded(maid, r, out, why, whyText, null, null, who, how, now);
+    }
+
+    /**
+     * A run ended. 0.26.1 (Planner's ask): a failed run's {@code why} says what failed: {@code stepWhy}, the why of the
+     * step whose failure ended it, as its own line has it; else {@code whyKey} ({@code bad_value}, {@code limit}, or the
+     * failed step's key) with {@code whyText}; without either the key stays {@code routine}, with {@code whyText}.
+     */
+    public static void runEnded(EntityMaid maid, Runner.Run r, String out, @Nullable Errands.Why why, @Nullable String whyText,
+                                @Nullable String whyKey, @Nullable JsonObject stepWhy, @Nullable String who, @Nullable String how, long now) {
         if (!on() || r.logged) return;
         r.logged = true;
         settle(maid, null); // 0.26.0: a failed step's line before its run's
@@ -687,7 +705,8 @@ public final class Outcomes {
             String sh = stepsHash(r.json);
             if (sh != null) o.addProperty("steps_hash", sh); // 0.26.0: the same while only its notes or its layout change
             o.addProperty("as", r.task ? "task" : "once");
-            tail(o, out, why != null ? why : whyText == null ? null : new Errands.Why("routine", whyText), who, how);
+            tail(o, out, why != null ? why : whyText == null ? null : new Errands.Why(whyKey == null || whyKey.isEmpty() ? "routine" : whyKey, whyText), who, how);
+            if (why == null && stepWhy != null && out.equals("failed")) o.add("why", stepWhy.deepCopy()); // 0.26.1
             o.addProperty("ticks", Math.max(0, now - r.began));
             o.addProperty("paused", r.pausedTicks + (r.pausedAt != 0 ? Math.max(0, now - r.pausedAt) : 0));
             o.addProperty("actions", r.st.actions);
@@ -819,6 +838,15 @@ public final class Outcomes {
 
     // --- Work as ------------------------------------------------------------------------------------------------------
 
+    /** A Work as line's context as it begins: the crops she remembers within reach of where she works, the season, the weather. */
+    private static void workContext(EntityMaid maid, Work w, @Nullable BlockPos at, long now) {
+        if (at != null) w.crops = crops(maid, at, now);
+        String season = local.maidbrain.context.PackContext.seasonName(maid);
+        w.season = season == null || season.equals("none") ? null : season.toLowerCase(java.util.Locale.ROOT);
+        w.term = local.maidbrain.context.PackContext.solarTerm(maid);
+        w.weather = local.maidbrain.senses.Weather.here(maid).kind();
+    }
+
     /** Her task is switched for a Work as step: what she has, the crops there, the season and the weather. */
     public static void workBegan(EntityMaid maid, Errand.Step s, long now) {
         Act a = act(maid);
@@ -830,11 +858,7 @@ public final class Outcomes {
             if (w.asked < 0) w.asked = Math.max(0, s.until() - now);
             if (w.bagStart == null) {
                 w.bagStart = bagAndHands(maid); // 0.26.0: her hands too (Planner's find: with her bag full, what she picks up goes there)
-                if (s.pos() != null) w.crops = crops(maid, s.pos(), now);
-                String season = local.maidbrain.context.PackContext.seasonName(maid);
-                w.season = season == null || season.equals("none") ? null : season.toLowerCase(java.util.Locale.ROOT);
-                w.term = local.maidbrain.context.PackContext.solarTerm(maid);
-                w.weather = local.maidbrain.senses.Weather.here(maid).kind();
+                workContext(maid, w, s.pos(), now);
             }
         } catch (RuntimeException ex) {
             warn(ex);

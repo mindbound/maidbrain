@@ -798,7 +798,7 @@ public final class TrackRecord {
         return "day " + num(o, "day") + " " + Journal.clock(num(o, "tod"));
     }
 
-    static String whyWords(JsonObject why) {
+    public static String whyWords(JsonObject why) {
         String key = str(why, "key");
         if (key == null) return "";
         JsonArray a = why.has("args") && why.get("args").isJsonArray() ? why.getAsJsonArray("args") : new JsonArray();

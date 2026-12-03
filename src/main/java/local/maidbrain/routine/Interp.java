@@ -167,7 +167,8 @@ public final class Interp {
     public record Done(boolean stopped) implements Next {}
 
     /** The run stops, failed, with why. */
-    public record Failed(String why) implements Next {}
+    /** The run failed: why, and (0.26.1, Planner's ask) its key: the failed step's, {@code bad_value}, or {@code limit}. */
+    public record Failed(String why, String key) implements Next {}
 
     private static final class OverBudget extends RuntimeException {
         OverBudget() {
@@ -250,15 +251,15 @@ public final class Interp {
                 st.failure = ee.getMessage();
                 if (catchFailure(p, st)) continue;
                 st.frames.clear();
-                return new Failed(ee.getMessage());
+                return new Failed(ee.getMessage(), "bad_value");
             }
         }
-        return new Failed("the routine's values kept failing");
+        return new Failed("the routine's values kept failing", "bad_value");
     }
 
     private static Next step(Program p, State st, Env env) {
         while (true) {
-            if (st.frames.isEmpty()) return st.failure != null ? new Failed(st.failure) : new Done(false);
+            if (st.frames.isEmpty()) return st.failure != null ? new Failed(st.failure, failedKey(st)) : new Done(false);
             Frame f = st.frames.getLast();
             List<Step> block = block(p, f.block);
             if (f.index >= block.size()) {
@@ -270,7 +271,7 @@ public final class Interp {
                 // end of a block: a loop goes round again or ends
                 if (f.kind.equals("repeat")) {
                     if (f.round < f.times) {
-                        if (f.round >= MAX_ROUNDS) return failNow(st, "the repeat reached the limit of " + MAX_ROUNDS + " rounds");
+                        if (f.round >= MAX_ROUNDS) return failNow(st, "the repeat reached the limit of " + MAX_ROUNDS + " rounds", "limit");
                         f.round++;
                         f.index = 0;
                         continue;
@@ -289,7 +290,7 @@ public final class Interp {
                                 st.frames.removeLast();
                                 continue;
                             }
-                            return failNow(st, "the while reached the limit of " + MAX_ROUNDS + " rounds");
+                            return failNow(st, "the while reached the limit of " + MAX_ROUNDS + " rounds", "limit");
                         }
                         f.round++;
                         f.index = 0;
@@ -365,7 +366,7 @@ public final class Interp {
                         f.index++;
                         continue;
                     }
-                    if (st.actions >= MAX_ACTIONS) return failNow(st, "the routine reached the limit of " + MAX_ACTIONS + " actions in one run");
+                    if (st.actions >= MAX_ACTIONS) return failNow(st, "the routine reached the limit of " + MAX_ACTIONS + " actions in one run", "limit");
                     String place = s.params.get("place") instanceof Const c && c.value instanceof String t ? t : null;
                     Items items = null;
                     if (s.params.get("items") instanceof ItemValue iv) { // 0.17.8: its count worked out now, as the step starts
@@ -417,9 +418,19 @@ public final class Interp {
         }
     }
 
+    /** A failure nothing took ends the run, with the failed step's key (or bad_value). */
     private static Next failNow(State st, String why) {
+        return failNow(st, why, failedKey(st));
+    }
+
+    private static Next failNow(State st, String why, String key) {
         st.frames.clear();
-        return new Failed(why);
+        return new Failed(why, key);
+    }
+
+    /** 0.26.1: the key of the failure that ends the run: the failed step's ({@link State#lastWhy}), else "step". */
+    static String failedKey(State st) {
+        return st.lastWhy == null || st.lastWhy.isEmpty() ? "step" : st.lastWhy;
     }
 
     /**

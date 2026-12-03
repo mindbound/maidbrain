@@ -507,6 +507,8 @@ public final class Runner {
                 }
             }
             Interp.Next n = Interp.next(r.program(), r.st, env);
+            // 0.26.1: the why of the failed step that ends the run, for the run's line, before its own line is written
+            com.google.gson.JsonObject stepWhy = n instanceof Interp.Failed ? local.maidbrain.outcomes.Outcomes.pendingWhy(maid) : null;
             // 0.26.0 (Planner's spec, section 8): a failed step's line waits for the piece after it; taken, it says by what
             if (n instanceof Interp.Failed) local.maidbrain.outcomes.Outcomes.settle(maid, null);
             else if (r.st.failure == null) local.maidbrain.outcomes.Outcomes.settle(maid, r.st.caught);
@@ -530,7 +532,7 @@ public final class Runner {
                 return false;
             }
             if (n instanceof Interp.Failed f) {
-                finished(maid, e, r, f.why(), now);
+                finished(maid, e, r, f.why(), f.key(), stepWhy, now);
                 return false;
             }
             if (n instanceof Interp.Action a) {
@@ -1003,7 +1005,16 @@ public final class Runner {
     }
 
     static void finished(EntityMaid maid, Errand e, Run r, @Nullable String failure, long now) {
-        local.maidbrain.outcomes.Outcomes.runEnded(maid, r, failure == null ? "done" : "failed", null, failure, null, null, now); // 0.24.0
+        finished(maid, e, r, failure, null, null, now);
+    }
+
+    /**
+     * The run ended: done (no failure), or failed with why. 0.26.1: for its outcome line, the key of what failed and the
+     * why of the failed step that ended it, if a step's failure did.
+     */
+    static void finished(EntityMaid maid, Errand e, Run r, @Nullable String failure, @Nullable String key,
+                         @Nullable com.google.gson.JsonObject stepWhy, long now) {
+        local.maidbrain.outcomes.Outcomes.runEnded(maid, r, failure == null ? "done" : "failed", null, failure, key, stepWhy, null, null, now); // 0.24.0
         if (maid.getOwnerUUID() != null && maid.getServer() != null) Places.get(maid.getServer()).forgetRun(maid.getOwnerUUID(), r.id); // 0.21.5
         Program.Step at = r.action();
         String where = r.failedAt != null ? r.failedAt : at == null ? null : Render.step(at);

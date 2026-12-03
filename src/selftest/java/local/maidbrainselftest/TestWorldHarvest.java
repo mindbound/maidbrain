@@ -45,7 +45,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * Wheat, store it all at the bunker, store all Wheat Seeds at the storage room; version 7 put back only what she took, so
  * her bag filled with seeds) {@code -Ptwharvests} times (3), {@code -Ptwgap} ticks apart from start to start
  * (5000, about as in play), with {@code -Ptwbutterflies} (2) of Naturalist's butterflies about from the start (topped up
- * at flowers to that many by the field at each run's start, since they wander off; {@code -Ptwtopup=off}: not), in
+ * at flowers to that many by the field at each run's start, since they wander off; {@code -Ptwtopup=off}: not; 0.26.1:
+ * {@code -Ptwtopup=N}: N ticks after each run's start instead), in
  * {@code -Ptwterms} (END_OF_HEAT, play's term) with the sprinkler {@code -Ptwsprinkler} (on). The household's places
  * are where they are in play: the storage room and the bunker (her master's marks), the Field (a waypoint on his map,
  * marked here). She is "Skadi", favorability level 3 as in play, schedule All, home mode {@code -Ptwhome} (on: her home
@@ -83,6 +84,20 @@ final class TestWorldHarvest extends TestWorldField {
     final boolean homeMode = !System.getProperty("maidbrain.testworld.home", "on").trim().equals("off");
     /** At each run's start, butterflies are added at flowers until {@code flyCount} are by the field again (they wander off). */
     final boolean topUp = !System.getProperty("maidbrain.testworld.topup", "on").trim().equals("off");
+    /**
+     * 0.26.1 (Planner's ask): {@code -Ptwtopup=N} tops up N ticks after each run's start instead (2500: halfway through the
+     * default gap), the first run's too, so that butterflies come while she's away as in play; -1: at the run's start.
+     */
+    final int topUpAt = topUpTicks(System.getProperty("maidbrain.testworld.topup", "on").trim());
+    int toppedUpRun;
+
+    static int topUpTicks(String v) {
+        try {
+            return Math.max(0, Integer.parseInt(v));
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
+    }
     /** 0.26.0: a tick-by-tick trace in the server log of the first {@code -Ptwtrace} ticks of each walk to the bunker (0: none). */
     final int traceTicks = Integer.getInteger("maidbrain.testworld.trace", 0);
     /** 0.26.0: another routine to run in its place (a JSON file's path; its "routine" names it): for trying a variant, an until say. */
@@ -121,7 +136,8 @@ final class TestWorldHarvest extends TestWorldField {
         o.addProperty("term", term);
         o.addProperty("sprinkler", sprinklerOn);
         o.addProperty("butterflies", flyCount);
-        o.addProperty("butterflies_topped_up", topUp ? "at each run's start, to " + flyCount + " by the field" : "no");
+        o.addProperty("butterflies_topped_up", !topUp ? "no" : topUpAt >= 0 ? topUpAt + " ticks after each run's start, to " + flyCount + " by the field"
+                : "at each run's start, to " + flyCount + " by the field");
         o.addProperty("maid", MAID);
         o.addProperty("home_mode", homeMode ? "on, round " + pos(HOME) : "off");
         o.addProperty("favorability", 384);
@@ -209,6 +225,8 @@ final class TestWorldHarvest extends TestWorldField {
         changes(level, her);
         if (traceTicks > 0 && her != null) walkTrace();
         if (sceneTick % sample == 0) TestWorld.truth(sample(level, "sample"));
+        if (topUp && topUpAt >= 0 && runs > 0 && toppedUpRun < runs && runStartedAt >= 0 && sceneTick - runStartedAt >= topUpAt
+                && (step == Step.RUNNING || step == Step.WAIT)) topUp(level); // 0.26.1
         if (her == null || !her.isAlive()) {
             SelfTest.LOG.error("[TESTWORLD] harvest: {} is gone ({}); the scene ends", MAID, her == null ? "never spawned" : her.getRemovalReason());
             return finishUp(level);
@@ -275,7 +293,7 @@ final class TestWorldHarvest extends TestWorldField {
         runStartedAt = sceneTick;
         runSeen = false;
         int added = 0;
-        if (topUp && runs > 1 && butterfly != null) {
+        if (topUp && topUpAt < 0 && runs > 1 && butterfly != null) {
             int near = level.getEntities(butterfly, NEAR, e -> true).size();
             added = addButterflies(level, Math.max(0, flyCount - near), new Random(seed * 1000 + 7 + runs));
         }
@@ -288,6 +306,20 @@ final class TestWorldHarvest extends TestWorldField {
         TestWorld.truth(o);
         SelfTest.LOG.info("[TESTWORLD] harvest: run {} of {} ({}), the field's stages {}, {} butterflies added", runs, ROUTINE, taken.how(), o.get("stages"), added);
         step = taken.how() == Errands.How.REFUSED ? Step.WAIT : Step.RUNNING;
+    }
+
+    /** 0.26.1: the butterflies topped up {@code -Ptwtopup} ticks after a run's start, with a truth line of their own. */
+    void topUp(ServerLevel level) {
+        toppedUpRun = runs;
+        if (butterfly == null) return;
+        int near = level.getEntities(butterfly, NEAR, e -> true).size();
+        int added = addButterflies(level, Math.max(0, flyCount - near), new Random(seed * 1000 + 7 + runs));
+        JsonObject o = sample(level, "topup");
+        o.addProperty("run", runs);
+        o.addProperty("butterflies_before", near); // by the field before the top-up (the sample's butterflies_near is after)
+        o.addProperty("butterflies_added", added);
+        TestWorld.truth(o);
+        SelfTest.LOG.info("[TESTWORLD] harvest: {} ticks into run {}, {} butterflies by the field, {} added", sceneTick - runStartedAt, runs, near, added);
     }
 
     void endRun(ServerLevel level, boolean timedOut) {
