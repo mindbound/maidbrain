@@ -46,7 +46,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * so random ticks run there with no player near, at the game's own rate (never {@code randomTickSpeed}); game time runs in
  * the game's sprint mode. Each run leaves {@code run-testworld/runs/<scene>-<stamp>/}: {@code manifest.json} (the scene,
  * its settings, the mods and their versions) and {@code truth.jsonl} (what the world held: the scene's probes), then the
- * server stops. Scenes: {@link TestWorldField} ("field-growth").
+ * server stops. Scenes: {@link TestWorldField} ("field-growth"), {@link TestWorldHarvest} ("harvest", stage 2: her on the
+ * ground, running the user's "Harvest Time"). The world itself is made anew for each run (build.gradle).
  */
 final class TestWorld {
     private TestWorld() {}
@@ -93,10 +94,11 @@ final class TestWorld {
         level = server.overworld();
         scene = switch (SCENE) {
             case "field-growth" -> new TestWorldField();
+            case "harvest" -> new TestWorldHarvest();
             default -> null;
         };
         if (scene == null) {
-            SelfTest.LOG.error("[TESTWORLD] no scene \"{}\" (scenes: field-growth)", SCENE);
+            SelfTest.LOG.error("[TESTWORLD] no scene \"{}\" (scenes: field-growth, harvest)", SCENE);
             server.halt(false);
             return;
         }

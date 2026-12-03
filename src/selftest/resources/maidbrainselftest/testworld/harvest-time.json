@@ -1,0 +1,15 @@
+{"routine": "Harvest Time", "start_at": [0, 1], "steps": [
+  {"do": "take",
+   "items": {"item": "Wheat Seeds", "count": {"value": 16, "at": [0, 0], "sides": {"right": "out"}},
+             "at": [1, 0], "sides": {"down": "out", "left": "count"}},
+   "place": {"value": "storage room", "at": [1, 2], "sides": {"up": "out"}}, "at": [1, 1]},
+  {"do": "go_to", "place": {"value": "Field", "at": [2, 0]}, "at": [2, 1]},
+  {"do": "work_as", "task": {"value": "Farm", "at": [3, 0]},
+   "hours": {"value": 0.5, "at": [3, 2], "sides": {"up": "out"}}, "at": [3, 1]},
+  {"do": "report", "text": {"value": "Wheat harvested", "at": [4, 0]},
+   "value": {"in_bag": {"item": "Wheat", "at": [4, 3], "sides": {"up": "out"}}, "at": [4, 2],
+             "sides": {"up": "out", "down": "1"}}, "at": [4, 1]},
+  {"do": "store", "items": {"item": "Wheat", "count": "all", "at": [5, 0]},
+   "place": {"value": "bunker", "at": [5, 2], "sides": {"up": "out"}}, "at": [5, 1]},
+  {"do": "store", "items": {"item": "taken", "at": [6, 0]},
+   "place": {"value": "storage room", "at": [6, 2], "sides": {"up": "out"}}, "at": [6, 1]}]}

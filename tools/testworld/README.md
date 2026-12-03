@@ -63,3 +63,53 @@ First run, 2026-12-03 (`-Ptwticks=24000 -Ptwrounds=5 -Ptwbutterflies=0,1,4`; 60 
 - The sprinkler keeps the farmland at moisture 7; without it the field dries to 0 within the day. It matters in
   summer (0.49 against 0.34), hardly in END_OF_HEAT.
 - Spawned butterflies wander: on average 0.1 to 0.3 of them were within 8 blocks of the field at a sample.
+
+The year (run by Planner in its own workspace, 2026-12-03, 15:17; its full table and reading are in
+`planner/step-models.md`, "The year, and butterflies in the cold"): the field by itself, the sprinkler in, three game
+days a term. The term sets how many random ticks reach a crop; of those, 11 to 16 in 100 grow it, spring to END_OF_HEAT.
+
+| Solar terms | One stage takes (ticks) | Planted to ripe (game days) |
+|---|---|---|
+| BEGINNING_OF_SPRING to INSECTS_AWAKENING | 24,000 to 15,400 | 7 to 4.5 |
+| SPRING_EQUINOX to GREATER_HEAT | 9,500 to 15,900 | 2.8 to 4.6 |
+| BEGINNING_OF_AUTUMN, END_OF_HEAT, WHITE_DEW | 66,500, 45,500, 64,000 | 19, 13, 19 |
+| AUTUMNAL_EQUINOX to BEGINNING_OF_WINTER | 133,000 to 192,000 | 39 to 56 |
+| LIGHT_SNOW to GREATER_COLD | one growth in 15 days | never |
+
+Four butterflies in five cold terms (WHITE_DEW to GREATER_COLD) did what they do in summer: 152 of 158 bursts left a
+crop ripe. Whether butterflies come to the field in the cold terms in play is not known (the scene spawns them).
+
+### harvest (`TestWorldHarvest`), stage 2
+
+Her on the ground (stage 2, 2026-12-03; Planner's want, the user's go): "Skadi", favorability level 3, schedule All,
+home mode round the map's Home (38 66 -4; `-Ptwhome=off`: none), runs your own routine "Harvest Time" (a copy of its
+version 7, `src/selftest/resources/maidbrainselftest/testworld/harvest-time.json`) `-Ptwharvests` times (3),
+`-Ptwgap` ticks apart from start to start (5000), and the scene ends `-Ptwafter` ticks (2000) after the last run. The
+household's places as in play: the storage room (45 66 18) and the bunker (18 66 -15), the Field (53 66 9, your map's
+waypoint); 64 Wheat Seeds in the storage room's chest, the bunker's barrels empty; the keycard door coded 4242 and her
+card in her bag (the door's code isn't in the region files). The Field as in field-growth, in one term (`-Ptwterms`,
+END_OF_HEAT) with the sprinkler (`-Ptwsprinkler`, on) and `-Ptwbutterflies` (2) spawned at flowers by the field, topped
+up to that many by the field at each run's start (`-Ptwtopup=off`: not; they wander off). The world is made anew for
+each run of `runTestworld` (any scene).
+
+Truth: field-growth's samples and changes, and a change she made is `cause: "her"` with `what` (cut, planted,
+cut_and_planted: a crop cut or planted within 3.5 blocks of her; TLM's Farm task fires no event a scene can tell
+apart); every line has `run` and `tick` (since the scene began); every sample has `her` (where she is, her task, her
+errand and what the console says she's doing, Wheat and Wheat Seeds in her bag); `run_start` and `run_end` lines have
+what's in the containers at the storage room and the bunker. Beside the truth: her outcome log
+(`outcomes-Skadi.jsonl`) and a recording of her senses from 20 ticks after she's spawned to the end
+(`senses-Skadi.jsonl`).
+
+First run, 2026-12-03 15:38 (the defaults; 13,161 ticks in about 12 seconds; `claude-tmp\claude\testworld-runs\harvest-2026-12-03_15-38-04\`):
+
+| Run | Ticks | Ripe as Work as began: hers / truth | Ripened in her half hour | Wheat gained | Ripe at its end: hers / truth |
+|---|---|---|---|---|---|
+| 1 | 1,077 | 1 / 1 | 1 (cut) | 2 | 0 / 0 |
+| 2 | 1,027 | 4 / 4 | 1 (cut) | 5 | 0 / 0 |
+| 3 | 1,017 | 3 / 3 | 3 (2 cut; the last 65 ticks before the end) | 5 | 0 / 1 |
+
+- Her count of ripe crops as she began was right each time, and her Wheat was that count plus the crops a butterfly
+  ripened while she worked: the count is a floor, as Planner read from play.
+- Her count at the step's end missed the crop that ripened 65 ticks before it ended (her memory of the field was 128
+  ticks old then).
+- The walk from the bunker to the storage room through the keycard door took 166 and 155 ticks (play: 162).

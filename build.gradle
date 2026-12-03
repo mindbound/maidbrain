@@ -84,14 +84,15 @@ neoForge {
         // run-testworld/ with the pack's mods that matter at the user's base (tools/testworld/mods.txt; copied in by
         // tools/testworld/fetch.sh, never committed) on the user's base pasted at its own coordinates; results in
         // run-testworld/runs/<scene>-<stamp>/. -Ptwticks, -Ptwrounds, -Ptwsample, -Ptwterms, -Ptwsprinkler, -Ptwbutterflies,
-        // -Ptwseed: the scene's settings (see TestWorldField).
+        // -Ptwseed: the scene's settings (see TestWorldField); -Pscene=harvest (stage 2) also -Ptwharvests, -Ptwgap, -Ptwafter,
+        // -Ptwhome, -Ptwtopup (see TestWorldHarvest).
         testworld {
             server()
             programArgument '--nogui'
             gameDirectory = project.file('run-testworld')
             loadedMods = [mods.maidbrain, mods.maidbrainselftest]
             systemProperty 'maidbrain.testworld', (project.findProperty('scene') ?: 'field-growth').toString()
-            ['ticks', 'rounds', 'sample', 'terms', 'sprinkler', 'butterflies', 'seed'].each { k ->
+            ['ticks', 'rounds', 'sample', 'terms', 'sprinkler', 'butterflies', 'seed', 'harvests', 'gap', 'after', 'home', 'topup'].each { k ->
                 def v = project.findProperty('tw' + k)
                 if (v != null) systemProperty 'maidbrain.testworld.' + k, v.toString()
             }
@@ -119,6 +120,13 @@ def selftestWorld = file('run-selftest/world')
 tasks.matching { it.name == 'runSelftest' }.configureEach {
     doFirst {
         selftestWorld.deleteDir()
+    }
+}
+// the test world's world is made anew for each run (stage 2: her places, routines and outcome log start empty)
+def testworldWorld = file('run-testworld/world')
+tasks.matching { it.name == 'runTestworld' }.configureEach {
+    doFirst {
+        testworldWorld.deleteDir()
     }
 }
 def scenesWorld = file('run-scenes/world')

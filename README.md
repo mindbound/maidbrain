@@ -1542,7 +1542,11 @@ PC can't build.
   sampled, every change with its cause. In your autumn term the wheat gains about 0.1 stage a crop between two harvests
   by itself (random ticks reach it a fifth as often as in summer); Naturalist's butterflies grow crops 2 to 5 stages at
   once and most likely account for most of what you see; the sprinkler matters in summer, hardly in autumn. Details
-  and the table in `tools/testworld/README.md`.
+  and the table in `tools/testworld/README.md`. The second scene, `harvest` (stage 2): a maid on that ground runs your
+  "Harvest Time" three times 5,000 ticks apart with butterflies about, with her outcome log and a recording of her
+  senses beside the truth (every crop she cuts or plants is logged as hers). Her count of ripe crops as she starts
+  matches what's there, and her Wheat is that count plus what butterflies ripen while she works. The world is made
+  anew for each run.
 - `./gradlew runSelftest`: a dedicated dev server (fresh flat world) with TLM in `run-selftest/mods`. It spawns six
   maids (in range, far, someone else's, dead, in the Nether) for a stand-in player and checks the link's reach, the maid
   list, the history lines, the history pushes, sending through TLM's real chat call (no LLM site is set up there, so
