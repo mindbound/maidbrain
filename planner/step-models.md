@@ -664,3 +664,132 @@ ground in terms other than the two of Core's run, another biome.
 
 The runs: `claude-tmp\planner\testworld-runs\` on the PC (not in git).
 
+## Her in the test world: the scene `harvest` (2026-12-03)
+
+Core's stage 2 (7bcbe6c), Planner's first want: "Skadi" runs the lead's own Harvest Time (version 7) on the
+lead's ground with butterflies about, three times 5,000 ticks apart, and beside the truth lie her outcome log
+and a recording of her senses.
+
+### Said before her lines were read (15:45)
+
+Core's message of 15:40 had already told: ripe crops as Work as began 1, 4, 3 by her count and by the truth;
+1, 1, 3 crops ripened by a butterfly in her half hour, of which she cut 1, 1, 2; Wheat 2, 5, 5; `crops_end` 0
+ripe each time against 0, 0, 1; the runs 1,077, 1,027 and 1,017 ticks; the bunker to the storage room in 166
+and 155. So those are not said here. What is, from play's three harvests of the morning and the models as they
+stand:
+
+1. Her lines pass the reader with none wrong, and have the shape of play's.
+2. Storage room to the Field: 34 ticks on an estimate of 35, each run (the same ground, the same route).
+3. The Take at the storage room: 17 or 18 ticks at the chest with one opened, from the second run on. The first
+   run more if she opens more than one (she knows no chest there yet): 30 for each further one.
+4. The Store at the bunker: 83 ticks at the barrels with three opened, from the second run on; the first run at
+   least that (the barrels are empty here, so nothing is "like with like" yet).
+5. The Store at the storage room: 49 ticks at the chests with two opened.
+6. Field to the bunker: 1 to 4 ticks under the estimate.
+7. Work as: 500 ticks on 499 asked; `gain_at.first` 20; Wheat Seeds about 2.6 a Wheat (5, 13, 13, each within 3).
+8. `gain_at.last`: by tick 40 to 80 where every crop she cut was ripe as she began; later, at the cut, in a run
+   where she cut one that ripened as she worked.
+9. Her counts at every stage as Work as begins are the truth's at that tick, not only the ripe ones; where not,
+   by a crop that changed in the 60 ticks before.
+10. `master.seen` 0 on every step (no one is there).
+11. The script as committed, on this file alone: within 5 ticks in the middle on the second and third runs'
+    steps that are not waits.
+
+### Said before Planner's own runs of the scene (15:48)
+
+After Core's three harvests were read (scored below), and before three runs in Planner's workspace: twelve
+harvests 3,000 ticks apart with 2 butterflies, with 4, and with none.
+
+1. Her counts at every stage as she begins are the truth's, in every harvest.
+2. No crop that is ripe as she begins is left standing.
+3. Wheat is her count as she began plus the crops that ripened as she worked and that she cut, and a crop that
+   ripens with 320 ticks or more of the step left is cut; with fewer than 60 left it is not.
+4. A crop that ripens as she works waits 60 to 320 ticks for her.
+5. Her counts as she leaves are the truth's as of her last look (`crops_end.age` before the end), every time.
+6. Seeds: 2.71 a Wheat in the long run (the game's own table: one and three more at 4 in 7 each), so within
+   0.25 of that over 40 Wheat or more.
+7. From the second run on: storage room to the Field 34; 17 ticks at the chest on the Take with one opened; 62
+   at the bunker's barrels with two opened; 49 at the storage room on the Store; the bunker to the storage room
+   155 on an estimate of 156 where it took two plans.
+8. `gain_at.first` and `gain_at.last` are her first and last cut's worked ticks, up to 20 later.
+9. With no butterflies: none ripe as she begins in any of the twelve harvests but for the one crop at stage 6
+   if it ripens by itself (about an even chance over the 36,000 ticks), so 0 or 1 Wheat in all, and Wheat is her
+   count every time.
+
+### Scored (15:56)
+
+`planner/experiments/testworld/harvest_truth.py` sets her Work as lines against the truth: the field's ages
+rebuilt from the changes (they give every sample back), her counts beside them, who cut what and when.
+
+**Core's run, three harvests (said at 15:45):**
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | The reader passes her lines | 20 lines, none wrong | held |
+| 2 | Storage room to the Field 34 on 35 | 34 on 35, three times | held |
+| 3 | Take: 17 or 18 at the chest, one opened; the first run 30 more for a second chest | 17, 17; the first run 38 with two opened | half: the second chest cost 21, not 30 |
+| 4 | Bunker: 83 with three opened | 62 with two opened (74 the first time) | missed: the test bunker has two barrels, play's three containers |
+| 5 | Store at the storage room: 49 with two opened | 49, 49 (48 the first time) | held |
+| 6 | Field to the bunker 1 to 4 under the estimate | 1 and 2 under, then 8 over | held twice of three |
+| 7 | Work as 500 on 499; `gain_at.first` 20; seeds 5, 13, 13 within 3 | 500 on 499; first at 40, 20, 20; seeds 5, 15, 16 | held but for the first's 40 |
+| 8 | `gain_at.last` at her last cut | 440, 220, 380 against cuts at 432, 206, 372 | held |
+| 9 | Her counts at every stage are the truth's as she begins | three of three | held |
+| 10 | `master.seen` 0 | no `master` at all on a line where she has none | held in substance |
+| 11 | The script within 5 ticks in the middle on runs two and three | 7.5 | missed: the first run's values (first visits, more plans) were carried as "last time" |
+
+**Planner's runs, 36 harvests (said at 15:48):**
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | Her counts as she begins are the truth's | 35 of 36; in the one, a butterfly ripened a crop 4 ticks before the step began and her look was 29 ticks old | held, the one as said this morning |
+| 2 | No crop ripe as she begins is left | none in 39 harvests | held |
+| 3 | Wheat is her count plus the late ripe crops she cut | every time (the one of line 1 by the truth's count) | held |
+| 3 | A late crop is cut with 320 ticks or more left, not with fewer than 60 | one left with 366 to go; 2 of 6 cut with fewer than 60 | missed, both ends |
+| 4 | A late crop waits 60 to 320 ticks | 8 to 309, half within 80 | missed: 20 of 48 waited less than 60 |
+| 5 | Her counts as she leaves are the truth's as of her last look | they differ in 14 of 39, and in 5 of those her last look had not taken the crop in | missed in 5 |
+| 6 | 2.71 seeds a Wheat, within 0.25 | 2.61 by her lines, 2.77 by the truth | held (see the bag below) |
+| 7 | 34; 17 at the chest; 62 at the barrels; 49; 155 on 156 | 34 in 32 of 33; 17 or 18 in 33 of 33; 62 in 20 of 23; 48 or 49 in 32 of 33; 155 in 21 of 23 | held |
+| 8 | `gain_at` first and last are her first and last cut, up to 20 later | 1 to 18 and 0 to 19 later | held |
+| 9 | No butterflies: 0 or 1 Wheat in all, Wheat her count every time | 1 Wheat in twelve harvests (the stage-6 crop, in the eleventh) | held |
+
+### What the scene shows
+
+- **Her picture of the field as she begins is right.** 38 of 39 harvests, at every stage. The walk in looks
+  the whole field over.
+- **Wheat is the ripe crops as she begins plus the late ones she gets to.** A crop that ripens under her hands
+  is cut in most cases: all 27 that ripened with 400 ticks or more of the step left, 8 of 9 with 300 to 400,
+  11 of 23 with 60 to 300, 2 of 6 with less. She gets to one after 80 ticks in the middle (a quarter within 34,
+  a quarter after 146 or more): TLM's Farm task looks for work at its own pace, and that pace is the model's,
+  not a rule of ours.
+- **Her count as she leaves is a floor too,** and `crops_end.age` does not bound how stale it is: in 4 of 39
+  harvests a crop had stood ripe for 93 to 216 ticks while her last look at the field was 6 to 169 ticks old
+  (in a fifth a crop one stage on had not been taken in). This morning's reading of the third harvest ("her
+  memory of single crops can be older than the area's age") is now shown.
+- **The time at containers is about 21 ticks a container and the steps between them,** not 18 and 30: 17 or 18
+  for one, 38 for two side by side, 49 and 62 for two further apart, 83 for play's three. For draft 2.
+- **Walks repeat to the tick here as in play,** with one exception below.
+- **Seeds: one and three more at 4 in 7 each for every Wheat** (the game's own table for ripe wheat; the replant
+  costs her none): 2.77 a Wheat by the truth over 148, 2.58 in play over 102.
+
+### Found for Core (told at 15:57)
+
+1. **`gain` reads her backpack only, and under-reads once it is full.** In the run with four butterflies she
+   carried 235 seeds by the eleventh harvest (Harvest Time puts back the 16 it took and keeps what it gains);
+   with the card and the Wheat that fills the six slots she has without a backpack, and what she picked up
+   went where the log does not count (her hands or further slots): the lines said 5 and 0 seeds where the truth
+   says 16 and 12, with `bag_left` false. The other 37 runs agree with the truth to the seed.
+2. **Field to the bunker: 9 of 27 walks ran 19 to 41 ticks over the estimate,** the other 18 within 3, from the
+   same spots (the same block gave 1 under and 28 over). Plans and blocks walked are alike. In the one followed
+   through the recording she spent the first 40 ticks within four blocks of where she stood, moving away from
+   the bunker first. Not explained by a ripe crop left standing. Play's three were 1 to 4 under.
+3. **The test bunker has two containers, play's three** (one of play's holds four kinds, one Wheat, one is
+   empty): 62 ticks there against play's 83.
+4. A line of hers has no `master` at all here; play's always has one. Read as "no one to see", which is right.
+
+### For the lead's routine
+
+Harvest Time stores what it took (16 seeds) and keeps what the harvest gave, so her bag fills with seeds:
+about 2.7 for every Wheat. Without a backpack she has six slots; past four stacks of seeds there is no room
+for more, and after that none for the Wheat. Play is far from that (she had 18 after the morning's harvests
+and they were put away by hand); a last step that stores all Wheat Seeds would keep it so.
+

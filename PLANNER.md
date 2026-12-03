@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 15:17 (the test world runs in Planner's workspace, at the lead's word; two runs of its own: the field by itself through all 24 solar terms, and butterflies in the cold terms).
+Last updated: 2026-12-03, 16:03 (Core's scene `harvest` read and 36 more harvests run: her picture of the field is right, Wheat is her count plus the late ripe crops she gets to; four things found for Core; the 0.26.0 spec drafted: `planner/routines-phase3-spec.md`).
+Before that: 2026-12-03, 15:17 (the test world runs in Planner's workspace, at the lead's word; two runs of its own: the field by itself through all 24 solar terms, and butterflies in the cold terms).
 Before that: 2026-12-03, 15:05 (Core's test world, stage 1, and its first run read: the field's own growth is slow and even, butterflies make crops ripe outright; 0.25.3 read; Planner's workspace compiles the mod).
 Before that: 2026-12-03, 10:30 (the lead's proposal of a fuller test world on the dev server for Core and Planner both; what Planner wants of it, put to Core).
 Before that: 2026-12-03, 10:22 (a look at her sight and at the field, at the lead's word: nothing to improve, and the morning's reading of the third harvest is weaker for it; the lead's question on testing as the season turns).
@@ -141,7 +142,8 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   provenance). Helpful: calls with arguments and no recursion; belief sensors (age of the last look at a place, ripe
   crops remembered at a place, room for an item at a place, containers known at a place); item classes ("any food").
   Keep the language total: no unbounded loops, no recursion, no general variables. Planner drafts the JSON and the
-  checker rules when phase 3 starts.
+  checker rules when phase 3 starts. **Drafted 2026-12-03 for 0.26.0 (the try block, the why sensor, notes, the
+  belief sensors, Work as's `until`): `planner/routines-phase3-spec.md`.** Calls and item classes are 0.26.1's.
 
 ## Design B in brief (from the research round; to be redone as a build design when its time comes)
 
@@ -842,6 +844,31 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
         left a crop ripe). Not known: whether they come to the field in the cold in play; rain and snow. The
         table is in `planner/step-models.md` ("The year, and butterflies in the cold"); the runs are in
         `claude-tmp\planner\testworld-runs\`.
+      - **Stage 2, her in the scene (Core, 7bcbe6c, 15:40; the lead chose Planner's item 1 next, then routines
+        phase 3).** `-Pscene=harvest`: "Skadi" runs the lead's Harvest Time on the base with butterflies about;
+        beside the truth lie her outcome log and a senses recording. Read at 15:45 to 15:57 with guesses written
+        first, and 36 more harvests run in the workspace (2, 4 and no butterflies); `harvest_truth.py` sets her
+        lines against the truth. In `planner/step-models.md`, "Her in the test world".
+        - **Her counts as she begins are the truth's** at every stage in 38 of 39 harvests; no crop ripe as she
+          began was left; **Wheat is her count plus the late ripe crops she cut**, every time.
+        - **Late crops:** she gets to one 80 ticks after it ripens in the middle (8 to 309); all 27 that ripened
+          with 400 ticks or more left were cut, 11 of 23 with 60 to 300 left. TLM's Farm task's pace.
+        - **Her count as she leaves is a floor too,** and `crops_end.age` does not bound it: in 4 harvests a crop
+          had stood ripe 93 to 216 ticks while the age said 6 to 169.
+        - **Containers: about 21 ticks each and the steps between** (for draft 2). Seeds: the game's table, one
+          and three more at 4 in 7 a Wheat. Routes repeat to the tick.
+        - **Found for Core (15:57):** `gain` reads her backpack only and under-read by 11 and 12 seeds once it
+          was full (235 seeds; Harvest Time keeps what it gains); 9 of 27 walks from the Field to the bunker
+          began slowly (19 to 41 ticks over); the test bunker has two containers, play's three; her lines have
+          no `master` there.
+      - **The 0.26.0 spec (Core's request of 15:41; drafted 16:03): `planner/routines-phase3-spec.md`.** Try with
+        `else` (takes what a step line writes as failed, never a stop, a pause or the run's limits);
+        `last_step_why` (the log's own `why.key`, with four new keys for what the runner says in a sentence
+        today); `notes` beside `steps` (`achieves`, `applies_when` as a value, `assumes`, `from`); six belief
+        sensors defined as what the log already writes (`containers_known`, `looked_in_ago`, `room_at`,
+        `ripe_at`, `crops_at`, `crops_seen_ago`); Work as with `until` and its hours as the cap; the checker's
+        rules; what a simulator needs of each sensor; five things asked of the log. Its section 10 lists what is
+        open for Core or the lead.
       - **Planner's workspace:** the mod and its test code compile there with the jars staged from
         `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
@@ -1105,7 +1132,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796303880000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796306580000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
