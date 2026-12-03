@@ -480,6 +480,21 @@ Runs: Harvest Time −0.8%, +1.1%, +0.2% (−1.4%, +2.1%, +0.4% of the part that
 - **For the model.** "She brings the crops that are ripe as she begins" stands as the executor's rule: the
   Farm task cuts what is ripe in the world. What she knows beforehand is her memory's count, and that is a
   floor. Six harvests with the crops left alone: five times exactly the count, once one more.
+- **Checked the same morning (10:21), and the reading above is the weaker for it.** At the lead's word Planner
+  looked at how she sees, and at the field itself (the save, read where it lies; her spots and gaze from the
+  recording).
+  - Her lines start at her own eye height and are tested against each block's real shape (the game's own test),
+    so she sees over anything lower than the line.
+  - The field is a flat five by five with the sprinkler set into the ground in its middle, and flowers, grass
+    and bushes around, none of which stops a line. Nothing there can hide a crop.
+  - Every one of the 24 crops was inside the centre of her view in four to eight samples on each walk in.
+  - After the session the world's 24 crops are her memory's, stage for stage.
+
+  So "a crop she cannot see" is out, and "a crop she had not looked at for long" is unlikely at this field. A
+  third reading fits the counts as well as the other two: a just-planted crop brought to ripeness within the
+  step by something other than time, outside the centre of her view, and then cut by her. Bone Meal lay on the
+  ground 11 blocks off and butterflies were at the flowers; what either did is not known. None of the three
+  readings is shown. One case: her count stays a floor in the model, with that case as its only support.
 
 ### The field between harvests: the first two intervals
 

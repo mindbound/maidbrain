@@ -688,7 +688,9 @@ lines, none wrong) and then here.
 - **How `crops` is to be read, corrected again:** her memory keeps one time for the whole field, so `age` is
   the time since she looked at or cut any crop of it, and `ripe` and `stages` can be out of date for single
   crops however small `age` is. The third harvest brought 2 Wheat with 1 ripe remembered; the reading there is
-  that she cut a crop she still had as just planted.
+  that she cut a crop she still had as just planted. (Checked at 10:21 against her sight code, the save and the
+  recording: every crop was in the centre of her view on each walk in, so that reading is weak; the second
+  Wheat is unexplained. In `planner/step-models.md`.)
 - **`gain_at.last`:** with the last cut in two of the three (80 for 7 crops, 60 for 3); 180 where a second
   crop was found late.
 - **`master` against the recording:** seventeen steps, the largest difference 2 ticks (lines of 0.25.2: `seen`
@@ -697,7 +699,7 @@ lines, none wrong) and then here.
   the crops one or two stages short of ripe moved up about a stage each, those below much less; none went from
   stage 4 to 5.
 - **Told to Core:** the reading of the third harvest and the question it raises (a count of the crops she
-  looked at on this visit would show it; not asked yet, one case).
+  looked at on this visit would show it; not asked yet, one case). Withdrawn at 10:21, with the check above.
 
 ### A first reading, and what it is worth
 

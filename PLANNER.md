@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 10:06 (the sixth test: three harvests on 0.25.2 with the crops' stages; of 9 things said beforehand 7 held and 2 held twice of three; the first two growth intervals; her memory of single crops can be older than `crops.age` says).
+Last updated: 2026-12-03, 10:22 (a look at her sight and at the field, at the lead's word: nothing to improve, and the morning's reading of the third harvest is weaker for it; the lead's question on testing as the season turns).
+Before that: 2026-12-03, 10:06 (the sixth test: three harvests on 0.25.2 with the crops' stages; of 9 things said beforehand 7 held and 2 held twice of three; the first two growth intervals; her memory of single crops can be older than `crops.age` says).
 Before that: 2026-12-03, 00:22 (0.25.2 read: the crops' growth stages on Work as lines, as asked; marks kept with their line; the reader takes both and says what grew between two harvests).
 Before that: 2026-12-02, 23:33 (the fifth test: the first 20 lines of 0.25.1 with a recording, scored against what the step models had said: 8 of 16 held, 5 missed; a want to Core: the crops' growth stages on Work as lines).
 Before that: 2026-12-02, 11:48 (the first `feedback` lines the game wrote, read by eye in Core's copy of 0.25.1's self-test: as specified; what Planner asks of the lead's next run).
@@ -771,6 +772,19 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     - **Growth, the first two intervals** (about 5,150 ticks each): +0.42 and +0.50 stages a crop; the crops one
       or two stages short of ripe moved about a stage each, those below a fifth to a half; none went from stage
       4 to 5. The first form said beforehand (one rate at every stage) does not fit. Nothing fixed from two.
+    - **A look at her sight, at the lead's word (10:14 to 10:21):** could the sprinkler or a low block hide a crop
+      from her? No. Her lines start at her eye height and are tested against each block's real shape; the field
+      (read in the save) is flat and open, the sprinkler set into the ground; by the recording every crop was in
+      the centre of her view on each walk in; the world's crops after the session are her memory's. Nothing to
+      ask of Core, and the reading above is weaker: the second Wheat is unexplained (three readings, none shown).
+      Told to Core as a correction.
+    - **Testing as the season turns (the lead, 10:14: autumn is here, harvests need Bone Meal; the dev server
+      instead, or a reset of time?).** Planner's advice, the lead's to decide: no reset of time (her journal, the
+      log's days, the season's calendar); slow growth is what the model has to learn, and a harvest of nothing is
+      a line too; Bone Meal before she arrives disturbs only the growth figures, if it is said; the dev server
+      fits questions of mechanics (it has not the pack's sprinkler, butterflies or seasons, and is Core's to
+      script), not the growth of the lead's field. What the models lack is variety, not harvests: other routes,
+      other chests, a failure, a step set aside.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
       the step): repetition of yesterday's routes. It started over at the version change though 0.25.2 changed
       no estimate, and lost 19 ticks by it: a fifth change for draft 2 (start over when a route's estimate
@@ -1032,7 +1046,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796285220000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796286090000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
