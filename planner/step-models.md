@@ -806,3 +806,109 @@ harvests, three butterflies): every run done, nothing on her at a run's end, the
 to 138, the Wheat in the bunker. The editor's Import would save it under a new name; pasted into the JSON view
 of Harvest Time and saved, it is that routine's next version.
 
+## 0.26.0 in the test world (2026-12-03, evening)
+
+Core built routines phase 3's first release from `planner/routines-phase3-spec.md` (1c2a43c) with three of the
+four finds above fixed (the gain counts her hands, the slow starts to the bunker, the bunker's third
+container), and the scene takes any routine (`-Ptwroutine`). Four runs in Planner's workspace, twelve harvests
+3,000 ticks apart each: the lead's version 8 as it is (2 butterflies); "Harvest Time, guarded" (the spec's
+example with a Try round the Take and the Store, a look round when she knows no crops at the Field, and Work
+as until nothing is ripe; 2 butterflies); version 7 with 4 butterflies (the run whose gain under-read); and
+"Try the Field first" (a Store at the Field, where there are no containers, inside a Try, and a Take there
+followed by an If on `last_step_worked`; 2 butterflies).
+
+### Said before the lines were read (18:52)
+
+Core's message of 18:43 told: its twelve walks to the bunker all within 0 to 3 of the estimate; three boxes
+known and opened at the bunker; with an until, the first harvest's Work as passed at once and the others ended
+after 59, 79 and 159 ticks. Not said here.
+
+1. The reader as it stands finds nothing wrong in the new lines (it does not know the new fields yet).
+2. Version 8: Field to the bunker within 3 ticks of the estimate, every walk.
+3. The bunker from the second run on: three opened, 83 ticks at them (play's figure for its three).
+4. Bunker to the storage room: within 3 of its estimate from the second run on. The estimate itself may have
+   moved from 156 (she now ends at the third box).
+5. The Store of all Wheat Seeds: two opened, 48 or 49 ticks, as the Store of what she took was.
+6. Her counts as she begins are the truth's in at least 11 of 12; Wheat is her count plus the late ripe ones
+   she cut, every time; the gain by the truth is her line's in every run.
+7. Guarded: where she remembers a ripe crop as she begins, Work as ends by its until at the first check after
+   her last cut of those: 20 to 180 worked ticks. Where she remembers none, it is passed.
+8. Guarded: Wheat is exactly her count as she began in at least 10 of 12 (a crop ripening in so short a step
+   is rare); what ripens later stands until the next harvest and is cut then, so over twelve harvests little is
+   given up but time: each harvest 320 to 480 ticks shorter than version 8's.
+9. Guarded: no step fails, so no line says `caught`. If a look round shows in a run, it is the first only
+   (Core read `crops_at` 0 there; her lines in earlier runs had her counts right as the first Work as began,
+   so this says which).
+10. Version 7 with 4 butterflies: the gain by the truth is her line's in 12 of 12, and run lines carry `hands`
+    from the run where her backpack is full on.
+11. Try the Field first: the Store at the Field fails with `no_containers` and its line says `caught: "try"`;
+    the Store at the bunker follows in the same run; the run is done. In a harvest without Wheat the failure
+    is `carries_none` instead and a stay of 50 ticks follows. The Take at the Field fails with
+    `no_containers`, `caught: "if"`, and a stay of 20 ticks follows, every run.
+
+**Said at 18:58, before a fifth routine was run** ("Failures": item 11's routine failed nothing, see below). A
+Take of a Diamond at the storage room inside a Try; the same Take followed by an If on `last_step_worked`; a
+stay whose hours divide by her Diamonds, inside a Try; a Store of Diamonds inside a Try; the Take once more,
+bare. Each `else` stays a length that names the key it matched (20, 30, 40, 60 ticks; 90 for any other).
+
+12. The first Take's line: failed, `nothing_found`, `caught: "try"`; a stay of 20 follows.
+13. The second: failed, `nothing_found`, `caught: "if"`; a stay of 30 follows.
+14. The stay that cannot be worked out leaves no step line (no action began); a stay of 40 follows
+    (`bad_value`).
+15. The Store's line: failed, `carries_none`, `caught: "try"`, no ticks; a stay of 60 follows.
+16. The last Take: failed, `nothing_found`, no `caught`; the run is failed with that why.
+
+### Scored (19:06)
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | The reader finds nothing wrong | none wrong in any run | held |
+| 2 | Field to the bunker within 3 of the estimate | 2 under to 2 over, 11 of 11 (4 under the first time) | held |
+| 3 | Bunker: three opened, 83 ticks | three of three, 83, 11 of 11 | held: play's figure to the tick |
+| 4 | Bunker to the storage room within 3 of its estimate | 162 on 156 in 7 of 11 (156 twice, 163, 165) | missed: 6 over, and 162 is play's figure too |
+| 5 | Store of all Wheat Seeds: two opened, 48 or 49 | 49, 11 of 11 | held |
+| 6 | Counts as she begins the truth's in 11 of 12; Wheat her count plus late cuts; gain the truth's | 11 of 12; every time; 12 of 12 | held |
+| 7 | With an until, Work as ends 20 to 180 worked ticks in; passed when none remembered | 19 to 199 over 45 steps; 3 passed | held |
+| 8 | Wheat exactly her count in 10 of 12; 320 to 480 ticks shorter | her count in 31 of 48; 300 to 480 shorter | half: late crops in a short step are commoner here than said |
+| 9 | No `caught`; a look round in the first run at most | none; no look round in any of four runs | held |
+| 10 | Version 7's gain the truth's; `hands` once her backpack is full | 12 of 12, but her bag never filled; with 6 butterflies and 14 harvests 14 of 14, `hands` from the ninth run | held on the second try |
+| 11 | A Store at the Field fails, `no_containers` | it was done: the Field has containers | missed, the premise wrong |
+| 12 | Take in a Try: failed, `nothing_found`, `caught: "try"`, then the stay of 20 | so, three of three | held |
+| 13 | Take before an If: `caught: "if"`, then the stay of 30 | so | held |
+| 14 | A value that cannot be worked out: no line, then the stay of 40 | so | held |
+| 15 | A Store of Diamonds: failed, `carries_none` | no line and no stay: skipped | missed |
+| 16 | A bare failed Take: no `caught`, the run failed with that why | no `caught`; the run's why is `routine` and a sentence | half |
+
+### What 0.26.0 shows
+
+- **The spec is built as written, and it works in the world.** The guarded routine ran 48 harvests without a
+  flaw; a Try took a failed Take, an If took one, a value that could not be worked out went to `else` as
+  `bad_value`, and each `else` read the right key.
+- **Until nothing is ripe: about the same Wheat in a little over half the time.** Over four seeds of twelve
+  harvests each: 187 Wheat in 29,000 ticks of running with the until, 198 in 50,600 without. Six in a hundred
+  fewer, inside the spread between seeds (33 to 70 for version 8 alone); 43 in a hundred less of her time. What
+  ripens after she leaves stands until the next harvest and is cut then. The spec's warning ("gives up the crops
+  that ripen under her hands") was true of one run and wrong for a routine that is run again; corrected there.
+- **She knows the Field's crops when she arrives,** the first time too: a look round set to run when
+  `crops_at` is 0 never ran. A Work as is passed when she remembers nothing ripe: three times in 48, twice
+  rightly, once with a crop a butterfly had ripened 7 ticks before.
+- **The fixes hold.** The gain is the truth's with her hands full of seeds (111 of them by the fourteenth
+  run); the walks to the bunker start at once; the bunker has its three boxes and takes play's 83 ticks.
+- **The test world now gives play's own figures at the bunker:** 83 at the boxes and 162 on the walk out. The
+  162 is the keycard door: with a third box she is inside some 20 ticks longer, and the door has shut itself by
+  the time she is back at it. Her estimate says 156.
+- **The Field has containers,** by the errand's measure: a place's are those within 8 blocks either way, and
+  the storage room's east chest is 7 and 8 from the Field's waypoint. A Store "at the Field" goes into the
+  storage room's chest. No fault; worth knowing when a routine or a planner reasons about a place.
+- **A Store of all of something she carries none of is skipped,** not failed (`carries_none` is for a counted
+  Store). Right as it is; the spec's table now says so.
+- **A caveat on every count of late crops from this scene:** it tops the butterflies up as each run begins,
+  and a butterfly acts soonest after it comes, so crops ripen under her hands more often here than in play
+  (play: one harvest in six had one). Told to Core as something a setting could vary.
+
+### Asked of Core with it (19:07)
+
+1. A run that ends on a failed step says `routine` and a sentence as its why; the step's own key there too.
+2. A Work as that was passed has no `crops`, so the line does not say what she remembered when the until held.
+3. The butterflies' top-up at another time than the run's start, as a setting.
+

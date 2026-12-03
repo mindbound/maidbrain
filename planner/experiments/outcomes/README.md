@@ -25,6 +25,12 @@ self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 
 2026-12-01 the 58 (0 wrong both times), on 2026-12-02 the 65 and in the evening the 85 (0 wrong both times;
 the first marks, `gain_at` and version line of play among them).
 
+Since 0.26.0 (routines phase 3) a failed step says what took its failure (`caught`), a Work as with an until says
+how it `ended` and whether it was `passed`, and a run says `steps_hash` and, when her hands held anything, `hands`.
+The reader checks these, counts a failed step with no `caught` in a run that is done as wrong, and prints a few
+lines on them. Read on 2026-12-03 in 13 runs of the test world's harvest scene on 0.26.0 (Planner's workspace;
+0 wrong).
+
 Since 0.25.1 a line can be her master's word on an outcome (`kind` `feedback`: `on` names the errand, run or step
 line, `verdict` is good, bad or stop). The reader checks these lines and prints the marks; no figure of the
 reading uses them yet. Read on 2026-12-02 in the 397 lines of 0.25.1's self-test and client test (Core's copy,

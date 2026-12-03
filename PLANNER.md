@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 16:51 (why `gain` under-read with a full bag: what she picks up past her backpack's slots goes to her hands, which the log does not count; the lead's Harvest Time with all seeds stored, checked in the test world and handed to him).
+Last updated: 2026-12-03, 19:06 (0.26.0 read and checked in the test world: the spec is built as written and works; with an until she brings in about the same Wheat in a little over half the time; three small things asked of Core).
+Before that: 2026-12-03, 16:51 (why `gain` under-read with a full bag: what she picks up past her backpack's slots goes to her hands, which the log does not count; the lead's Harvest Time with all seeds stored, checked in the test world and handed to him).
 Before that: 2026-12-03, 16:03 (Core's scene `harvest` read and 36 more harvests run: her picture of the field is right, Wheat is her count plus the late ripe crops she gets to; four things found for Core; the 0.26.0 spec drafted: `planner/routines-phase3-spec.md`).
 Before that: 2026-12-03, 15:17 (the test world runs in Planner's workspace, at the lead's word; two runs of its own: the field by itself through all 24 solar terms, and butterflies in the cold terms).
 Before that: 2026-12-03, 15:05 (Core's test world, stage 1, and its first run read: the field's own growth is slow and even, butterflies make crops ripe outright; 0.25.3 read; Planner's workspace compiles the mod).
@@ -870,6 +871,26 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
         `ripe_at`, `crops_at`, `crops_seen_ago`); Work as with `until` and its hours as the cap; the checker's
         rules; what a simulator needs of each sensor; five things asked of the log. Its section 10 lists what is
         open for Core or the lead.
+      - **0.26.0 (Core, 1c2a43c, 18:43; built from the spec with Core's answers of 16:55; the lead chose an
+        Until piece for the grid, all three fixes and the names as drafted).** Read at 18:51 and checked in the
+        workspace until 19:06: thirteen runs of the harvest scene, two of them with routines of Planner's own
+        (`planner/experiments/testworld/routines/`), guesses written first. In `planner/step-models.md`,
+        "0.26.0 in the test world"; the spec's section 11 says what was built differently.
+        - **Built as written:** Try, `last_step_why` (the log's keys; `bag_full` split off; `timeout` and
+          `bad_step` added), notes, the six sensors, `until`. In the log: `caught`, `until`/`ended`/`passed`,
+          `steps_hash` beside `hash`, `hands`, and the gain counts her hands. The reader knows them.
+        - **Until nothing is ripe:** over four seeds of twelve harvests, 187 Wheat in 29,000 ticks of running
+          against version 8's 198 in 50,600. What ripens after she leaves is cut at the next harvest. The spec's
+          warning was wrong for a routine that is run again, and is corrected there.
+        - **The fixes hold:** the gain is the truth's with 111 seeds in her hands; walks to the bunker start at
+          once; the bunker has three boxes and takes play's 83 ticks, and the walk out play's 162 (the keycard
+          door shuts itself while she is at the third box; her estimate says 156).
+        - **Learned:** she knows the Field's crops on arriving, the first time too; a place's containers are
+          those within 8 blocks either way, so the Field "has" the storage room's east chest; a Store of all of
+          something she carries none of is skipped, not failed; the scene tops butterflies up as a run begins,
+          so crops ripen under her hands more often there than in play.
+        - **Asked of Core (19:07):** the failing step's key on a failed run's line; `crops` on a Work as line
+          that was passed; the butterflies' top-up at another time, as a setting.
       - **Planner's workspace:** the mod and its test code compile there with the jars staged from
         `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
@@ -1133,7 +1154,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796309460000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796317620000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

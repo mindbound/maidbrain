@@ -1,0 +1,18 @@
+{"routine": "Harvest Time, guarded",
+ "notes": {"achieves": "The Field's ripe Wheat is in the bunker, and her seeds are in the storage room.",
+           "applies_when": {">=": [{"ripe_at": "Field"}, 1]},
+           "assumes": ["the storage room holds Wheat Seeds"],
+           "from": {"by": "planner", "goal": "test-2026-12-03", "model": "steps-1"}},
+ "steps": [
+  {"do": "try",
+   "steps": [{"do": "take", "items": {"item": "Wheat Seeds", "count": 16}, "place": "storage room"}],
+   "else":  [{"do": "report", "text": "No seeds to borrow; harvesting without", "value": {"last_step_why": []}}]},
+  {"do": "go_to", "place": "Field"},
+  {"do": "if", "when": {"=": [{"crops_at": "Field"}, 0]}, "then": [{"do": "look_around"}]},
+  {"do": "work_as", "task": "Farm", "hours": 0.5, "until": {"=": [{"ripe_at": "Field"}, 0]}},
+  {"do": "try",
+   "steps": [{"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "bunker"}],
+   "else":  [{"do": "if", "when": {"=": [{"last_step_why": []}, "no_room"]},
+              "then": [{"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "storage room"}],
+              "else": [{"do": "report", "text": "Couldn't store the Wheat", "value": {"last_step_why": []}}]}]},
+  {"do": "store", "items": {"item": "Wheat Seeds", "count": "all"}, "place": "storage room"}]}

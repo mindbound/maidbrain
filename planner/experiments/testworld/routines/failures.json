@@ -1,0 +1,17 @@
+{"routine": "Failures",
+ "steps": [
+  {"do": "try",
+   "steps": [{"do": "take", "items": {"item": "Diamond", "count": 1}, "place": "storage room"}],
+   "else":  [{"do": "if", "when": {"=": [{"last_step_why": []}, "nothing_found"]},
+              "then": [{"do": "stay", "hours": 0.02}], "else": [{"do": "stay", "hours": 0.09}]}]},
+  {"do": "take", "items": {"item": "Diamond", "count": 1}, "place": "storage room"},
+  {"do": "if", "when": {"not": {"last_step_worked": []}}, "then": [{"do": "stay", "hours": 0.03}]},
+  {"do": "try",
+   "steps": [{"do": "stay", "hours": {"/": [1, {"in_bag": "Diamond"}]}}],
+   "else":  [{"do": "if", "when": {"=": [{"last_step_why": []}, "bad_value"]},
+              "then": [{"do": "stay", "hours": 0.04}], "else": [{"do": "stay", "hours": 0.09}]}]},
+  {"do": "try",
+   "steps": [{"do": "store", "items": {"item": "Diamond", "count": "all"}, "place": "storage room"}],
+   "else":  [{"do": "if", "when": {"=": [{"last_step_why": []}, "carries_none"]},
+              "then": [{"do": "stay", "hours": 0.06}], "else": [{"do": "stay", "hours": 0.09}]}]},
+  {"do": "take", "items": {"item": "Diamond", "count": 1}, "place": "storage room"}]}

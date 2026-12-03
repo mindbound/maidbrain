@@ -34,6 +34,22 @@ The second, as run (the third alike with its own terms and `-Ptwbutterflies=4`):
     gradle --no-daemon runTestworld -Pscene=field-growth -Ptwticks=24000 -Ptwrounds=3 \
         -Ptwterms=BEGINNING_OF_SPRING,RAIN_WATER,...,GREATER_COLD -Ptwsprinkler=on -Ptwbutterflies=0
 
+`routines/` holds the routines Planner wrote for the scene (`-Ptwroutine=/absolute/path.json`, since 0.26.0):
+`guarded.json` (a Try round the Take and the Store, a look round when she knows no crops at the Field, Work as until
+nothing is ripe, notes) and `failures.json` (a failed Take inside a Try, before an If, and bare; a value that cannot
+be worked out; each `else` stays a length that names the key it read). What they showed: `planner/step-models.md`,
+"0.26.0 in the test world".
+
+Runs of 0.26.0 (2026-12-03, evening; all in `claude-tmp\planner\testworld-runs\`, twelve harvests 3,000 ticks apart
+unless said):
+
+| Run | Routine | Settings |
+|---|---|---|
+| `harvest-2026-12-03_18-53-06`, `_19-00-14`, `_19-01-41`, `_19-03-09` | the lead's version 8 | 2 butterflies; seeds 1 to 4 |
+| `harvest-2026-12-03_18-54-27`, `_19-00-59`, `_19-02-26`, `_19-03-55` | `guarded.json` | 2 butterflies; seeds 1 to 4 |
+| `harvest-2026-12-03_18-59-23` | version 7 (keeps its seeds) | 6 butterflies, 14 harvests: her backpack fills, `hands` |
+| `harvest-2026-12-03_18-58-26` | `failures.json` | no butterflies, 3 runs 1,500 apart |
+
 The harvest runs, as run:
 
     gradle --no-daemon runTestworld -Pscene=harvest -Ptwharvests=12 -Ptwgap=3000 -Ptwafter=500 -Ptwbutterflies=2

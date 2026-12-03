@@ -701,6 +701,34 @@ lines, none wrong) and then here.
 - **Told to Core:** the reading of the third harvest and the question it raises (a count of the crops she
   looked at on this visit would show it; not asked yet, one case). Withdrawn at 10:21, with the check above.
 
+### 0.26.0 (Core, 2026-12-03; commit 1c2a43c; read at 18:51 and in the test world until 19:06)
+
+Routines phase 3's first release, built from `planner/routines-phase3-spec.md`. What it adds to a line, all asked
+for in that spec's section 8 or found in the test world's harvests; `v` stays 1.
+
+| Field | On | Says |
+|---|---|---|
+| `caught` | a failed step of a routine | what took the failure: `"try"`, or the kind of the piece after it (`"if"`, `"while"`, `"wait_until"`). The line is held back until that is known. A failed step without it ended its run |
+| `until` | a Work as step | `true` when the step had an until |
+| `ended` | a Work as step with an until | `"until"` or `"hours"` |
+| `passed` | a Work as step with an until | `true` when the until held as it was to begin: no ticks, nothing worked, no `crops` |
+| `steps_hash` | a run | a hash of the steps alone, without layout, name or notes. `hash` is as it was, over the whole JSON |
+| `hands` | a run | what her hands held as it began, when anything |
+
+And two changes to what was there:
+- **`gain` counts her hands** (her backpack's slots and both hands; before, the slots alone: it under-read once
+  the slots were full, found on 2026-12-03 in the test world).
+- **A step's `why.key` has keys where the runner wrote `routine` and a sentence:** `place_gone`, `carries_none`,
+  `nothing_left`, `work_task_gone`, `work_cant`, `bad_step`; `bag_full` is split from `nothing_found`. **A run's
+  why still says `routine` and a sentence** when a step's failure ended it (asked on 2026-12-03, 19:07).
+
+Read in 13 runs of the test world's harvest scene (the reader knows the fields since; none wrong): 6 steps with
+`caught` (3 by a Try, 3 by an If, all `nothing_found`), 48 Work as steps with an until (45 ended by it after 19 to
+199 worked ticks, 3 passed, none by its hours), `hands` on six run lines of the run where her backpack filled, and
+there the gain equal to the truth in 14 of 14. A value that cannot be worked out inside a Try leaves no step line
+(no action began); the `else` that follows reads `bad_value`. Not in a line yet: what she remembered when a Work
+as was passed (asked).
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

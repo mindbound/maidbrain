@@ -26,6 +26,9 @@ How it reads, where the lines leave a choice:
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
+  - 0.26.0 (routines phase 3): a failed step that a Try or the piece after it took says `caught`, and a failed step
+    with no `caught` in a run that is done is counted wrong; a Work as with an `until` says how it `ended` and
+    whether it was `passed`; a run says `steps_hash` and, when her hands held anything, `hands`;
   - a Work as with her master seen inside her work range (master.nearest, 0.24.3) is marked: he may have had a
     hand in its gain. The line says that he was there, not what he did. And only what she saw is in it: no master
     on a line does not mean he was not there;
@@ -45,6 +48,7 @@ import statistics
 import sys
 from collections import Counter, defaultdict
 
+CAUGHT = ("try", "if", "while", "wait_until")
 OPS = {"go_to", "come_to_master", "stay", "work_as", "take", "store", "look_in", "look_around", "hand_over", "wait_until",
        "return", "accompany", "lead", "follow", "recover", "flee", "sit"}
 OUTCOMES = {"done", "failed", "cancelled", "stopped"}
@@ -166,6 +170,8 @@ def check(o, ids, edge=None):
         want("as", lambda v: v in ("once", "task"))
         want("actions", lambda v: is_int(v) and v >= 0)
         want("ended", is_int, must=False)
+        want("steps_hash", lambda v: isinstance(v, str) and v, must=False)  # 0.26.0: of the steps alone, no layout or notes
+        want("hands", is_counts, must=False)  # 0.26.0: what her hands held as it began, when anything
     else:
         check_step(o, ids, bad, want, edge)
     return bad
@@ -181,6 +187,10 @@ def check_step(o, ids, bad, want, edge=None):
             bad.append("in %s: no such errand or run in the file" % o["in"])
     want("at", is_pos)
     want("line", lambda v: is_int(v) and v > 0, must=False)
+    if "caught" in o:  # 0.26.0: a failed step of a routine that a Try or the piece after it took
+        want("caught", lambda v: v in CAUGHT)
+        if o.get("outcome") != "failed":
+            bad.append("caught on a step that %s" % ("is " + o["outcome"] if o.get("outcome") else "has no outcome"))
     if want("path", lambda v: isinstance(v, dict)):
         for name in ("plans", "longest", "walked", "circling"):
             want(name, lambda v: is_int(v) and v >= 0, where=o["path"])
@@ -262,6 +272,18 @@ def check_step(o, ids, bad, want, edge=None):
     if op == "work_as":
         want("asked", lambda v: is_int(v) and v >= 0)
         want("worked", lambda v: is_int(v) and v >= 0)
+        # 0.26.0: a Work as with an until says so, and how it ended; passed when the until held as it was to begin
+        want("until", lambda v: v is True, must=False)
+        want("passed", lambda v: v is True, must=False)
+        if o.get("until"):
+            if o.get("outcome") == "done":
+                want("ended", lambda v: v in ("until", "hours"))
+        elif "ended" in o or "passed" in o:
+            bad.append("ended or passed on a Work as with no until")
+        if o.get("passed") and (o.get("ticks") or o.get("worked") or o.get("gain")):
+            bad.append("passed, with ticks %s, worked %s, gain %s" % (o.get("ticks"), o.get("worked"), o.get("gain")))
+        if o.get("ended") == "hours" and is_int(o.get("worked")) and is_int(o.get("asked")) and o["worked"] < o["asked"] - 1:
+            bad.append("ended by its hours after %d of %d ticks" % (o["worked"], o["asked"]))
         want("bag_left", lambda v: isinstance(v, bool))
         want("task", lambda v: isinstance(v, str), must=False)
         want("gain", is_counts, must=False)
@@ -483,6 +505,23 @@ def reading(lines, show):
             key[0], key[1], key[2], len(rs), c["done"], c["failed"], c["cancelled"] + c["stopped"],
             "median %d" % statistics.median(active) if active else "none"))
     print("\nErrands: " + ", ".join("%s %d" % kv for kv in Counter(o.get("errand") for o in errands).most_common()))
+    taken = [o for o in lines if o.get("kind") == "step" and "caught" in o]
+    untils = [o for o in lines if o.get("kind") == "step" and o.get("op") == "work_as" and o.get("until")]
+    if taken or untils:
+        print("\nRoutines phase 3 (0.26.0):")
+        print("  failed steps that were taken: %d%s" % (len(taken), "".join(
+            "; by %s %d (%s)" % (k, len(v), ", ".join("%s %d" % kv for kv in Counter((o.get("why") or {}).get("key") for o in v).most_common()))
+            for k, v in sorted(((k, [o for o in taken if o["caught"] == k]) for k in set(o["caught"] for o in taken))))))
+        if untils:
+            by = Counter("passed" if o.get("passed") else o.get("ended") for o in untils)
+            worked = sorted(o["worked"] for o in untils if o.get("ended") == "until" and not o.get("passed") and is_int(o.get("worked")))
+            print("  Work as with an until: %d; ended by the until %d, by its hours %d, passed without working %d%s" % (
+                len(untils), by["until"], by["hours"], by["passed"],
+                "; worked before the until held: median %d, %d to %d (of %s asked)" % (
+                    statistics.median(worked), worked[0], worked[-1], "/".join(str(x) for x in sorted(set(o.get("asked") for o in untils)))) if worked else ""))
+            late = [o for o in untils if not o.get("passed")]
+            more = sum(1 for o in late if (o.get("gain") or {}).get("minecraft:wheat", 0) > (o.get("crops") or {}).get("ripe", 0))
+            print("  of the %d that worked, Wheat over the ripe crops she remembered as she began in %d" % (len(late), more))
     marks = {}
     for o in lines:  # the latest word on an outcome counts
         if o.get("kind") == "feedback" and isinstance(o.get("on"), str):
@@ -573,8 +612,14 @@ def main():
             edge[o["_file"]] = min(edge.get(o["_file"], o["t"]), o["t"])
     problems = list(broken)
     seen = defaultdict(set)
+    done_runs = {(o["_file"], o["id"]) for o in lines if o.get("kind") == "run" and o.get("outcome") == "done" and isinstance(o.get("id"), str)}
+    since_0260 = {o["_file"] for o in lines if o.get("kind") == "run" and "steps_hash" in o}
     for o in lines:
         bad = check(o, all_ids[o["_file"]] if o.get("kind") == "feedback" else by_file[o["_file"]], edge.get(o["_file"]))
+        # 0.26.0: a routine's run goes on past a failed step only when something took the failure, and the line says what
+        if (o.get("kind") == "step" and o.get("outcome") == "failed" and "caught" not in o and o["_file"] in since_0260
+                and (o["_file"], o.get("in")) in done_runs):
+            bad.append("failed with nothing to take it, in a run that is done")
         if o.get("kind") not in ("def", "version") and isinstance(o.get("id"), str):
             if o["id"] in seen[o["_file"]]:
                 bad.append("the id is in the file twice")

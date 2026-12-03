@@ -1,5 +1,9 @@
 # Routines phase 3, 0.26.0: the exact forms (Planner's draft for Core)
 
+**Built by Core as 0.26.0 (1c2a43c, 2026-12-03) and checked in the test world the same evening.** What was built
+differently from this draft, and what the check showed, is in section 11; the sections before it stand as drafted
+but for the two corrections marked there.
+
 Written 2026-12-03, 16:03, at Core's request of 15:41 (the lead agreed the breakdown at 15:26, as Core relays it).
 Covers 0.26.0's three parts and Core's addition: a try block, a sensor for why the last step failed, a notes
 block, the belief sensors, and Work as with an `until`. A draft: Core builds from it and comes back with any
@@ -86,7 +90,7 @@ apart.
 | `work_task_gone` | work_as | the task isn't one of hers any more |
 | `work_cant` | work_as | she can't do the task now (TLM's own conditions) |
 | `place_gone` (new) | any with a place | the place isn't one of the household's any more |
-| `carries_none` (new) | store | she carries none of what she was to put away |
+| `carries_none` (new) | store | she carries none of what she was to put away (a counted Store; "all" of none is skipped) |
 | `bag_full` (new, asked) | take | she got none of it because her bag had no room |
 | `bad_value` (new) | any | a value could not be worked out |
 
@@ -181,7 +185,8 @@ fractions. Each is defined to give what the outcome log already writes, so the l
 - **What to expect of it, from today's 39 harvests:** she has cut every crop she knew ripe by worked tick 20 to
   110, and her memory shows it, so "until nothing is ripe" ends a half hour's step some 400 ticks early. It also
   gives up the crops that ripen under her hands, of which she got 48 of 65 by staying. Which is worth more is
-  the planner's sum to do, and now it can be done.
+  the planner's sum to do, and now it can be done. **Corrected the same evening (section 11):** in a routine
+  that is run again little is given up, since what ripens after she leaves is cut at the next harvest.
 - The grid has no side left on Work as (task above, hours below). Core's to solve; a setting of the piece would
   not do, since `until` is a value.
 
@@ -283,3 +288,35 @@ The lead's Harvest Time, guarded. Valid under this draft; a sketch of use, not a
 - Should a try take the run's limits after all? I say no. (the lead, if Core sees a case for yes)
 - `notes.from` written by the saver, as in section 3, or left to the store's `author` alone? (Core)
 - The `branch` line of section 8: when. (the lead's order)
+
+## 11. As built in 0.26.0, and checked
+
+**Built as drafted:** the Try and who takes a failure; `last_step_why` with the log's own keys; the notes; the
+six sensors under their names, with 100,000 for never; `until` with its two checks; the checker's rules.
+
+**Built differently, all agreed on the channel:**
+- `bag_full` is split from `nothing_found`. "Nothing left to take" is a step done, not a failure.
+- Two more keys: `timeout` (a Wait until that ran out of time) and `bad_step`.
+- `caught` says `"try"` or the kind of the piece that took it (`"if"`, `"while"`, `"wait_until"`).
+- `hash` stays as it was (over the whole JSON, layout too); `steps_hash` beside it is over the steps alone.
+- `notes.from` is written only for a routine that has notes; a save that changes the steps writes `by` and
+  clears `goal` and `model`.
+- The grid carries `until` on an Until piece after Work as (the lead's choice; JSON `until_at`, `until_sides`).
+- A memory sensor for a place in another dimension gives 0, or never.
+- The gain counts her hands; a run line says `hands` when they hold anything.
+
+**Checked in Planner's workspace (the test world's scene `harvest` with `-Ptwroutine`; routines in
+`planner/experiments/testworld/routines/`):**
+- `guarded.json` (section 9's example, with a look round when `crops_at` is 0): 48 harvests over four seeds, every
+  run done. Work as ended by its until after 19 to 199 worked ticks, three times passed. Against the lead's
+  version 8 over the same seeds: 187 Wheat in 29,000 ticks of running against 198 in 50,600.
+- `failures.json`: a Take of what isn't there inside a Try (`caught: "try"`), before an If on `last_step_worked`
+  (`caught: "if"`), a stay whose hours divide by nothing inside a Try (`bad_value`, no step line), and bare (the
+  run failed). Each `else` read the key it should.
+- **Two corrections to the draft:** a Store of all of something she carries none of is skipped, not
+  `carries_none` (section 2's table); and section 5's warning about `until` holds for one run, not for a routine
+  that is run again.
+
+**Still asked of the log** (told to Core at 19:07): the failing step's key on a failed run's line, where it now
+says `routine` and a sentence; `crops` on a Work as line that was passed; and section 8's `branch` line, later.
+
