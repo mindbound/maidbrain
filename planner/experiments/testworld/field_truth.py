@@ -11,6 +11,9 @@ Beside Core's `tools/testworld/summarize_field.py` (stages gained by variant), t
                  where a burst began and ended, and how many bursts there were for each butterfly spawned and for
                  the time butterflies were counted near the field
 
+It also gives the field's own part for each variant from the `round_end` counts: random ticks that reached a crop in
+a game day, how many grew one, and the time a stage takes at that rate (the table for a run over many solar terms).
+
 A round's length is taken from `t` (game time): `round_start.tick` is the round before's last tick from the second
 round on (2026-12-03).
 """
@@ -72,12 +75,27 @@ def main():
     print("%d rounds" % len(rounds))
 
     by = OrderedDict()
+    own = OrderedDict()
     for r in rounds:
         a, b = r["start"], r["end"]
         by.setdefault(a["variant"], []).append((sum(b["ages"]) - sum(a["ages"])) / len(a["ages"]) * 5000.0 / (b["t"] - a["t"]))
+        o = own.setdefault(a["variant"], [0, 0, 0, 0])
+        o[0] += b["t"] - a["t"]
+        o[1] += len(a["ages"]) * (b["t"] - a["t"])
+        o[2] += b.get("random_ticks_at_crops", 0)
+        o[3] += b.get("random_tick_growths", 0)
     print("\nStages gained a crop in 5,000 ticks (mean, spread over the rounds):")
     for v, g in by.items():
         print("  %-46s %.2f ± %.2f" % (v, statistics.mean(g), statistics.stdev(g) if len(g) > 1 else 0.0))
+
+    print("\nThe field's own part by variant: random ticks that reached a crop in a game day, how many grew one, and")
+    print("the time one stage takes a crop at that rate (over all crops, ripe ones too: with butterflies about, go by")
+    print("the rates by stage below):")
+    for v, (ticks, crop_ticks, asked, grew) in own.items():
+        days = ticks / 24000.0
+        print("  %-46s %6.0f reached, %5.1f grew (%s); a stage in %s ticks" % (
+            v, asked / days, grew / days, "%.0f%%" % (100.0 * grew / asked) if asked else "-",
+            "%d" % round(crop_ticks / grew) if grew else "more than %d" % crop_ticks))
 
     print("\nBy itself (random ticks): growths for 1,000 ticks a crop spent at each stage, 0 to 6; the count behind each")
     for term in sorted({parts(r["start"]["variant"])[0] for r in rounds}):

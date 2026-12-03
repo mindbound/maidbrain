@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 15:05 (Core's test world, stage 1, and its first run read: the field's own growth is slow and even, butterflies make crops ripe outright; 0.25.3 read; Planner's workspace compiles the mod).
+Last updated: 2026-12-03, 15:17 (the test world runs in Planner's workspace, at the lead's word; two runs of its own: the field by itself through all 24 solar terms, and butterflies in the cold terms).
+Before that: 2026-12-03, 15:05 (Core's test world, stage 1, and its first run read: the field's own growth is slow and even, butterflies make crops ripe outright; 0.25.3 read; Planner's workspace compiles the mod).
 Before that: 2026-12-03, 10:30 (the lead's proposal of a fuller test world on the dev server for Core and Planner both; what Planner wants of it, put to Core).
 Before that: 2026-12-03, 10:22 (a look at her sight and at the field, at the lead's word: nothing to improve, and the morning's reading of the third harvest is weaker for it; the lead's question on testing as the season turns).
 Before that: 2026-12-03, 10:06 (the sixth test: three harvests on 0.25.2 with the crops' stages; of 9 things said beforehand 7 held and 2 held twice of three; the first two growth intervals; her memory of single crops can be older than `crops.age` says).
@@ -428,7 +429,15 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   taken from the pack's mods folder. Planner's part once it stands: scenario files under `planner/scenarios/`
   and the reading of what they leave; nothing under Core's packages, and a new action or probe is a request to
   Core. Planner's own workspace can build and run it (JDK 21, Gradle 8.14.3, xvfb, NeoForge's maven in reach; 2
-  cores and 7 GB, so slowly and with small mod sets); the PC's shell cannot (Java 11, 3 GB).
+  cores and 7 GB); the PC's shell cannot (Java 11, 3 GB). **How (first done 2026-12-03, 15:09):** a copy of the
+  repo at the commit to test (`git archive`), `libs/` filled from `claude-tmp\claude\maidbrain-build\libs`
+  plus the Xaero's Minimap jar from the pack's mods (for `client/XaeroPlaces`) and TLM, Create and Lights &
+  Controls from `claude-tmp\testworld\mods`, `run-testworld/mods` and `run-testworld/config` from
+  `claude-tmp\testworld\` (all staged, none committed); then `gradle --no-daemon runTestworld -Pscene=...`.
+  The NeoForge set-up takes about three minutes the first time; a run of 72 game days of the Field about a
+  minute and a half. **`run-testworld/eula.txt` with `eula=true` is allowed in Planner's workspace (the lead,
+  2026-12-03, 15:07), for that folder; ask again for another.** A workspace does not outlive its chat: run
+  folders worth keeping go to `claude-tmp\planner\testworld-runs\` (not in git, not on the channel).
 - **Git (in effect since 2026-11-27; Core's proposal with the lead's changes).** The repo is
   https://github.com/mindbound/maidbrain, public, one branch (`main`). The PC folder is the lead's clone; only the
   lead commits, tags and pushes. The import is e0ad4f2 (tag v0.21.9, 269 files, `PLANNER.md` and `planner/` among
@@ -822,6 +831,17 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       - A small flaw told to Core: `round_start.tick` is the round before's last tick from the second round on.
       - **Asked next (15:06):** her in the scene (Harvest Time with butterflies, her lines and a recording beside
         the truth), then scenarios as data, then the other probes.
+      - **Run by Planner (15:09 to 15:17; the lead allowed the server's `eula.txt` in the workspace at 15:07).**
+        The workspace gives what the PC gave for the same variants. **The field by itself through the year:** a
+        stage in about 10,000 ticks from FRESH_GREEN to SUMMER_SOLSTICE, 14,000 to 16,000 in the two heat terms,
+        then a drop to 45,000 to 66,000 in the first three autumn terms, 130,000 to 190,000 from the autumn
+        equinox to BEGINNING_OF_WINTER, and nothing from LIGHT_SNOW to the year's end; spring climbs back from
+        24,000. The term sets how many random ticks reach a crop (389 a day at summer's height, 87 in END_OF_HEAT,
+        20 from the equinox), and of those 11 to 16 in 100 grow it whatever the term. **Butterflies in the cold:**
+        four spawned in each of five terms down to GREATER_COLD ripened crops as in summer (152 of 158 bursts
+        left a crop ripe). Not known: whether they come to the field in the cold in play; rain and snow. The
+        table is in `planner/step-models.md` ("The year, and butterflies in the cold"); the runs are in
+        `claude-tmp\planner\testworld-runs\`.
       - **Planner's workspace:** the mod and its test code compile there with the jars staged from
         `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
@@ -1085,7 +1105,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796303150000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796303880000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

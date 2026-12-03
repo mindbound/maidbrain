@@ -587,14 +587,15 @@ is right.
   ten of half an hour: one in six so far.
 - **What she could go by:** the term is in her context, and butterflies are creatures she sees and hears at
   the field. Neither is in the outcome line. Not asked for: first see what a scene with her in it shows.
-- **For play as the year turns:** without butterflies the field nearly stands still from here on, and whether
-  butterflies are about in the cold terms is not known.
+- **For play as the year turns:** without butterflies the field nearly stands still from here on (the table of
+  the year below), and whether butterflies are about in the cold terms is not known. One that is there ripens
+  crops in every term.
 
 ### What this run does not say
 
 How many butterflies play has at the field and when (the test spawned them once a round, with natural spawning
-off); other terms than these two; rain; what she remembers against what is there, since she was not in the
-scene.
+off); rain and snow (the scene keeps the weather clear); what she remembers against what is there, since she
+was not in the scene. The other terms: run by Planner the same afternoon, below.
 
 ### Asked of Core next (15:06; the order is the lead's)
 
@@ -603,3 +604,63 @@ scene.
    there, and the test of the second Wheat.
 2. Scenarios as data, so that Planner writes and runs them.
 3. The other probes (a chest's contents, items on the ground, who changed a block).
+
+### The year, and butterflies in the cold (run by Planner, 2026-12-03, 15:17)
+
+The lead allowed the test server in Planner's workspace (15:07). A first run there gave what Core's did on the
+PC for the same variants (END_OF_HEAT 0.110 stages a crop in 5,000 ticks against 0.11; summer's height 0.524
+against 0.49 ± 0.08). Then two runs of Core's scene with other settings; `field_truth.py` gives the tables.
+
+**The field by itself through the year** (every solar term, three game days each, the sprinkler in, no
+butterflies, clear weather):
+
+| Solar term | Random ticks that reached a crop, a day | Grew one | One stage takes | Planted to ripe |
+|---|---|---|---|---|
+| BEGINNING_OF_SPRING | 211 | 24.0 | 24,000 ticks | 7 game days |
+| RAIN_WATER | 233 | 33.3 | 17,300 | 5 |
+| INSECTS_AWAKENING | 279 | 37.3 | 15,400 | 4.5 |
+| SPRING_EQUINOX | 346 | 49.3 | 11,700 | 3.4 |
+| FRESH_GREEN | 372 | 60.0 | 9,600 | 2.8 |
+| GRAIN_RAIN | 318 | 47.3 | 12,200 | 3.5 |
+| BEGINNING_OF_SUMMER | 368 | 54.3 | 10,600 | 3.1 |
+| LESSER_FULLNESS | 399 | 57.3 | 10,000 | 2.9 |
+| GRAIN_IN_EAR | 390 | 58.0 | 9,900 | 2.9 |
+| SUMMER_SOLSTICE | 389 | 60.3 | 9,500 | 2.8 |
+| LESSER_HEAT | 298 | 42.0 | 13,700 | 4 |
+| GREATER_HEAT | 266 | 36.3 | 15,900 | 4.6 |
+| BEGINNING_OF_AUTUMN | 78 | 8.7 | 66,500 | 19 |
+| END_OF_HEAT (play's on day 65) | 87 | 12.7 | 45,500 | 13 |
+| WHITE_DEW | 41 | 9.0 | 64,000 | 19 |
+| AUTUMNAL_EQUINOX | 21 | 4.3 | 133,000 | 39 |
+| COLD_DEW | 19 | 4.3 | 133,000 | 39 |
+| FIRST_FROST | 19 | 3.0 | 192,000 | 56 |
+| BEGINNING_OF_WINTER | 20 | 3.3 | 173,000 | 50 |
+| LIGHT_SNOW to GREATER_COLD (five terms) | 0 to 1 | 1 in 15 days | no growth to speak of | never |
+
+- **The term sets how many random ticks reach a crop,** and little else: of those that do, 11 to 16 in 100 grew
+  the crop from spring to END_OF_HEAT (the colder terms have too few to say: 16 to 23 in 100 on 9 to 27
+  growths). The step from GREATER_HEAT to BEGINNING_OF_AUTUMN is the large one, a quarter of what it was the
+  term before; from the autumn equinox a fourteenth of summer's; from LIGHT_SNOW nothing.
+- **A term is seven game days here,** so from BEGINNING_OF_AUTUMN on a just-planted crop does not ripen by
+  itself within its term; one planted as autumn begins ripens in its third term, and one planted from the
+  autumn equinox on stands through the winter.
+- The counts are small in the cold terms (9 to 13 growths over three days): the order of the terms is safe,
+  the single figures are within a third or so.
+
+**Four butterflies in five cold terms** (WHITE_DEW, AUTUMNAL_EQUINOX, FIRST_FROST, HEAVY_SNOW, GREATER_COLD;
+three days each): 158 bursts, 152 of them left a crop ripe, 84 from just planted; 1.5 to 3.6 bursts for each
+butterfly spawned; 3 to 18 ripe crops 5,000 ticks into a round, in HEAVY_SNOW (8 to 11) and GREATER_COLD (6
+to 10) much as in WHITE_DEW (9 to 18).
+**A butterfly does the same in every term:** the season does not touch what it does to a crop. Whether
+butterflies come to the field in the cold terms in play is another matter (the scene spawns them itself) and is
+not known.
+
+**For the growth model:** its first part has a rate for each term now (this biome, this field, wet ground,
+clear sky); the second part does not depend on the term once a butterfly is there. What is missing is how
+often one is: natural spawning by term, which a scene could count over many days with spawning left on.
+
+**Not covered:** rain and snow (Ecliptic Seasons may lay snow on a field in winter; not looked at), dry
+ground in terms other than the two of Core's run, another biome.
+
+The runs: `claude-tmp\planner\testworld-runs\` on the PC (not in git).
+
