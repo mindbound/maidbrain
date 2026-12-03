@@ -8,7 +8,8 @@ What it stands on: the 65 lines of her outcome log from play (game days 60 to 64
 
 **Scored twice so far**, each time on lines that came after what was said: 2026-12-02 at 23:30 (20 lines: of 16
 things said, 8 held and 5 missed) and 2026-12-03 at 10:06 (25 lines, three harvests with the crops' stages: of 9
-things said, 7 held and 2 held twice of three). The two sections at the end. The text below is as it was
+things said, 7 held and 2 held twice of three). Two sections near the end; after them, what Core's test world
+showed of the Field the same day (the growth model's form comes from there). The text below is as it was
 written; where later lines contradict it, a note in square brackets says so.
 
 ## In short
@@ -532,3 +533,73 @@ estimate changes). Said for the next lines (10:06): the routes and chests as thi
 Wheat at least the ripe crops she remembers, and exactly that unless she finds one she did not know of; if
 her next harvest comes about 5,000 ticks after the third, 0 or 1 ripe remembered (one crop stands at stage 6,
 none at 5), and the six crops at stage 4 show whether anything holds crops there.
+
+## The Field in the test world (2026-12-03, 15:05)
+
+The lead's proposal of the morning, built by Core the same day as stage 1 (91f74ee): a second dev server with
+the pack's mods that matter at the base (Ecliptic Seasons, Farm & Charm, Naturalist and others) on the lead's
+own ground, pasted at its own coordinates. Its first scene leaves the Field alone for a game day at a time and
+writes down the truth: every crop's age every 200 ticks, and every change with its cause. The first run: 60
+rounds, two solar terms (summer's height and END_OF_HEAT, the term of play's last harvests), the sprinkler in
+or out, and 0, 1 or 4 butterflies spawned at the flowers. Read with
+`planner/experiments/testworld/field_truth.py`; Core's table of stages gained was checked against the file and
+is right.
+
+### What the truth says
+
+| | Summer's height | END_OF_HEAT |
+|---|---|---|
+| The field by itself, with the sprinkler: one stage in | 9,500 ticks | 48,600 ticks |
+| ... without the sprinkler | 14,000 | 60,900 |
+| Ripe crops 5,000 ticks on, no butterflies (five rounds) | 1, 1, 1, 0, 0 | 0, 0, 0, 0, 0 |
+| ... one butterfly spawned | 2, 2, 2, 4, 2 | 5, 1, 1, 2, 1 |
+| ... four spawned | 13, 4, 8, 10, 5 | 15, 12, 9, 4, 11 |
+
+- **By itself the field grows one stage at a time, at the same rate at every stage.** 1,486 of 1,487 such
+  growths were of one stage; the rate for each stage from 0 to 6 is the same within what the counts allow
+  (summer, sprinkler: 0.089 to 0.139 for 1,000 ticks; END_OF_HEAT: 0.015 to 0.027). The form said beforehand
+  holds for this part.
+- **The term sets the rate.** In END_OF_HEAT the field's own growth is a fifth of summer's: a just-planted crop
+  would take about fourteen game days to ripen. (Core: the term cuts how often a random tick reaches a crop,
+  not what it does then.)
+- **The sprinkler keeps the ground wet,** which is worth a third in summer and little in END_OF_HEAT.
+- **A butterfly's visit makes a crop ripe.** Naturalist's butterflies grow a crop two to five stages at a time,
+  several times in a row: 206 of 211 such bursts ended with the crop ripe, 103 of them from just planted, in a
+  few ticks. They take crops about as they come (a burst began at each stage about as often as crops stood
+  there). Two to two and a half bursts for each butterfly spawned, most within 2,250 ticks of its coming; about
+  1.4 for every 1,000 ticks a butterfly was counted near the field.
+
+### What it changes
+
+- **The growth model has two parts,** not one rate: slow single steps at a rate set by the term and the
+  ground's wetness, and ripe crops arriving one at a time when butterflies are about. The second is what fills
+  the lead's field. Play's two intervals (3 ripe, then 1 or 2, about 5,150 ticks after a harvest in
+  END_OF_HEAT) are what one butterfly's worth looks like here; the field by itself had none ripe in five rounds
+  of five. An inference: play's butterflies were not counted.
+- **This morning's reading of those intervals was wrong in kind.** "The crops near ripe move fastest" came from
+  reading arrivals as growth. The by-stage figures of play stand as counts; nothing is to be built on them.
+- **The third harvest's second Wheat has a mechanism now.** A crop going from just planted to ripe in a few
+  ticks is what a butterfly does (103 times in this run), her memory would show it as just planted before and
+  after she cut it, and she heard a butterfly 20 ticks before she walked over. The most likely of the three
+  readings; still not shown.
+- **Her count of ripe crops is a floor for the Wheat, and now it is known why:** crops can ripen while she
+  works. At play's rough rate (a ripe crop arriving every 1,700 to 5,000 ticks) that is one harvest in three to
+  ten of half an hour: one in six so far.
+- **What she could go by:** the term is in her context, and butterflies are creatures she sees and hears at
+  the field. Neither is in the outcome line. Not asked for: first see what a scene with her in it shows.
+- **For play as the year turns:** without butterflies the field nearly stands still from here on, and whether
+  butterflies are about in the cold terms is not known.
+
+### What this run does not say
+
+How many butterflies play has at the field and when (the test spawned them once a round, with natural spawning
+off); other terms than these two; rain; what she remembers against what is there, since she was not in the
+scene.
+
+### Asked of Core next (15:06; the order is the lead's)
+
+1. Her in the scene: Harvest Time on this ground with butterflies about, her outcome lines and a senses
+   recording beside the truth. It is the first scene where what she remembers can be set against what is
+   there, and the test of the second Wheat.
+2. Scenarios as data, so that Planner writes and runs them.
+3. The other probes (a chest's contents, items on the ground, who changed a block).

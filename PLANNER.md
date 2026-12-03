@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 10:30 (the lead's proposal of a fuller test world on the dev server for Core and Planner both; what Planner wants of it, put to Core).
+Last updated: 2026-12-03, 15:05 (Core's test world, stage 1, and its first run read: the field's own growth is slow and even, butterflies make crops ripe outright; 0.25.3 read; Planner's workspace compiles the mod).
+Before that: 2026-12-03, 10:30 (the lead's proposal of a fuller test world on the dev server for Core and Planner both; what Planner wants of it, put to Core).
 Before that: 2026-12-03, 10:22 (a look at her sight and at the field, at the lead's word: nothing to improve, and the morning's reading of the third harvest is weaker for it; the lead's question on testing as the season turns).
 Before that: 2026-12-03, 10:06 (the sixth test: three harvests on 0.25.2 with the crops' stages; of 9 things said beforehand 7 held and 2 held twice of three; the first two growth intervals; her memory of single crops can be older than `crops.age` says).
 Before that: 2026-12-03, 00:22 (0.25.2 read: the crops' growth stages on Work as lines, as asked; marks kept with their line; the reader takes both and says what grew between two harvests).
@@ -422,7 +423,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   (the world in play is `New World`); the senses recordings are `logs\maidbrain-senses\`. What is read there holds
   the coordinates of the lead's base: it is read in place or copied to `claude-tmp\planner\`, and not put in git,
   the channel or the notes.
-- **The test world (the lead, 2026-12-03, 10:26; put to Core at 10:29, not built yet).** A fuller test world on
+- **The test world (the lead, 2026-12-03, 10:26; put to Core at 10:29; stage 1 built the same day, 91f74ee).** A fuller test world on
   the dev server, where Core and Planner can both run server-only and dev-client tests; any mod it needs may be
   taken from the pack's mods folder. Planner's part once it stands: scenario files under `planner/scenarios/`
   and the reading of what they leave; nothing under Core's packages, and a new action or probe is a request to
@@ -802,6 +803,27 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       hand at a chest; her log's routes and new ones; a full chest, nothing found, a step set aside.
     - **Found on the way:** Naturalist's butterflies have a grow-crop behaviour (class names in the jar; MIT; not
       read further). So the field's growth in play is not time alone.
+    - **0.25.3 (Core, cc2bce4; read at 15:00).** TLM's Farm walks to a block are planned by her pathfinder
+      (nothing changes in the lines); an open keycard door she has a card for is planned as shut, which is what
+      the bunker's 162 against 146 was (the door shut itself as she came to it): that route's estimate goes to
+      about 155. Core confirms the reading of `BlockMemory` (one time for an area).
+    - **The test world, stage 1 (Core, 91f74ee; the lead's order: the test world first, then routines phase 3;
+      the base's ground goes in git; the first scene the Field's growth).** `./gradlew runTestworld
+      -Pscene=field-growth`; mods and configs fetched from the pack to `claude-tmp\testworld\`; each run leaves
+      `manifest.json` and `truth.jsonl`. Core's first run (60 rounds) read at 15:00 with
+      `planner/experiments/testworld/field_truth.py`; in `planner/step-models.md`, "The Field in the test world".
+      - **By itself the field grows a stage at a time at one rate for every stage:** a stage in 9,500 ticks at
+        summer's height, in 48,600 in END_OF_HEAT (play's term). The sprinkler only keeps the ground wet.
+      - **A butterfly's visit makes a crop ripe outright** (206 of 211 bursts; half of them from just planted),
+        about two crops for each butterfly that comes by. Play's field is the butterflies' (an inference).
+      - **So the growth model has two parts,** slow steps by term and arrivals of ripe crops by butterflies; her
+        count of ripe crops is a floor because crops can ripen as she works; and the second Wheat of the third
+        harvest has a mechanism (not shown).
+      - A small flaw told to Core: `round_start.tick` is the round before's last tick from the second round on.
+      - **Asked next (15:06):** her in the scene (Harvest Time with butterflies, her lines and a recording beside
+        the truth), then scenarios as data, then the other probes.
+      - **Planner's workspace:** the mod and its test code compile there with the jars staged from
+        `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
       the step): repetition of yesterday's routes. It started over at the version change though 0.25.2 changed
       no estimate, and lost 19 ticks by it: a fifth change for draft 2 (start over when a route's estimate
@@ -1063,7 +1085,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796286540000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796303150000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
