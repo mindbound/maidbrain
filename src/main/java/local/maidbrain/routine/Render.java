@@ -24,7 +24,9 @@ public final class Render {
             case "go_to" -> "go to " + place(s);
             case "come_to_master" -> "come to you";
             case "stay" -> "stay " + hours(s.params.get("hours"));
-            case "work_as" -> "work as " + text(s.params.get("task")) + " for " + hours(s.params.get("hours"));
+            case "work_as" -> s.params.containsKey("until") // 0.26.0
+                    ? "work as " + text(s.params.get("task")) + " until " + value(s.params.get("until")) + " (at most " + hours(s.params.get("hours")) + ")"
+                    : "work as " + text(s.params.get("task")) + " for " + hours(s.params.get("hours"));
             case "take" -> "take " + items(s.params.get("items")) + " from " + place(s);
             case "store" -> "store " + items(s.params.get("items")) + " at " + place(s);
             case "look_in" -> "look in " + place(s);
@@ -48,6 +50,7 @@ public final class Render {
             case "while" -> "while " + value(s.params.get("when")) + (s.params.containsKey("max") ? " (at most " + value(s.params.get("max")) + " rounds)" : "");
             case "wait_until" -> "wait until " + value(s.params.get("when")) + " (at most " + hours(s.params.get("hours")) + ")";
             case "stop" -> "stop";
+            case "try" -> "try"; // 0.26.0
             default -> s.kind;
         };
     }
@@ -63,11 +66,11 @@ public final class Render {
         for (Step s : steps) {
             out.add("  ".repeat(indent) + step(s));
             if (s.blocks.containsKey("then")) lines(s.blocks.get("then"), indent + 1, out);
+            if (s.blocks.containsKey("steps")) lines(s.blocks.get("steps"), indent + 1, out); // 0.26.0: before a Try's else
             if (s.blocks.containsKey("else")) {
                 out.add("  ".repeat(indent) + "else");
                 lines(s.blocks.get("else"), indent + 1, out);
             }
-            if (s.blocks.containsKey("steps")) lines(s.blocks.get("steps"), indent + 1, out);
         }
     }
 

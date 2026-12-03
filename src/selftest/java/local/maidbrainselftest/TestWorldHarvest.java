@@ -40,9 +40,10 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * The test world's second scene, "harvest" (stage 2; Planner's want, the user's go, 2026-12-03): her on the user's
- * ground, running the user's own routine "Harvest Time" (a copy of version 7 from "New World": take 16 Wheat Seeds at
- * the storage room, go to the Field, Work as Farm for half an hour, report the Wheat, store it all at the bunker, store
- * what she took back at the storage room) {@code -Ptwharvests} times (3), {@code -Ptwgap} ticks apart from start to start
+ * ground, running the user's own routine "Harvest Time" (0.26.0: its version 8, the user's of 2026-12-03, which Planner
+ * wrote for him: take 16 Wheat Seeds at the storage room, go to the Field, Work as Farm for half an hour, report the
+ * Wheat, store it all at the bunker, store all Wheat Seeds at the storage room; version 7 put back only what she took, so
+ * her bag filled with seeds) {@code -Ptwharvests} times (3), {@code -Ptwgap} ticks apart from start to start
  * (5000, about as in play), with {@code -Ptwbutterflies} (2) of Naturalist's butterflies about from the start (topped up
  * at flowers to that many by the field at each run's start, since they wander off; {@code -Ptwtopup=off}: not), in
  * {@code -Ptwterms} (END_OF_HEAT, play's term) with the sprinkler {@code -Ptwsprinkler} (on). The household's places
@@ -82,6 +83,11 @@ final class TestWorldHarvest extends TestWorldField {
     final boolean homeMode = !System.getProperty("maidbrain.testworld.home", "on").trim().equals("off");
     /** At each run's start, butterflies are added at flowers until {@code flyCount} are by the field again (they wander off). */
     final boolean topUp = !System.getProperty("maidbrain.testworld.topup", "on").trim().equals("off");
+    /** 0.26.0: a tick-by-tick trace in the server log of the first {@code -Ptwtrace} ticks of each walk to the bunker (0: none). */
+    final int traceTicks = Integer.getInteger("maidbrain.testworld.trace", 0);
+    /** 0.26.0: another routine to run in its place (a JSON file's path; its "routine" names it): for trying a variant, an until say. */
+    final String routineFile = System.getProperty("maidbrain.testworld.routine", "").trim();
+    long walkSeenAt = -1;
 
     String json = "";
     @Nullable
@@ -119,7 +125,9 @@ final class TestWorldHarvest extends TestWorldField {
         o.addProperty("maid", MAID);
         o.addProperty("home_mode", homeMode ? "on, round " + pos(HOME) : "off");
         o.addProperty("favorability", 384);
-        o.addProperty("routine", ROUTINE + " (the user's version 7, src/selftest/resources/maidbrainselftest/testworld/harvest-time.json)");
+        o.addProperty("routine", routineFile.isEmpty() ? ROUTINE + " (the user's version 8, src/selftest/resources/maidbrainselftest/testworld/harvest-time.json)"
+                : ROUTINE + " from " + routineFile);
+        if (!routineFile.isEmpty()) o.addProperty("routine_json", json);
         JsonObject places = new JsonObject();
         places.addProperty("storage room", pos(STORAGE));
         places.addProperty("bunker", pos(BUNKER));
@@ -144,10 +152,11 @@ final class TestWorldHarvest extends TestWorldField {
     @Override
     public void start(ServerLevel level) {
         findField(level);
-        try (InputStream in = TestWorldHarvest.class.getResourceAsStream("/maidbrainselftest/testworld/harvest-time.json")) {
+        try (InputStream in = routineFile.isEmpty() ? TestWorldHarvest.class.getResourceAsStream("/maidbrainselftest/testworld/harvest-time.json")
+                : Files.newInputStream(Path.of(routineFile))) {
             json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException | NullPointerException ex) {
-            throw new IllegalStateException("harvest-time.json doesn't load", ex);
+            throw new IllegalStateException((routineFile.isEmpty() ? "harvest-time.json" : routineFile) + " doesn't load", ex);
         }
         TestWorld.command("time set 1000");
         if (!setTerm(term)) SelfTest.LOG.warn("[TESTWORLD] harvest: no solar term \"{}\"", term);
@@ -198,6 +207,7 @@ final class TestWorldHarvest extends TestWorldField {
     public boolean tick(ServerLevel level) {
         sceneTick++;
         changes(level, her);
+        if (traceTicks > 0 && her != null) walkTrace();
         if (sceneTick % sample == 0) TestWorld.truth(sample(level, "sample"));
         if (her == null || !her.isAlive()) {
             SelfTest.LOG.error("[TESTWORLD] harvest: {} is gone ({}); the scene ends", MAID, her == null ? "never spawned" : her.getRemovalReason());
@@ -233,6 +243,31 @@ final class TestWorldHarvest extends TestWorldField {
             }
         }
         return false;
+    }
+
+    /** 0.26.0: the slow starts to the bunker (Planner's find 2): where she is and what moves her, a line a tick. */
+    void walkTrace() {
+        Errand e = Errands.get(her);
+        local.maidbrain.world.Errand.Step st = e == null ? null : e.step();
+        boolean toBunker = st != null && st.type() == local.maidbrain.world.Errand.Type.GO_TO && "bunker".equals(st.label());
+        if (!toBunker) {
+            walkSeenAt = -1;
+            return;
+        }
+        if (walkSeenAt < 0) walkSeenAt = sceneTick;
+        long k = sceneTick - walkSeenAt;
+        if (k > traceTicks) return;
+        var brain = her.getBrain();
+        var wt = brain.getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
+        var nav = her.getNavigation();
+        var path = nav.getPath();
+        SelfTest.LOG.info("[TESTWORLD] walk {} +{}: at {} {} {} v {} {} | task {} | acts {} | walk target {} | nav {} done {} next {} end {} | speed {}", runs, k,
+                Math.round(her.getX() * 100) / 100.0, Math.round(her.getY() * 100) / 100.0, Math.round(her.getZ() * 100) / 100.0,
+                Math.round(her.getDeltaMovement().horizontalDistance() * 1000) / 1000.0, her.onGround() ? "ground" : "air",
+                her.getTask().getUid().getPath(), brain.getActiveActivities().stream().map(a -> a.getName()).toList(),
+                wt.map(w -> w.getTarget().currentBlockPosition().toShortString() + " @" + w.getSpeedModifier()).orElse("-"),
+                nav.getClass().getSimpleName(), nav.isDone(), path == null || path.isDone() ? "-" : path.getNextNodePos().toShortString(),
+                path == null ? "-" : path.getTarget().toShortString(), Math.round(nav.getPath() == null ? 0 : her.getSpeed() * 1000) / 1000.0);
     }
 
     void startRun(ServerLevel level) {

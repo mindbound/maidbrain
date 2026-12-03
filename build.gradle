@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'local.maidbrain'
-version = '0.25.3'
+version = '0.26.0'
 
 base {
     archivesName = 'maidbrain'
@@ -85,14 +85,14 @@ neoForge {
         // tools/testworld/fetch.sh, never committed) on the user's base pasted at its own coordinates; results in
         // run-testworld/runs/<scene>-<stamp>/. -Ptwticks, -Ptwrounds, -Ptwsample, -Ptwterms, -Ptwsprinkler, -Ptwbutterflies,
         // -Ptwseed: the scene's settings (see TestWorldField); -Pscene=harvest (stage 2) also -Ptwharvests, -Ptwgap, -Ptwafter,
-        // -Ptwhome, -Ptwtopup (see TestWorldHarvest).
+        // -Ptwhome, -Ptwtopup, -Ptwtrace, -Ptwroutine (see TestWorldHarvest).
         testworld {
             server()
             programArgument '--nogui'
             gameDirectory = project.file('run-testworld')
             loadedMods = [mods.maidbrain, mods.maidbrainselftest]
             systemProperty 'maidbrain.testworld', (project.findProperty('scene') ?: 'field-growth').toString()
-            ['ticks', 'rounds', 'sample', 'terms', 'sprinkler', 'butterflies', 'seed', 'harvests', 'gap', 'after', 'home', 'topup'].each { k ->
+            ['ticks', 'rounds', 'sample', 'terms', 'sprinkler', 'butterflies', 'seed', 'harvests', 'gap', 'after', 'home', 'topup', 'trace', 'routine'].each { k ->
                 def v = project.findProperty('tw' + k)
                 if (v != null) systemProperty 'maidbrain.testworld.' + k, v.toString()
             }

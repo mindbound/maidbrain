@@ -33,3 +33,8 @@ The test world (2026-12-03): `export_base.py` writes `src/selftest/resources/mai
 from `/root/nw4/base.pkl` (`r.0.0`, `r.0.-1`, `r.-1.0`, `r.-1.-1` copied out of the save on 2026-12-03 after the session
 that ended 09:52). A block of a mod the test world loads is written "real|stand-in" (TestWorld falls back to the
 stand-in when that mod isn't there); the rest as in `export_bunker.py`.
+
+0.26.0: `export_base.py` stands a barrel in for a container of a mod the test world doesn't load that she opens in play
+(`CONTAINERS`: the bunker's metal desk drawer, Industrial Hellscape's, at 15 66 -14, found from the region's block
+entities and her outcome log's boxes); the base exported again from the same region files (unchanged since the morning
+of 2026-12-03): that one block differs.

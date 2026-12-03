@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.25.3-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.0-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -636,6 +636,50 @@ Stop.
   all Wheat at shed"); Trace shows each piece as it runs.
 - **Limits** (in the config): a loop goes round at most 64 times, a run does at most 256 actions, at most 200 values are
   worked out a tick; a routine holds at most 200 pieces.
+
+### Phase 3, its first part (0.26.0)
+
+Agreed with you on 2026-12-03 (the breakdown, and your choice A for how Until sits on the grid); the exact forms are
+Planner's draft (`planner/routines-phase3-spec.md`).
+
+- **Try** (a shield in the palette's control pieces): `{"do": "try", "steps": [...], "else": [...]}`. When a step in its
+  steps fails, the rest of them is left, its Else runs (it may be left out), and the routine goes on after the Try. On
+  the grid it's like an If without a condition (its steps on the right, next below), and the Else piece follows it as it
+  follows an If. Nearest first: the piece right after a failed step still takes it when it's an If, While or Wait until
+  reading `last_step_worked` (or the new `last_step_why`), as before; then the innermost Try; else the run fails, as
+  before. A value that can't be worked out inside a Try (dividing by 0) is a failure too (`bad_value`). A Try never takes
+  your word (sat down, called, a mode switch), getting to safety, a Stop, or the run's limits (64 rounds, 256 actions):
+  those stop or pause the run as they did. A failure in an Else goes to the next Try out.
+- **Why it failed**: the sensor `last_step_why` gives the reason's key, the same word her outcome log writes
+  (`no_way`, `no_room`, `nothing_found`, `bag_full`, `place_gone`, `carries_none`, `timeout`, ...; the skill and Spec
+  list them all), `""` when the step worked. New keys for what the routine engine only said in a sentence before
+  (`place_gone`, `carries_none`, `work_task_gone`, `work_cant`, `bad_value`), and a Take that got none because her bag
+  was full now says `bag_full` (it was `nothing_found`, "none there", like a Take that found none). A Take picked up
+  after a pause with all its counts already met is done now, not failed ("nothing left to take: done").
+- **Work as until** (your suggestion's Until piece, a flag after the Work as): `"until": CONDITION` on Work as ends the
+  step when it holds, checked as it begins (already true: no work, "already true: no work" in the trace) and every 20
+  ticks she works; its hours stay the most. On the grid the Until piece sits right after its Work as (on the Work as's
+  next side), its condition above it, the next step after it.
+- **What she remembers of a place**, six sensors, each the number her outcome log writes for it: `containers_known`
+  (place), `looked_in_ago` (place, hours since she looked into the one she looked into least lately; 100,000 for never),
+  `room_at` (item, place: how many fit by her memory, in items), `ripe_at` and `crops_at` (place: ripe crops, and all
+  crops, she remembers within Work as's reach of it), `crops_seen_ago` (place, hours). They are her memory, not the
+  world: crops ripen while she's away, and one look at a field may not take in every crop, so `ripe_at` is at least
+  what's ripe. In the test world "work as Farm until `ripe_at(Field) = 0`" ended her half hour after 59 to 159 ticks;
+  at the first harvest she hadn't seen the Field yet, so it was 0 and she didn't work at all (`crops_at` tells the two
+  apart).
+- **Notes** beside the steps, never run: `{"achieves": "...", "applies_when": CONDITION, "assumes": ["..."], "from":
+  {"by": "master" | "maid" | "planner", "goal": "...", "model": "..."}}`. The grid has no piece for them; the editor keeps
+  them through grid edits, the JSON view shows them, History says "only its notes" for a version that changed only
+  those. `from` says who wrote the steps: a save whose steps differ from the version before writes yours (the editor) or
+  hers (her draft); a new routine keeps the `from` it comes with (one the planner wrote). Her draft without notes keeps
+  the ones the routine had. Checked: limits (achieves 400 characters, assumes 8 of 200), `applies_when` true or false; a
+  place or item in `applies_when` that isn't there is a warning only, since notes never run.
+- **New checks**: a Try with nothing in it that can fail, `last_step_why` compared with a word that's no reason ("did you
+  mean no_room?"), a step that reads the step before as the routine's first piece, in `until` or in notes, an `until`
+  that never changes.
+- **The editor**: Try, Until and the six sensors and `last step why` in the palette, with icons of their own (nine new
+  ones in the atlas, which is full now at 64).
 
 ## Doors
 
@@ -1203,7 +1247,17 @@ Planner on 2026-11-29).
   - Stay and Wait until: `asked` (the ticks it was to last); a Wait until that ran out of time fails with why `timeout`.
     A routine's look-around, stay or Wait until names no place; since 0.24.4 its `place` is the household place within 6
     blocks of where she was.
-  - A routine's action that couldn't start (its place gone, nothing left to take): failed with why `start`.
+  - A routine's action that couldn't start (its place gone, nothing left to take): failed with why `start`. 0.26.0: with
+    its own key (`place_gone`, `carries_none`, `nothing_left`, `work_task_gone`, `work_cant`) and the sentence as its
+    argument; a Take with nothing left to take after a pause is done instead.
+  - 0.26.0 (Planner's spec, section 8): a routine's failed step that was taken says by what: `caught` "try", or the kind of
+    the piece right after it that read `last_step_worked` or `last_step_why` ("if", "while", "wait_until"); its line is
+    written once the run knows (the next piece, a pause or the run's end). A Work as with an until has `until` true and,
+    done, `ended` "until" or "hours"; one whose until held as it began, `passed` true (worked 0). Its `gain` (and
+    `gain_at`) count her hands too: with her bag full, TLM puts what she picks up in her hands (Planner's find; the lines
+    said 5 and no seeds where she had 16 and 12). A run line has `steps_hash` beside `hash`: the hash of its steps alone,
+    the same while only its notes or its layout change, and `hands` when she held something as it began. A Take that got
+    none because her bag was full fails with `bag_full`.
 - A walk she leaves out has no line: the walk back when she goes straight on to the next errand, or with nowhere to
   go back to. Left out partway, its step is done and its walk ends where she turned, with `left` true and `short` what
   was left (none when it had no fixed target: her master gone).
@@ -1546,7 +1600,9 @@ PC can't build.
   "Harvest Time" three times 5,000 ticks apart with butterflies about, with her outcome log and a recording of her
   senses beside the truth (every crop she cuts or plants is logged as hers). Her count of ripe crops as she starts
   matches what's there, and her Wheat is that count plus what butterflies ripen while she works. The world is made
-  anew for each run.
+  anew for each run. 0.26.0: the scene runs your Harvest Time version 8 (all Wheat Seeds put back), or another routine
+  from a file (`-Ptwroutine`, for a variant with an until, say); `-Ptwtrace=60` logs the first ticks of each walk to the
+  bunker; the bunker's desk drawer is a barrel there (its third container, as in play).
 - `./gradlew runSelftest`: a dedicated dev server (fresh flat world) with TLM in `run-selftest/mods`. It spawns six
   maids (in range, far, someone else's, dead, in the Nether) for a stand-in player and checks the link's reach, the maid
   list, the history lines, the history pushes, sending through TLM's real chat call (no LLM site is set up there, so
@@ -1728,7 +1784,7 @@ PC can't build.
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
   result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.15.0): 93 of 93** (0.13.0: the Mind tab; its
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.0): 158 of 158**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -1736,6 +1792,26 @@ PC can't build.
 
 ## Versions
 
+- **0.26.0** (2026-12-03, the user: "let's go for A in (1), all three fixes, and the suggested names"; routines phase 3,
+  parts 1 to 3, from Planner's spec `planner/routines-phase3-spec.md`): **Try**, **`last_step_why`**, **Work as until**
+  on an Until piece (your choice A), **six sensors of what she remembers of a place**, and **notes** beside the steps
+  (see *Phase 3, its first part*). Outcome log: a routine's failed step line waits for the piece after it and says what
+  took the failure (`caught`: `try`, or the taking piece's kind); a Work as line with an until has `until`, `ended`
+  (`until` or `hours`) and `passed` (true when the until held as it began); run lines have `steps_hash` (the steps
+  alone: not the notes, the name or the layout) and `hands`; a Take that got none because her bag was full says
+  `bag_full`; gain counts what she holds as well as her bag (Planner's find 1). Slow starts (Planner's find 2): as Work
+  as gave her task back, TLM set her a walk back into her home area at 0.3 speed while her brain was rebuilt, and her
+  errand's walk left it standing until its next refresh, up to 40 ticks later; a walk target that isn't her errand's is
+  now replaced at once. In the test world, the walks from the Field to the bunker: before, 3 of 12 started 26 to 53
+  ticks over; now all 12 are within 0 to 3. Test world: the bunker's metal desk drawer stands in as a barrel (Planner's
+  find 3), so she knows and opens the bunker's three boxes as in play; Harvest Time v8; `-Ptwroutine` (another routine
+  in Harvest Time's place, e.g. one with Work as until) and `-Ptwtrace` (the first ticks of each walk to the bunker,
+  a line a tick). Full self-test 1151 of 1151; client test 158 of
+  158. The client test's own fixes: the journal's words for a mark have changed since 0.25.2 (the client test wasn't
+  rerun then); in the sight test, Marisa's home mode is off while she stands for it (Touhou Little Maid sends a maid in
+  home mode back home every 40 ticks of her own clock, AI or not, once she's more than her home radius + 4 away; it
+  undid the test's teleport whenever that tick came before the check); the lit piece in Run once is looked for the
+  whole time she runs (it goes dark for a moment between two actions).
 - **0.25.3** (2026-12-03, the user: "Yes, let's do both A and B"; from your run of 2026-12-03 on 0.25.2): (A) TLM's
   tasks' walks to a block are planned to where she stands on it (0.24.5's goals, without the "from beside" ones, which
   would move where TLM's tasks stand her): the 10 walks `path stats` left to TLM's pathfinder were all TLM's Farm task

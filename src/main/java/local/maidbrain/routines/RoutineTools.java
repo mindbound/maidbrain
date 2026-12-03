@@ -165,6 +165,27 @@ public final class RoutineTools {
             Program old = ProgramJson.read(before.now().json()).program();
             if (old != null && old.laidOut() && Program.sameShape(old, p)) Program.copyLayout(old, p);
         }
+        if (p.notes == null && before != null && !RoutineStore.YOU.equals(author)) { // 0.26.0: her draft without notes keeps the ones it had
+            Program old = ProgramJson.read(before.now().json()).program();
+            if (old != null) p.notes = old.notes;
+        }
+        // 0.26.0 (Planner's spec, section 3): notes.from follows the steps' writer: a version whose steps differ from the one
+        // before is her master's (the editor) or hers (routine_draft); a change of layout or notes alone leaves it as it was
+        if (p.notes != null) {
+            Program old = before == null ? null : ProgramJson.read(before.now().json()).program();
+            boolean given = p.notes.fromBy != null || p.notes.fromGoal != null || p.notes.fromModel != null;
+            if (old == null && given) {
+                // a new routine keeps the from it comes with (one the planner wrote, imported)
+            } else if (old == null || !ProgramJson.stepsOnly(old).equals(ProgramJson.stepsOnly(p))) {
+                p.notes.fromBy = RoutineStore.YOU.equals(author) ? "master" : "maid";
+                p.notes.fromGoal = null;
+                p.notes.fromModel = null;
+            } else if (old.notes != null && p.notes.fromBy == null && p.notes.fromGoal == null && p.notes.fromModel == null) {
+                p.notes.fromBy = old.notes.fromBy; // the same steps: who wrote them stays
+                p.notes.fromGoal = old.notes.fromGoal;
+                p.notes.fromModel = old.notes.fromModel;
+            }
+        }
         long day = maid.level() instanceof ServerLevel level ? Journal.today(level.getServer()) : 0;
         try {
             s.put(owner, p.name, ProgramJson.write(p), author, day);

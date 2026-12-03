@@ -126,9 +126,10 @@ public final class Layout {
         for (Step s : steps) for (List<Step> blk : s.blocks.values()) trimEnds(blk, taken);
         if (steps.isEmpty()) return;
         Step last = steps.getLast();
-        boolean onElse = last.kind.equals("if") && last.elseAt != null && last.elseSides != null;
-        int[] at = onElse ? last.elseAt : last.at;
-        String[] sides = onElse ? last.elseSides : last.sides;
+        boolean onElse = Spec.hasElse(last.kind) && last.elseAt != null && last.elseSides != null;
+        boolean onUntil = last.untilAt != null && last.untilSides != null; // 0.26.0: a Work as's Until piece ends its block
+        int[] at = onElse ? last.elseAt : onUntil ? last.untilAt : last.at;
+        String[] sides = onElse ? last.elseSides : onUntil ? last.untilSides : last.sides;
         if (at == null || sides == null) return;
         for (int d = 0; d < 4; d++) {
             if ("next".equals(sides[d]) && taken.contains(Board.key(at[0] + DX[d], at[1] + DY[d]))) sides[d] = null;
@@ -219,6 +220,7 @@ public final class Layout {
         for (Step s : p.allSteps()) {
             if (s.at != null) out.add(s.at);
             if (s.elseAt != null) out.add(s.elseAt);
+            if (s.untilAt != null) out.add(s.untilAt);
             for (Value v : s.params.values()) {
                 List<Value> vs = new ArrayList<>();
                 Program.values(v, vs);
@@ -285,17 +287,61 @@ public final class Layout {
     static boolean place(List<Step> steps, int i, int sx, int sy, int in, int flow, Board b, boolean tight) {
         Step s = steps.get(i);
         boolean last = i == steps.size() - 1;
-        if (!step(s, sx, sy, in, flow, last, b, tight)) return false;
+        boolean until = s.params.containsKey("until") && Spec.onUntil(s.kind, "until");
+        if (!step(s, sx, sy, in, flow, last && !until, b, tight)) return false;
         int ex = sx, ey = sy;
         boolean down = s.spec() != null && s.spec().hasBody();
-        if (s.kind.equals("if") && s.blocks.containsKey("else")) {
+        if (Spec.hasElse(s.kind) && s.blocks.containsKey("else")) {
             int[] el = elsePiece(s, sx, sy, flow, b, tight);
             if (el == null) return false;
             ex = el[0];
             ey = el[1];
             down = true;
         }
+        if (until) { // 0.26.0: the Until piece after its Work as, along the row
+            int[] u = untilPiece(s, sx, sy, flow, b);
+            if (u == null) return false;
+            ex = u[0];
+            ey = u[1];
+        }
         return last || (down ? seq(steps, i + 1, ex, ey, UP, flow, b, tight) : seq(steps, i + 1, ex + DX[flow], ey, opposite(flow), flow, b, tight));
+    }
+
+    /**
+     * 0.26.0: the Until piece after its Work as (the Work as's next side), along the row with connectors between if need
+     * be: flow in behind, next on, its condition above (or below); its cell, or null.
+     */
+    static int[] untilPiece(Step s, int x, int y, int flow, Board b) {
+        for (int k = 0; k < MAX_GAP; k++) {
+            if (++b.tries > BUDGET) return null;
+            int[] m = b.mark();
+            boolean ok = true;
+            for (int j = 1; j <= k && ok; j++) {
+                int cx = x + DX[flow] * j;
+                if (!b.free(cx, y)) ok = false;
+                else b.connector(cx, y, opposite(flow), flow);
+            }
+            int ux = x + DX[flow] * (k + 1);
+            if (ok && b.free(ux, y)) {
+                b.put(ux, y, "until");
+                for (int pd : new int[]{UP, DOWN}) {
+                    int[] m2 = b.mark();
+                    String[] sides = new String[4];
+                    sides[opposite(flow)] = "in";
+                    sides[flow] = "next";
+                    sides[pd] = "until";
+                    if (value(s.params.get("until"), ux + DX[pd], y + DY[pd], opposite(pd), b)) {
+                        s.untilAt = new int[]{ux, y};
+                        s.untilSides = sides;
+                        return new int[]{ux, y};
+                    }
+                    b.undo(m2);
+                }
+            }
+            b.undo(m);
+            if (!ok) break;
+        }
+        return null;
     }
 
     /** The Else piece below its If (the If's next side), its body along the row; its cell, or null. */
@@ -339,7 +385,7 @@ public final class Layout {
         String[] sides = new String[4];
         sides[in] = "in";
         List<String> keys = new ArrayList<>();
-        for (Spec.Param p : spec.params()) if (s.params.containsKey(p.key()) && Spec.onSide(s.kind, p.key())) keys.add(p.key());
+        for (Spec.Param p : spec.params()) if (s.params.containsKey(p.key()) && Spec.onSide(s.kind, p.key()) && !Spec.onUntil(s.kind, p.key())) keys.add(p.key());
         int back = opposite(flow);
         if (spec.hasBody()) {
             sides[flow] = "body";
@@ -354,7 +400,7 @@ public final class Layout {
                 if (!value(s.params.get(keys.getFirst()), x + DX[pd], y + DY[pd], opposite(pd), b)) return false;
             }
             s.sides = sides;
-            List<Step> body = s.blocks.get(s.kind.equals("if") ? "then" : "steps");
+            List<Step> body = s.blocks.get(Spec.bodyBlock(s.kind));
             return body == null || body.isEmpty() || seq(body, 0, x + DX[flow], y, back, flow, b, tight);
         }
         sides[flow] = "next"; // an open next side ends the block
@@ -388,6 +434,7 @@ public final class Layout {
         boolean missing = false;
         for (Step s : p.allSteps()) {
             if (s.at == null || s.blocks.containsKey("else") && s.elseAt == null) missing = true;
+            if (s.params.containsKey("until") && Spec.onUntil(s.kind, "until") && s.untilAt == null) missing = true; // 0.26.0
             for (Map.Entry<String, Value> en : s.params.entrySet()) {
                 if (!Spec.onSide(s.kind, en.getKey())) continue;
                 List<Value> vs = new ArrayList<>();

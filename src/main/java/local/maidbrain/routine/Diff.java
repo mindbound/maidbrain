@@ -92,10 +92,20 @@ public final class Diff {
         boolean renamed = !Objects.equals(pa.name, pb.name);
         pa.name = pb.name;
         if (ProgramJson.write(pa).equals(ProgramJson.write(pb))) return renamed ? "only its name" : "no change";
+        // 0.26.0: the notes (never run) said apart from the layout and the settings
+        boolean notes = !Objects.equals(pa.notes == null ? null : ProgramJson.notesJson(pa.notes).toString(), pb.notes == null ? null : ProgramJson.notesJson(pb.notes).toString());
+        pa.notes = null;
+        pb.notes = null;
+        boolean laid = !ProgramJson.write(pa).equals(ProgramJson.write(pb));
         pa.clearLayout();
         pb.clearLayout();
-        if (ProgramJson.write(pa).equals(ProgramJson.write(pb))) return renamed ? "its name and the layout" : "only the layout";
-        return "a setting changed";
+        if (!ProgramJson.write(pa).equals(ProgramJson.write(pb))) return "a setting changed";
+        List<String> parts = new ArrayList<>();
+        if (renamed) parts.add("its name");
+        if (notes) parts.add("its notes");
+        if (laid) parts.add("the layout");
+        if (parts.isEmpty()) return "no change";
+        return parts.size() == 1 ? "only " + parts.getFirst() : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.getLast();
     }
 
     static String clip(String s, int max) {

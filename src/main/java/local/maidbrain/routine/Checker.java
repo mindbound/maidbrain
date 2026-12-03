@@ -66,7 +66,12 @@ public final class Checker {
         return out;
     }
 
-    private record Run(@Nullable Lookup lookup, List<Problem> out, java.util.Set<String> marked) {
+    /** soft[0]: names that aren't there are warnings, not errors (0.26.0: in notes, which never run). */
+    private record Run(@Nullable Lookup lookup, List<Problem> out, java.util.Set<String> marked, boolean[] soft) {
+        Run(@Nullable Lookup lookup, List<Problem> out, java.util.Set<String> marked) {
+            this(lookup, out, marked, new boolean[1]);
+        }
+
         void error(Path path, String msg, @Nullable Object node) {
             out.add(Problem.error(path.toString(), msg, node));
         }
@@ -84,6 +89,13 @@ public final class Checker {
             else if (p.name.length() > Spec.MAX_NAME) error(Path.ROOT.key("routine"), "the name is longer than " + Spec.MAX_NAME + " characters", p);
             if (p.steps.isEmpty()) error(Path.ROOT.key("steps"), "a routine needs at least one step", p);
             block(p.steps, Path.ROOT.key("steps"), 1);
+            if (!p.steps.isEmpty()) { // 0.26.0: no step has ended before the first
+                Step first = p.steps.getFirst();
+                for (Map.Entry<String, Value> en : first.params.entrySet()) {
+                    if (readsLastStep(en.getValue())) warn(Path.ROOT.key("steps").index(0).key(en.getKey()), "no step has ended yet: it reads the step before, and there is none", first);
+                }
+            }
+            notes(p);
             int pieces = p.pieces();
             if (pieces > Spec.MAX_PIECES) error(Path.ROOT, "it has " + pieces + " pieces; a routine may have " + Spec.MAX_PIECES, p);
             layout(p);
@@ -155,7 +167,17 @@ public final class Checker {
                     positive(s, "hours", path);
                     constantCondition(s, path);
                 }
-                case "stay", "work_as" -> positive(s, "hours", path);
+                case "stay" -> positive(s, "hours", path);
+                case "work_as" -> {
+                    positive(s, "hours", path);
+                    Value u = s.params.get("until"); // 0.26.0
+                    if (u != null && !hasSensor(u)) warn(path.key("until"), "its condition never changes (it's always true or always false)", s);
+                    if (u != null && readsLastStep(u)) warn(path.key("until"), "reads the step before, not this one", s);
+                }
+                case "try" -> { // 0.26.0
+                    List<Step> body = s.blocks.get("steps");
+                    if (body != null && !body.isEmpty() && !hasAction(body)) warn(path.key("steps"), "nothing in it can fail: it has no action", s);
+                }
                 case "take", "hand_over" -> {
                     if (s.params.get("items") instanceof ItemValue iv && iv.isSpecial()) {
                         error(path.key("items"), "\"" + iv.item + "\" works with store only; say which item", iv);
@@ -169,6 +191,39 @@ public final class Checker {
                 default -> {}
             }
             world(s, path);
+        }
+
+        /** 0.26.0: the notes (Planner's spec, sections 3 and 6): their limits, and applies_when checked like a when, softly. */
+        void notes(Program p) {
+            Program.Notes n = p.notes;
+            if (n == null) return;
+            Path np = Path.ROOT.key("notes");
+            if (n.achieves != null && n.achieves.length() > Spec.MAX_ACHIEVES) error(np.key("achieves"), "longer than " + Spec.MAX_ACHIEVES + " characters", p);
+            if (n.assumes.size() > Spec.MAX_ASSUMES) error(np.key("assumes"), "at most " + Spec.MAX_ASSUMES + " of them", p);
+            for (int i = 0; i < n.assumes.size(); i++) {
+                if (n.assumes.get(i).length() > Spec.MAX_ASSUME) error(np.key("assumes").index(i), "longer than " + Spec.MAX_ASSUME + " characters", p);
+            }
+            if (n.fromGoal != null && n.fromGoal.length() > Spec.MAX_FROM) error(np.key("from").key("goal"), "longer than " + Spec.MAX_FROM + " characters", p);
+            if (n.fromModel != null && n.fromModel.length() > Spec.MAX_FROM) error(np.key("from").key("model"), "longer than " + Spec.MAX_FROM + " characters", p);
+            if (n.appliesWhen != null) {
+                Path wp = np.key("applies_when");
+                soft[0] = true; // a place renamed later mustn't block a save: notes never run
+                try {
+                    value(n.appliesWhen, Type.BOOL, wp, 0);
+                } finally {
+                    soft[0] = false;
+                }
+                if (!hasSensor(n.appliesWhen)) warn(wp, "its condition never changes (it's always true or always false)", p);
+                if (readsLastStep(n.appliesWhen)) warn(wp, "reads the step before: in notes there is none", p);
+            }
+        }
+
+        /** 0.26.0: whether a value reads last_step_worked or last_step_why. */
+        static boolean readsLastStep(Value v) {
+            List<Value> all = new ArrayList<>();
+            Program.values(v, all);
+            for (Value x : all) if (x instanceof Sensor s && (s.name.equals("last_step_worked") || s.name.equals("last_step_why"))) return true;
+            return false;
         }
 
         void whole(Step s, String key, Path path) {
@@ -256,6 +311,16 @@ public final class Checker {
             }
             if ((name.equals("=") || name.equals("!=")) && got.size() == 2 && got.get(0) != null && got.get(1) != null && got.get(0) != got.get(1)) {
                 error(path, name + " compares " + got.get(0).says + " with " + got.get(1).says, v);
+            }
+            if ((name.equals("=") || name.equals("!=")) && args.size() == 2) { // 0.26.0: a reason that's no key is never true
+                for (int i = 0; i < 2; i++) {
+                    if (args.get(i) instanceof Sensor sn && sn.name.equals("last_step_why") && args.get(1 - i) instanceof Const c && c.value instanceof String t
+                            && !t.isEmpty() && !Spec.WHY_KEYS.containsKey(t.trim())) {
+                        List<String> close = Names.close(t, Spec.WHY_KEYS.keySet(), 1);
+                        warn(ap.index(1 - i), "never " + (name.equals("=") ? "true" : "false") + ": \"" + t + "\" is no reason a step fails with"
+                                + (close.isEmpty() ? "" : " (did you mean " + close.getFirst() + "?)"), v);
+                    }
+                }
             }
             if (name.equals("/") && args.size() == 2 && args.get(1) instanceof Const c && c.value instanceof Double d && d == 0) {
                 error(ap.index(1), "dividing by 0", v);
@@ -345,12 +410,14 @@ public final class Checker {
         String placeName(String name, Path path, Object node) {
             if (marked.contains(key(name))) return name; // 0.21.5: marked by this routine before it's used
             String place = lookup.place(name);
-            if (place == null) error(path, "\"" + name + "\" isn't one of your household's places" + listOrClose(name, lookup.places()), node);
+            if (place == null && soft[0]) warn(path, "\"" + name + "\" isn't one of your household's places" + listOrClose(name, lookup.places()), node);
+            else if (place == null) error(path, "\"" + name + "\" isn't one of your household's places" + listOrClose(name, lookup.places()), node);
             return place;
         }
 
         void itemName(String name, Path path, Object node) {
-            if (!lookup.item(name)) error(path, "no item is called \"" + name + "\"", node);
+            if (!lookup.item(name) && soft[0]) warn(path, "no item is called \"" + name + "\"", node);
+            else if (!lookup.item(name)) error(path, "no item is called \"" + name + "\"", node);
         }
 
         /** ": a, b, c" when there are few; else the close ones, or "". */
@@ -386,6 +453,7 @@ public final class Checker {
                 Path at = path.index(i);
                 if (s.at != null) out.add(new Object[]{s.at, s, at});
                 if (s.elseAt != null) out.add(new Object[]{s.elseAt, s, at.key("else")});
+                if (s.untilAt != null) out.add(new Object[]{s.untilAt, s, at.key("until")}); // 0.26.0
                 for (Map.Entry<String, Value> en : s.params.entrySet()) {
                     List<Value> vs = new ArrayList<>();
                     Program.values(en.getValue(), vs);

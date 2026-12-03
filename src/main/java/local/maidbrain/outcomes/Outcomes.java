@@ -91,6 +91,9 @@ public final class Outcomes {
         boolean bagLeft;
         @Nullable JsonObject crops, cropsEnd;
         @Nullable String season, term, weather;
+        /** 0.26.0 (Planner's spec, section 8): the step had an until; how it ended ("until" when it held, else its hours). */
+        boolean until, passed;
+        @Nullable String ended;
     }
 
     /** One kind asked for in a container step or a hand-over. */
@@ -146,6 +149,8 @@ public final class Outcomes {
         final List<JsonObject> boxes = new ArrayList<>();
         @Nullable Work work;
         @Nullable Errands.Why why;
+        /** 0.26.0: a routine's Work as with an until. */
+        boolean until;
 
         Act(String id, String in, boolean routine, @Nullable String runId, @Nullable String block, int index, @Nullable Errand errand,
             long began, String dim, BlockPos at) {
@@ -170,6 +175,8 @@ public final class Outcomes {
         final BlockPos at;
         final String dim;
         final Map<String, Integer> taken = new LinkedHashMap<>(), stored = new LinkedHashMap<>(), given = new LinkedHashMap<>();
+        /** 0.26.0: what was in her hands as it began (Planner's find: TLM puts what she picks up there when her bag is full). */
+        @Nullable Map<String, Integer> hands;
 
         Totals(long began, @Nullable Map<String, Integer> bag, int hp, BlockPos at, String dim) {
             this.began = began;
@@ -190,6 +197,12 @@ public final class Outcomes {
     static final Map<Errand, Totals> ERRANDS = Collections.synchronizedMap(new WeakHashMap<>());
     static final Map<String, Totals> RUNS = new ConcurrentHashMap<>();
     static final Map<UUID, Hint> END_BY = new ConcurrentHashMap<>();
+    /**
+     * 0.26.0 (Planner's spec, section 8): a routine's failed step line, held until the run knows whether the piece after it
+     * (or a Try) took the failure ({@link #settle}); then written, with {@code caught} when it was taken.
+     */
+    record Pending(JsonObject line, @Nullable OutcomeFiles.Def def, long now) {}
+    static final Map<UUID, Pending> PENDING = new ConcurrentHashMap<>();
     /** 0.25.1: the ids of her last step line and her last errand or run line, and the tick they were written (for the Mind trace). */
     record Last(long stepAt, @Nullable String step, long endedAt, @Nullable String ended) {}
     static final Map<UUID, Last> LAST = new ConcurrentHashMap<>();
@@ -257,6 +270,17 @@ public final class Outcomes {
 
     static String runId(Runner.Run r) {
         return "r-" + r.id;
+    }
+
+    /** 0.26.0: the hash of a routine's steps alone (no name, notes or layout), or null when its JSON can't be read. */
+    @Nullable
+    static String stepsHash(String json) {
+        try {
+            local.maidbrain.routine.Program p = local.maidbrain.routine.ProgramJson.read(json).program();
+            return p == null ? null : hash(local.maidbrain.routine.ProgramJson.stepsOnly(p));
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     /** A short hash of a routine's JSON: 8 hex digits of its SHA-1. */
@@ -473,7 +497,9 @@ public final class Outcomes {
         if (!on()) return;
         if (r.began == 0) {
             r.began = now;
-            RUNS.put(runId(r), new Totals(now, bag(maid), hp(maid), maid.blockPosition(), dim(maid)));
+            Totals t = new Totals(now, bag(maid), hp(maid), maid.blockPosition(), dim(maid));
+            t.hands = hands(maid);
+            RUNS.put(runId(r), t);
         }
         if (r.pausedAt != 0) {
             r.pausedTicks += Math.max(0, now - r.pausedAt);
@@ -503,6 +529,7 @@ public final class Outcomes {
             a.op = act.kind;
             a.what = Render.step(act);
             a.line = Runner.lineOf(r, act);
+            a.until = act.params.containsKey("until") && act.kind.equals("work_as"); // 0.26.0
             routineOf(a, r);
             OPEN.put(id, a);
         } catch (RuntimeException ex) {
@@ -510,16 +537,70 @@ public final class Outcomes {
         }
     }
 
-    /** A routine's action couldn't start (its place gone, nothing left to take, ...): a step line of its own. */
-    public static void actionCouldNotStart(EntityMaid maid, Runner.Run r, Program.Step act, String why, long now) {
+    /**
+     * A routine's action couldn't start (its place gone, she carries none of it, ...): a step line of its own. 0.26.0: its
+     * key is the reason's (Planner's spec, section 2: place_gone, carries_none, work_task_gone, ...), its sentence the
+     * argument; held until the run knows whether it was taken ({@link #settle}).
+     */
+    public static void actionCouldNotStart(EntityMaid maid, Runner.Run r, Program.Step act, @Nullable String key, String why, long now) {
         if (!on()) return;
         try {
             Act a = new Act(newId("s", now), runId(r), true, runId(r), r.st.actionBlock, r.st.actionIndex, null, now, dim(maid), maid.blockPosition());
             a.op = act.kind;
             a.what = Render.step(act);
             a.line = Runner.lineOf(r, act);
+            a.until = act.params.containsKey("until") && act.kind.equals("work_as");
             routineOf(a, r);
-            close(maid, a, "failed", new Errands.Why("start", why), null, null, now);
+            close(maid, a, "failed", new Errands.Why(key == null ? "start" : key, why), null, null, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /**
+     * 0.26.0: a Work as whose until held as it began: done without working (Planner's spec, section 8: {@code passed},
+     * with {@code until} and {@code ended}).
+     */
+    public static void actionPassed(EntityMaid maid, Runner.Run r, Program.Step act, long now) {
+        if (!on()) return;
+        try {
+            Act a = new Act(newId("s", now), runId(r), true, runId(r), r.st.actionBlock, r.st.actionIndex, null, now, dim(maid), maid.blockPosition());
+            a.op = act.kind;
+            a.what = Render.step(act);
+            a.line = Runner.lineOf(r, act);
+            a.until = true;
+            a.place = placeAt(maid, maid.blockPosition(), 6);
+            routineOf(a, r);
+            a.work = new Work();
+            a.work.task = act.params.get("task") instanceof Program.Const c && c.value instanceof String t ? t : "";
+            a.work.ended = "until";
+            a.work.passed = true;
+            close(maid, a, "done", null, null, null, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** 0.26.0: her Work as's until held: the step ends now, done (for its line's {@code ended}). */
+    public static void untilMet(EntityMaid maid) {
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null && a.work != null) a.work.ended = "until";
+    }
+
+    /**
+     * 0.26.0: the run went on past a failed step: write its line, with {@code caught} (by "try", or the kind of the piece
+     * that read last_step_worked or last_step_why) when the failure was taken; null: it wasn't (the run fails, or its line
+     * just goes out).
+     */
+    public static void settle(EntityMaid maid, @Nullable String caught) {
+        Pending p = PENDING.remove(maid.getUUID());
+        if (p == null) return;
+        try {
+            if (caught != null) p.line().addProperty("caught", caught);
+            MinecraftServer server = maid.getServer();
+            if (server == null) return;
+            TrackRecord.written(maid, p.line(), p.now());
+            OutcomeFiles.write(server, maid.getUUID(), p.line(), p.def(), p.now(), days());
         } catch (RuntimeException ex) {
             warn(ex);
         }
@@ -568,6 +649,7 @@ public final class Outcomes {
     /** Her routine task pauses (an errand comes in, her shift ends, she gets to safety, she paused it): its action waits for it. */
     public static void paused(EntityMaid maid, Runner.Run r, long now) {
         if (!on()) return;
+        settle(maid, null); // 0.26.0: whether the piece after it takes it is decided after the pause; its line goes out now
         r.pausedAt = now;
         Act a = OPEN.get(maid.getUUID());
         if (a != null && a.routine && runId(r).equals(a.runId)) {
@@ -582,6 +664,7 @@ public final class Outcomes {
                                 @Nullable String who, @Nullable String how, long now) {
         if (!on() || r.logged) return;
         r.logged = true;
+        settle(maid, null); // 0.26.0: a failed step's line before its run's
         if (r.began == 0) return; // it never began: nothing ran
         try {
             UUID id = maid.getUUID();
@@ -601,6 +684,8 @@ public final class Outcomes {
             JsonObject o = head(maid, run, null, "run", r.name + " (" + hash(r.json) + ")", now);
             o.addProperty("routine", r.name);
             o.addProperty("hash", hash(r.json));
+            String sh = stepsHash(r.json);
+            if (sh != null) o.addProperty("steps_hash", sh); // 0.26.0: the same while only its notes or its layout change
             o.addProperty("as", r.task ? "task" : "once");
             tail(o, out, why != null ? why : whyText == null ? null : new Errands.Why("routine", whyText), who, how);
             o.addProperty("ticks", Math.max(0, now - r.began));
@@ -608,6 +693,7 @@ public final class Outcomes {
             o.addProperty("actions", r.st.actions);
             if (!out.equals("done") && r.action() != null) o.addProperty("ended", Runner.lineOf(r, r.action()));
             if (tt != null && tt.bag != null) o.add("bag", counts(tt.bag));
+            if (tt != null && tt.hands != null && !tt.hands.isEmpty()) o.add("hands", counts(tt.hands)); // 0.26.0
             if (tt != null) {
                 JsonArray hp = new JsonArray();
                 hp.add(tt.hp);
@@ -743,7 +829,7 @@ public final class Outcomes {
             w.task = s.item();
             if (w.asked < 0) w.asked = Math.max(0, s.until() - now);
             if (w.bagStart == null) {
-                w.bagStart = bag(maid);
+                w.bagStart = bagAndHands(maid); // 0.26.0: her hands too (Planner's find: with her bag full, what she picks up goes there)
                 if (s.pos() != null) w.crops = crops(maid, s.pos(), now);
                 String season = local.maidbrain.context.PackContext.seasonName(maid);
                 w.season = season == null || season.equals("none") ? null : season.toLowerCase(java.util.Locale.ROOT);
@@ -774,7 +860,7 @@ public final class Outcomes {
     static void gainSample(EntityMaid maid, Work w) {
         if (w.bagStart == null) return;
         try {
-            Map<String, Integer> now = bag(maid), before = w.bagSeen == null ? w.bagStart : w.bagSeen;
+            Map<String, Integer> now = bagAndHands(maid), before = w.bagSeen == null ? w.bagStart : w.bagSeen;
             for (Map.Entry<String, Integer> en : now.entrySet()) {
                 if (en.getValue() > before.getOrDefault(en.getKey(), 0)) {
                     if (w.gainFirst < 0) w.gainFirst = w.worked;
@@ -794,7 +880,7 @@ public final class Outcomes {
         if (a == null || a.work == null || a.work.bagStart == null) return;
         try {
             if (a.work.worked % GAIN_EVERY != 0) gainSample(maid, a.work); // the last few ticks too
-            Map<String, Integer> end = bag(maid), gain = new LinkedHashMap<>();
+            Map<String, Integer> end = bagAndHands(maid), gain = new LinkedHashMap<>();
             Set<String> ids = new java.util.LinkedHashSet<>(a.work.bagStart.keySet());
             ids.addAll(end.keySet());
             for (String k : ids) {
@@ -804,6 +890,7 @@ public final class Outcomes {
             a.work.gain = gain;
             if (a.paused > 0) a.work.bagLeft = true; // paused in between: what she did meanwhile is in it too
             if (s.pos() != null) a.work.cropsEnd = crops(maid, s.pos(), now);
+            if (a.work.ended == null) a.work.ended = "hours";
         } catch (RuntimeException ex) {
             warn(ex);
         }
@@ -1001,6 +1088,11 @@ public final class Outcomes {
                 if (w.term != null) o.addProperty("term", w.term);
                 if (w.weather != null) o.addProperty("weather", w.weather);
             }
+            if (a.until) { // 0.26.0 (Planner's spec, section 8)
+                o.addProperty("until", true);
+                if (out.equals("done")) o.addProperty("ended", a.work != null && a.work.ended != null ? a.work.ended : "hours");
+                if (a.work != null && a.work.passed) o.addProperty("passed", true);
+            }
             Totals t = a.routine ? (a.runId == null ? null : RUNS.get(a.runId)) : a.errand == null ? null : ERRANDS.get(a.errand);
             if (t != null) {
                 a.taken.forEach((k, v) -> t.taken.merge(k, v, Integer::sum));
@@ -1012,7 +1104,14 @@ public final class Outcomes {
                         Math.max(0, now - a.began - a.paused) / 20, a.plans, a.longest, a.circling);
                 if (d != null) TrackRecord.stash(maid.getUUID(), now, d);
             }
-            write(maid, o, a.json == null ? null : new OutcomeFiles.Def(a.routineName, a.hash, a.json), now);
+            OutcomeFiles.Def def = a.json == null ? null : new OutcomeFiles.Def(a.routineName, a.hash, a.json);
+            if (a.routine && out.equals("failed")) { // 0.26.0: held until the run knows whether it was taken
+                settle(maid, null);
+                PENDING.put(maid.getUUID(), new Pending(o, def, now));
+                noteLast(maid, o, now); // its id for the Mind trace now, as if written
+                return;
+            }
+            write(maid, o, def, now);
         } catch (RuntimeException ex) {
             warn(ex);
         }
@@ -1107,6 +1206,11 @@ public final class Outcomes {
         if (server == null) return;
         TrackRecord.written(maid, o, now); // 0.25.0: her track record, and an unusual errand's detail for its report
         OutcomeFiles.write(server, maid.getUUID(), o, def, now, days());
+        noteLast(maid, o, now);
+    }
+
+    /** 0.25.1: the line's id as her last step, errand or run line (for the Mind trace). */
+    private static void noteLast(EntityMaid maid, JsonObject o, long now) {
         String kind = o.has("kind") ? o.get("kind").getAsString() : "", id = o.has("id") ? o.get("id").getAsString() : null;
         if (kind.equals("step")) LAST.merge(maid.getUUID(), new Last(now, id, -1, null), (a, b) -> new Last(now, id, a.endedAt(), a.ended()));
         else if (kind.equals("run") || kind.equals("errand"))
@@ -1206,6 +1310,22 @@ public final class Outcomes {
 
     // --- what she has, where she is -------------------------------------------------------------------------------------
 
+    /** 0.26.0: what's in her hands, by item id. */
+    static Map<String, Integer> hands(EntityMaid maid) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (ItemStack st : new ItemStack[]{maid.getMainHandItem(), maid.getOffhandItem()}) {
+            if (!st.isEmpty()) m.merge(BuiltInRegistries.ITEM.getKey(st.getItem()).toString(), st.getCount(), Integer::sum);
+        }
+        return m;
+    }
+
+    /** 0.26.0: her bag and her hands together (what a Work as gained: Planner's find, her hands take what her full bag can't). */
+    static Map<String, Integer> bagAndHands(EntityMaid maid) {
+        Map<String, Integer> m = bag(maid);
+        hands(maid).forEach((k, v) -> m.merge(k, v, Integer::sum));
+        return m;
+    }
+
     static Map<String, Integer> bag(EntityMaid maid) {
         Map<String, Integer> m = new LinkedHashMap<>();
         IItemHandler b = maid.getAvailableBackpackInv();
@@ -1268,7 +1388,7 @@ public final class Outcomes {
      * value of its {@code age} state, from 0 to its last ({@code "minecraft:wheat": [0,2,0,5,0,0,0,7]}).
      */
     @Nullable
-    static JsonObject crops(EntityMaid maid, BlockPos at, long now) {
+    public static JsonObject crops(EntityMaid maid, BlockPos at, long now) {
         float r = WorkAs.radius();
         int ripe = 0, total = 0;
         long last = -1;

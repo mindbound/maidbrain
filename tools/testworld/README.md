@@ -113,3 +113,20 @@ First run, 2026-12-03 15:38 (the defaults; 13,161 ticks in about 12 seconds; `cl
 - Her count at the step's end missed the crop that ripened 65 ticks before it ended (her memory of the field was 128
   ticks old then).
 - The walk from the bunker to the storage room through the keycard door took 166 and 155 ticks (play: 162).
+
+0.26.0 (with routines phase 3's first part):
+
+- The scene runs your Harvest Time **version 8** (Planner's change for you: the last step stores all Wheat Seeds, where
+  version 7 stored only what she took, so her bag filled with seeds and, full, her hands took the rest).
+- `-Ptwroutine=/absolute/path.json` runs another routine in its place (its JSON as the editor writes it; the manifest
+  keeps it). With version 8's Work as given `"until": {"=": [{"ripe_at": "Field"}, 0]}` (4 harvests 3,000 ticks
+  apart, 2 butterflies): the first harvest's Work as passed at once (she hadn't seen the Field yet: `ripe_at` 0,
+  `crops_at` 0), the others ended by their until after 59, 79 and 159 of the 500 ticks.
+- `-Ptwtrace=N` logs the first N ticks of each walk to the bunker, a line a tick (where she is, her speed, her task,
+  her activities, her walk target, her navigation's path). With it Planner's slow starts were found (12 harvests 3,000
+  apart, 2 butterflies): 3 of 12 walks 26 to 53 ticks over the estimate, each with TLM's walk back into her home area
+  (speed 0.3, to a spot near her home) as her walk target for about 37 ticks: set as her brain is rebuilt when Work as
+  gives her task back, and kept until her errand's next refresh of its walk target, up to 40 ticks on. Her errand now
+  replaces a walk target that isn't its own at once: all 12 walks of the same run 0 to 3 ticks under the estimate.
+- The base's export stands a barrel in for the bunker's metal desk drawer (Industrial Hellscape's, a container she
+  opens in play), so the bunker has its three containers (her lines: `known` 3, `opened` 3).

@@ -1065,7 +1065,11 @@ public final class Errands {
         double flat = Math.sqrt(dx * dx + dz * dz);
         if (flat <= arrive && Math.abs(dy) <= 3) return Walk.ARRIVED;
         Brain<EntityMaid> brain = maid.getBrain();
-        if (!brain.hasMemoryValue(MemoryModuleType.WALK_TARGET) || now - e.lastWalkSet >= WALK_REFRESH) {
+        // 0.26.0 (Planner's find in the test world: 9 of 27 walks from the Field to the bunker started 19 to 41 ticks
+        // slow): a walk target that isn't her errand's (TLM's walk back into her home area at 0.3, set as her brain is
+        // rebuilt when Work as gives her task back) is replaced at once, not at the next refresh up to 40 ticks later
+        boolean foreign = brain.getMemory(MemoryModuleType.WALK_TARGET).map(w -> !isErrandWalk(maid, w)).orElse(false);
+        if (!brain.hasMemoryValue(MemoryModuleType.WALK_TARGET) || now - e.lastWalkSet >= WALK_REFRESH || foreign) {
             float speed = WorldTools.SAFETY.equals(e.kind) ? Safety.SPEED : SPEED;
             if (entity != null) BehaviorUtils.setWalkAndLookTargetMemories(maid, entity, speed, 1);
             else BehaviorUtils.setWalkAndLookTargetMemories(maid, pos, speed, 1);

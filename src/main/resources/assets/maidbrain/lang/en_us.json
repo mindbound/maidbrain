@@ -148,6 +148,8 @@
   "maidbrain.errand.why.no_way_home.mine": "I found no way back home",
   "maidbrain.errand.why.nothing_found": "she found none of it at %s (%s)",
   "maidbrain.errand.why.nothing_found.mine": "I found none of it at %2$s (%3$s)",
+  "maidbrain.errand.why.bag_full": "her bag had no room for it at %s (%s)",
+  "maidbrain.errand.why.bag_full.mine": "my bag had no room for it at %2$s (%3$s)",
   "maidbrain.errand.why.no_containers": "there are no containers at %s",
   "maidbrain.errand.why.no_containers.mine": "there were no containers at %2$s",
   "maidbrain.errand.why.no_room": "there was no room for it at %s",

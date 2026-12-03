@@ -78,6 +78,9 @@ public final class RoutineScreen extends Screen {
     String loaded = "";
     boolean dirty, awaitingText;
     final Deque<Snapshot> undo = new ArrayDeque<>();
+    /** 0.26.0: the routine's notes, as loaded or as the JSON view last had them (the grid has no piece for them). */
+    @Nullable
+    Program.Notes notes;
 
     record Snapshot(Map<Long, Grid.Piece> cells, Map<Grid.Piece, String> hints, String name) {}
 
@@ -148,11 +151,13 @@ public final class RoutineScreen extends Screen {
             if (s.action()) continue;
             PALETTE.add(new Entry("control", s.name(), s.name(), () -> piece(Grid.STEP, s.kind(), Spec.usualSides(s.kind())), "", says(s)));
             if (s.kind().equals("if")) PALETTE.add(new Entry("control", "Else", "Else", () -> piece(Grid.ELSE, Grid.ELSE, Spec.usualElseSides()), "",
-                    "below an If: runs its body when that If's condition was false"));
+                    "below an If or a Try: runs its body when the If's condition was false, or a step in the Try failed"));
         }
         for (Spec.StepSpec s : Spec.STEPS.values()) {
             if (!s.action()) continue;
             PALETTE.add(new Entry("action", s.name(), s.name(), () -> piece(Grid.STEP, s.kind(), Spec.usualSides(s.kind())), "", says(s)));
+            if (s.kind().equals("work_as")) PALETTE.add(new Entry("action", "Until", "Until", () -> piece(Grid.UNTIL, Grid.UNTIL, Spec.usualUntilSides()), "",
+                    "right after a Work as: her work ends when its condition holds, or when its hours are up")); // 0.26.0
         }
         PALETTE.add(constant("Number", "Number", 1.0, "number", "a number"));
         PALETTE.add(constant("Hours", "Hours", 1.0, "hours", "game hours (1 hour is 50 seconds); ½ is half an hour"));
@@ -351,6 +356,7 @@ public final class RoutineScreen extends Screen {
         Program p = r.program();
         boolean fits = p.laidOut() && Layout.fits(p, grid);
         if (!fits) fits = Layout.fit(p, grid);
+        notes = p.notes; // 0.26.0: kept through every edit of the grid
         loaded = t.name();
         nameBox.setValue(t.name());
         undo.clear();
@@ -417,6 +423,7 @@ public final class RoutineScreen extends Screen {
         Grid g = new Grid();
         g.put(0, Math.min(1, grid - 1), piece(Grid.START, Grid.START, Spec.usualStartSides()));
         board = g;
+        notes = null;
         hints.clear();
         undo.clear();
         loaded = "";
@@ -564,6 +571,7 @@ public final class RoutineScreen extends Screen {
         if (jsonProblems(r)) return false;
         Program p = r.program();
         if (p.name != null && !p.name.isBlank() && !p.name.equals(nameBox.getValue().trim())) nameBox.setValue(p.name);
+        notes = p.notes; // 0.26.0: as the JSON view has them
         String now = noLayout(p);
         String before = read == null ? "" : noLayout(read);
         if (!now.equals(before) || board.cells.isEmpty()) {
@@ -682,6 +690,7 @@ public final class RoutineScreen extends Screen {
         Grid.Read r = board.read(nameBox == null ? "" : nameBox.getValue().trim());
         List<Problem> ps = new ArrayList<>(r.problems());
         read = r.program();
+        read.notes = notes; // 0.26.0: the grid has no piece for them
         boolean hasStart = board.cells.values().stream().anyMatch(p -> p.type.equals(Grid.START));
         if (!hasStart) read = null;
         if (read != null) {
@@ -690,6 +699,7 @@ public final class RoutineScreen extends Screen {
             for (Program.Step s : read.allSteps()) {
                 if (s.at != null) nodes.put(Grid.key(s.at[0], s.at[1]), s);
                 if (s.elseAt != null) nodes.put(Grid.key(s.elseAt[0], s.elseAt[1]), s);
+                if (s.untilAt != null) nodes.put(Grid.key(s.untilAt[0], s.untilAt[1]), s);
                 for (Program.Value top : s.params.values()) {
                     List<Program.Value> vs = new ArrayList<>();
                     Program.values(top, vs);
@@ -777,7 +787,7 @@ public final class RoutineScreen extends Screen {
 
     /** A new piece turns to what's next to it: a value's output to a free part, a step's flow in to a next or body side. */
     void orient(int x, int y, Grid.Piece p) {
-        String want = p.type.equals(Grid.VALUE) ? "out" : p.type.equals(Grid.STEP) || p.type.equals(Grid.ELSE) ? "in" : null;
+        String want = p.type.equals(Grid.VALUE) ? "out" : p.type.equals(Grid.STEP) || p.type.equals(Grid.ELSE) || p.type.equals(Grid.UNTIL) ? "in" : null;
         if (want == null || p.side(want) < 0) return;
         for (int d = 0; d < 4; d++) {
             Grid.Piece n = board.at(x + DX[d], y + DY[d]);
@@ -793,6 +803,7 @@ public final class RoutineScreen extends Screen {
 
     static boolean isPart(Grid.Piece n, String role) {
         if (n.type.equals(Grid.VALUE)) return role.equals("1") || role.equals("2") || role.equals("3") || n.name.equals(Grid.ITEM) && role.equals("count");
+        if (n.type.equals(Grid.UNTIL)) return role.equals("until"); // 0.26.0
         if (n.type.equals(Grid.STEP)) {
             Spec.StepSpec s = Spec.STEPS.get(n.name);
             return s != null && s.param(role) != null;
@@ -846,13 +857,14 @@ public final class RoutineScreen extends Screen {
         switch (p.type) {
             case Grid.START -> r.add("next");
             case Grid.ELSE -> r.addAll(List.of("in", "body", "next"));
+            case Grid.UNTIL -> r.addAll(List.of("in", "next", "until")); // 0.26.0
             case Grid.CONNECTOR -> r.add(Grid.WIRE);
             case Grid.STEP -> {
                 r.addAll(List.of("in", "next"));
                 Spec.StepSpec s = Spec.STEPS.get(p.name);
                 if (s != null) {
                     if (s.hasBody()) r.add("body");
-                    for (Spec.Param q : s.params()) if (Spec.onSide(s.kind(), q.key())) r.add(q.key());
+                    for (Spec.Param q : s.params()) if (Spec.onSide(s.kind(), q.key()) && !Spec.onUntil(s.kind(), q.key())) r.add(q.key());
                 }
             }
             default -> {
@@ -940,6 +952,7 @@ public final class RoutineScreen extends Screen {
             return par == null ? null : par.type();
         }
         if (q.type.equals(Grid.VALUE) && q.name.equals(Grid.ITEM) && role.equals("count")) return Spec.Type.NUMBER;
+        if (q.type.equals(Grid.UNTIL) && role.equals("until")) return Spec.Type.BOOL; // 0.26.0
         if (q.type.equals(Grid.VALUE) && role.matches("[123]")) {
             Spec.Fn f = Spec.OPS.containsKey(q.name) ? Spec.OPS.get(q.name) : Spec.SENSORS.get(q.name);
             return f == null ? null : f.arg(Integer.parseInt(role) - 1);
@@ -1720,6 +1733,7 @@ public final class RoutineScreen extends Screen {
         String title = switch (p.type) {
             case Grid.START -> "Start";
             case Grid.ELSE -> "Else";
+            case Grid.UNTIL -> "Until";
             case Grid.CONNECTOR -> "Connector";
             case Grid.STEP -> RoutineIcons.step(p.name);
             default -> settable(p) ? Component.translatable("maidbrain.routines.kind." + kindOf(selected, p)).getString() : p.name.replace('_', ' ');
@@ -1823,6 +1837,7 @@ public final class RoutineScreen extends Screen {
         String name = switch (p.type) {
             case Grid.START -> "Start";
             case Grid.ELSE -> "Else";
+            case Grid.UNTIL -> "Until";
             case Grid.CONNECTOR -> "a connector";
             case Grid.STEP -> RoutineIcons.step(p.name);
             default -> p.name.equals("const") ? "a value" : p.name.equals(Grid.ITEM) ? "an item" : p.name.replace('_', ' ');
@@ -1878,6 +1893,7 @@ public final class RoutineScreen extends Screen {
         String head = switch (p.type) {
             case Grid.START -> "Start";
             case Grid.ELSE -> "Else";
+            case Grid.UNTIL -> "Until";
             case Grid.CONNECTOR -> "Connector";
             case Grid.STEP -> node instanceof Program.Step s && p.type.equals(Grid.STEP) ? Render.step(s) : RoutineIcons.step(p.name);
             default -> node instanceof Program.ItemValue iv ? (iv.isSpecial() ? Render.items(iv) : iv.item.isBlank() ? "an item" : iv.item)

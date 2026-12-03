@@ -51,6 +51,38 @@ public final class Interp {
         }
 
         double favorability();
+
+        // 0.26.0 (Planner's spec, section 4): what she remembers of a place, as her outcome log writes it
+
+        /** Whether she remembers at least one container there (the log's known > 0). */
+        default boolean containersKnown(String place) {
+            return false;
+        }
+
+        /** Hours since she looked into the container there that she looked into least lately; {@link Spec#NEVER} for none. */
+        default double lookedInAgo(String place) {
+            return Spec.NEVER;
+        }
+
+        /** How many of the item fit in the containers there, by her memory (free slots times its stack, plus room in its stacks). */
+        default double roomAt(String item, String place) {
+            return 0;
+        }
+
+        /** Ripe crops she remembers within Work as's reach of the place (the log's crops.ripe). */
+        default double ripeAt(String place) {
+            return 0;
+        }
+
+        /** Crops she remembers there, ripe or not (the log's crops.total). */
+        default double cropsAt(String place) {
+            return 0;
+        }
+
+        /** Hours since she last saw any of those crops (the log's crops.age); {@link Spec#NEVER} for none. */
+        default double cropsSeenAgo(String place) {
+            return Spec.NEVER;
+        }
     }
 
     /** One block being worked through: which (a path of indices and keys from the root), where in it, and a loop's rounds. */
@@ -58,7 +90,7 @@ public final class Interp {
         /** "" for the routine's own steps; else "2/then", "2/then/0/steps" (step index, block key). */
         public final String block;
         public int index;
-        /** "root", "then", "else", "repeat", "while". */
+        /** "root", "then", "else", "repeat", "while"; 0.26.0: "try" (a Try's steps), "try_else" (its else). */
         public final String kind;
         public int round;
         /** Repeat: rounds asked; While: its max (0: none, the cap). */
@@ -78,6 +110,14 @@ public final class Interp {
     public static final class State {
         public final List<Frame> frames = new ArrayList<>();
         public boolean lastWorked = true;
+        /** 0.26.0: why the last action failed (the outcome log's key), "" when it worked; what last_step_why gives. */
+        public String lastWhy = "";
+        /**
+         * 0.26.0: the failure pending was just taken, and by what: "try", or the kind of the piece that read it ("if",
+         * "while", "wait_until"). For the failed step's line in the outcome log; the game clears it.
+         */
+        @Nullable
+        public transient String caught;
         public int actions;
         /** The last action failed for this reason, and the next piece hasn't checked last_step_worked yet. */
         @Nullable
@@ -163,6 +203,8 @@ public final class Interp {
                 case "while" -> parts.add("while, round " + Math.max(1, f.round));
                 case "then" -> parts.add("if");
                 case "else" -> parts.add("else");
+                case "try" -> parts.add("try");
+                case "try_else" -> parts.add("else, after a failed try");
                 default -> {
                 }
             }
@@ -180,21 +222,38 @@ public final class Interp {
 
     /** An action ended: worked, or failed with why. */
     public static void actionEnded(State st, boolean worked, @Nullable String why) {
+        actionEnded(st, worked, why, worked ? "" : "step");
+    }
+
+    /** 0.26.0: the same, with the failure's key (the outcome log's), for last_step_why. */
+    public static void actionEnded(State st, boolean worked, @Nullable String why, @Nullable String key) {
         st.lastWorked = worked;
+        st.lastWhy = worked ? "" : key == null || key.isEmpty() ? "step" : key;
         st.failure = worked ? null : (why == null ? "the step failed" : why);
         st.actionBlock = null;
         st.actionIndex = -1;
     }
 
-    /** Works on from where the run is to its next action, report, note or end. Call {@link State#values} = 0 each tick. */
+    /**
+     * Works on from where the run is to its next action, report, note or end. Call {@link State#values} = 0 each tick.
+     * 0.26.0: a value that can't be worked out inside a Try's steps is a failure that Try takes (key bad_value).
+     */
     public static Next next(Program p, State st, Env env) {
-        try {
-            return step(p, st, env);
-        } catch (OverBudget ob) {
-            return new Later();
-        } catch (EvalError ee) {
-            return new Failed(ee.getMessage());
+        for (int guard = 0; guard < 64; guard++) {
+            try {
+                return step(p, st, env);
+            } catch (OverBudget ob) {
+                return new Later();
+            } catch (EvalError ee) {
+                st.lastWorked = false;
+                st.lastWhy = "bad_value";
+                st.failure = ee.getMessage();
+                if (catchFailure(p, st)) continue;
+                st.frames.clear();
+                return new Failed(ee.getMessage());
+            }
         }
+        return new Failed("the routine's values kept failing");
     }
 
     private static Next step(Program p, State st, Env env) {
@@ -203,6 +262,11 @@ public final class Interp {
             Frame f = st.frames.getLast();
             List<Step> block = block(p, f.block);
             if (f.index >= block.size()) {
+                // 0.26.0: a Try's steps end with a failure that nothing in them took: this Try takes it
+                if (f.kind.equals("try") && st.failure != null) {
+                    if (catchFailure(p, st)) continue;
+                    return failNow(st, st.failure);
+                }
                 // end of a block: a loop goes round again or ends
                 if (f.kind.equals("repeat")) {
                     if (f.round < f.times) {
@@ -213,7 +277,10 @@ public final class Interp {
                     }
                 } else if (f.kind.equals("while")) {
                     Step w = parentStep(p, f.block);
-                    if (st.failure != null && !takesFailure(w, st)) return failNow(st, st.failure);
+                    if (st.failure != null && !takesFailure(w, st)) {
+                        if (catchFailure(p, st)) continue; // 0.26.0
+                        return failNow(st, st.failure);
+                    }
                     boolean again = truth(eval(w.params.get("when"), st, env));
                     if (again) {
                         int max = f.times > 0 ? f.times : MAX_ROUNDS;
@@ -233,7 +300,10 @@ public final class Interp {
                 continue;
             }
             Step s = block.get(f.index);
-            if (st.failure != null && !takesFailure(s, st)) return failNow(st, st.failure);
+            if (st.failure != null && !takesFailure(s, st)) {
+                if (catchFailure(p, st)) continue; // 0.26.0: the innermost Try takes it
+                return failNow(st, st.failure);
+            }
             switch (s.kind) {
                 case "if" -> {
                     boolean yes = truth(eval(s.params.get("when"), st, env));
@@ -267,6 +337,11 @@ public final class Interp {
                 case "stop" -> {
                     st.frames.clear();
                     return new Done(true);
+                }
+                case "try" -> { // 0.26.0: its steps; a failure in them that nothing nearer takes goes to its else
+                    f.index++;
+                    List<Step> body = s.blocks.get("steps");
+                    if (body != null && !body.isEmpty()) st.frames.add(new Frame(child(f.block, f.index - 1, "steps"), "try"));
                 }
                 case "mark_place", "forget_place" -> {
                     boolean forget = s.kind.equals("forget_place");
@@ -303,6 +378,7 @@ public final class Interp {
                                 if (d < 1) {
                                     f.index++;
                                     st.lastWorked = true;
+                                    st.lastWhy = "";
                                     String verb = s.kind.equals("hand_over") ? "hand over" : s.kind;
                                     return new Passed(s, "its count works out to " + Render.number(d) + ": nothing to " + verb);
                                 }
@@ -318,7 +394,17 @@ public final class Interp {
                         if (truth(eval(s.params.get("when"), st, env))) {
                             f.index++;
                             st.lastWorked = true;
+                            st.lastWhy = "";
                             return new Passed(s, "already true: no wait");
+                        }
+                    }
+                    if (s.kind.equals("work_as") && s.params.get("until") != null) {
+                        // 0.26.0 (Planner's spec, section 5): until is checked as the step begins too: already true, no work
+                        if (truth(eval(s.params.get("until"), st, env))) {
+                            f.index++;
+                            st.lastWorked = true;
+                            st.lastWhy = "";
+                            return new Passed(s, "already true: no work");
                         }
                     }
                     f.index++;
@@ -338,12 +424,13 @@ public final class Interp {
 
     /**
      * After a failed action, the next piece may check it: an If, While or Wait until whose condition holds
-     * last_step_worked. Then the run goes on (the failure is cleared) and this returns true.
+     * last_step_worked (0.26.0: or last_step_why). Then the run goes on (the failure is cleared) and this returns true.
      */
     private static boolean takesFailure(Step s, State st) {
         Value w = s.params.get("when");
         if (w != null && (s.kind.equals("if") || s.kind.equals("while") || s.kind.equals("wait_until")) && mentionsLastStep(w)) {
             st.failure = null;
+            st.caught = s.kind;
             return true;
         }
         return false;
@@ -352,7 +439,29 @@ public final class Interp {
     private static boolean mentionsLastStep(Value v) {
         List<Value> all = new ArrayList<>();
         Program.values(v, all);
-        for (Value x : all) if (x instanceof Sensor s && s.name.equals("last_step_worked")) return true;
+        for (Value x : all) if (x instanceof Sensor s && (s.name.equals("last_step_worked") || s.name.equals("last_step_why"))) return true;
+        return false;
+    }
+
+    /**
+     * 0.26.0 (Planner's spec, section 1): the innermost Try whose steps the run is in takes the failure pending: the rest
+     * of its steps (and of any block in them) is left, its else (if it has one) is next, and the run goes on after the Try.
+     * A failure in an else is the next Try's out. last_step_worked stays false and last_step_why keeps its key. False when
+     * no Try is open.
+     */
+    static boolean catchFailure(Program p, State st) {
+        for (int i = st.frames.size() - 1; i >= 0; i--) {
+            Frame t = st.frames.get(i);
+            if (!t.kind.equals("try")) continue;
+            Step tryStep = parentStep(p, t.block);
+            String steps = t.block;
+            while (st.frames.size() > i) st.frames.removeLast();
+            st.failure = null;
+            st.caught = "try";
+            List<Step> el = tryStep.blocks.get("else");
+            if (el != null && !el.isEmpty()) st.frames.add(new Frame(steps.substring(0, steps.length() - "steps".length()) + "else", "try_else"));
+            return true;
+        }
         return false;
     }
 
@@ -385,7 +494,14 @@ public final class Interp {
                 case "place_exists" -> env.placeExists(string(eval(s.args.getFirst(), st, env)));
                 case "favorability" -> env.favorability();
                 case "last_step_worked" -> st.lastWorked;
+                case "last_step_why" -> st.lastWhy == null ? "" : st.lastWhy; // 0.26.0
                 case "loop_count" -> (double) st.loopCount();
+                case "containers_known" -> env.containersKnown(string(eval(s.args.getFirst(), st, env)));
+                case "looked_in_ago" -> env.lookedInAgo(string(eval(s.args.getFirst(), st, env)));
+                case "room_at" -> env.roomAt(string(eval(s.args.get(0), st, env)), string(eval(s.args.get(1), st, env)));
+                case "ripe_at" -> env.ripeAt(string(eval(s.args.getFirst(), st, env)));
+                case "crops_at" -> env.cropsAt(string(eval(s.args.getFirst(), st, env)));
+                case "crops_seen_ago" -> env.cropsSeenAgo(string(eval(s.args.getFirst(), st, env)));
                 default -> throw new EvalError("unknown sensor " + s.name);
             };
         }

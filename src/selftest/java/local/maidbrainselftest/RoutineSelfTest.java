@@ -379,7 +379,7 @@ final class RoutineSelfTest {
                   {"do": "take", "items": {"item": "Wheat", "cuont": 2}, "place": "rt shed"}]}""";
         r = local.maidbrain.routine.ProgramJson.read(typos);
         List<String> lines = r.problems().stream().map(local.maidbrain.routine.Problem::line).toList();
-        check("json: unknown parts say what they're close to (a routine's, a step's, an item's)", lines.contains("rotuine: unknown part \"rotuine\": did you mean routine? (a routine has routine, steps, and from the editor start_at and connectors)")
+        check("json: unknown parts say what they're close to (a routine's, a step's, an item's)", lines.contains("rotuine: unknown part \"rotuine\": did you mean routine? (a routine has routine, steps, notes, and from the editor start_at and connectors)")
                 && lines.stream().anyMatch(l -> l.startsWith("steps 1 › palce: unknown part \"palce\" for go_to: did you mean place? (it takes place"))
                 && lines.stream().anyMatch(l -> l.startsWith("steps 4 › items › cuont: unknown part \"cuont\" of an item: did you mean count?")), lines);
         m = local.maidbrain.routine.JsonTokens.marks(typos, r.problems());
@@ -836,6 +836,7 @@ final class RoutineSelfTest {
         storeSteps(u);
         exactNames(u);
         placeSteps(u);
+        RoutinePhase3SelfTest.steps(u); // 0.26.0: routines phase 3, its first part
         return u;
     }
 

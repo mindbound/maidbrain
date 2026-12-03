@@ -59,7 +59,9 @@ public final class Spec {
         step("go_to", "Go to", true, List.of(), req("place", Type.PLACE));
         step("come_to_master", "Come to you", true, List.of());
         step("stay", "Stay", true, List.of(), req("hours", Type.NUMBER));
-        step("work_as", "Work as", true, List.of(), req("task", Type.TASK), req("hours", Type.NUMBER));
+        // 0.26.0: until (Planner's spec, section 5): the step ends when it holds, or when its hours (the cap) are up; it sits on
+        // an Until piece of its own after the Work as (the user's choice A), as an Else follows an If
+        step("work_as", "Work as", true, List.of(), req("task", Type.TASK), req("hours", Type.NUMBER), opt("until", Type.BOOL));
         step("take", "Take", true, List.of(), req("items", Type.ITEMS), req("place", Type.PLACE));
         step("store", "Store", true, List.of(), req("items", Type.ITEMS), req("place", Type.PLACE));
         step("look_in", "Look in", true, List.of(), req("place", Type.PLACE));
@@ -75,6 +77,8 @@ public final class Spec {
         step("while", "While", false, List.of("steps"), req("when", Type.BOOL), opt("max", Type.NUMBER));
         step("wait_until", "Wait until", false, List.of(), req("when", Type.BOOL), req("hours", Type.NUMBER));
         step("stop", "Stop", false, List.of());
+        // 0.26.0 (Planner's spec, section 1): a failed action inside steps runs else, and the run goes on
+        step("try", "Try", false, List.of("steps", "else"));
     }
 
     /** An operator or a sensor: what its values must be ({@code args}, the last repeated up to {@code max}), and what it gives. */
@@ -125,7 +129,43 @@ public final class Spec {
         sensor("favorability", Type.NUMBER, "her favorability level, 0 to 3");
         sensor("last_step_worked", Type.BOOL, "false when the step before failed");
         sensor("loop_count", Type.NUMBER, "which round of the loop she's in, from 1");
+        // 0.26.0 (Planner's spec, sections 2 and 4): why the last action failed (the outcome log's key, "" when it worked),
+        // and what she remembers of a place's containers and crops (each as her outcome log writes it)
+        sensor("last_step_why", Type.TEXT, "why the step before failed (its reason's key, \"\" when it worked)");
+        sensor("containers_known", Type.BOOL, "whether she remembers a container at a place", Type.PLACE);
+        sensor("looked_in_ago", Type.NUMBER, "hours since she looked into the container there she looked into least lately (100,000: never)", Type.PLACE);
+        sensor("room_at", Type.NUMBER, "how many of an item fit in the containers at a place, by her memory", Type.ITEM, Type.PLACE);
+        sensor("ripe_at", Type.NUMBER, "ripe crops she remembers within Work as's reach of a place", Type.PLACE);
+        sensor("crops_at", Type.NUMBER, "crops she remembers there, ripe or not", Type.PLACE);
+        sensor("crops_seen_ago", Type.NUMBER, "hours since she last saw any of those crops (100,000: never)", Type.PLACE);
     }
+
+    /**
+     * 0.26.0: the reasons a step can fail, as last_step_why gives them: the outcome log's own keys (Planner's spec,
+     * section 2), with what each means.
+     */
+    public static final Map<String, String> WHY_KEYS = new LinkedHashMap<>();
+
+    static {
+        String[][] k = {{"no_way", "she found no way there"}, {"too_long", "the way took longer than the errand allows"},
+                {"other_dim", "the place is in another dimension"}, {"no_way_master", "no way to her master"},
+                {"master_gone", "her master isn't around"}, {"master_other_dim", "her master is in another dimension"},
+                {"master_not_near", "he wasn't beside her to take it"}, {"nothing_left", "she had none of it left to give"},
+                {"no_containers", "no containers at the place"}, {"nothing_found", "she got none of it: none there"},
+                {"bag_full", "she got none of it: her bag had no room"}, {"no_room", "none of it went in"},
+                {"work_off", "Work as is switched off"}, {"work_task_gone", "the task isn't one of hers any more"},
+                {"work_cant", "she can't do the task now"}, {"place_gone", "the place isn't one of the household's any more"},
+                {"carries_none", "she carries none of what she was to put away"}, {"bad_value", "a value could not be worked out"},
+                {"timeout", "a Wait until's time was up before its condition held"}};
+        for (String[] e : k) WHY_KEYS.put(e[0], e[1]);
+    }
+
+    /** 0.26.0: "never" for an age in hours (Planner's spec, section 4): a place she never looked at is older than any. */
+    public static final double NEVER = 100_000;
+
+    /** 0.26.0: a routine's notes (Planner's spec, section 3): limits, and who may have written its steps. */
+    public static final int MAX_ACHIEVES = 400, MAX_ASSUMES = 8, MAX_ASSUME = 200, MAX_FROM = 64;
+    public static final List<String> FROM_BY = List.of("master", "maid", "planner");
 
     /** Keys any step or value may carry for its place in the grid. */
     public static final List<String> LAYOUT_KEYS = List.of("at", "sides");
@@ -160,7 +200,10 @@ public final class Spec {
         return new String[]{p1, "next", p2, "in"};
     }
 
-    /** Whether a step's part has a side in the grid (While's max is a setting of the piece instead). */
+    /**
+     * Whether a step's part has a side in the grid (While's max is a setting of the piece instead). 0.26.0: Work as's until
+     * has one, on its Until piece ({@link #onUntil}).
+     */
     public static boolean onSide(String kind, String key) {
         return !key.equals(setting(kind)) && !(kind.equals("mark_place") && key.equals("keep"));
     }
@@ -182,6 +225,29 @@ public final class Spec {
             case "mark_place" -> "days";
             default -> null;
         };
+    }
+
+    /** 0.26.0: a part that sits on the Until piece after its Work as, not on the Work as. */
+    public static boolean onUntil(String kind, String key) {
+        return kind.equals("work_as") && key.equals("until");
+    }
+
+    /** 0.26.0: steps with an Else piece of their own: If, and Try. */
+    public static boolean hasElse(String kind) {
+        return kind.equals("if") || kind.equals("try");
+    }
+
+    /** 0.26.0: a step's body block (If: then; Repeat, While, Try: steps). */
+    public static String bodyBlock(String kind) {
+        return kind.equals("if") ? "then" : "steps";
+    }
+
+    /**
+     * 0.26.0: the Until piece (after its Work as, on the Work as's next side, the user's choice A): flow in on the left,
+     * next on the right, its condition above.
+     */
+    public static String[] usualUntilSides() {
+        return new String[]{"until", "next", null, "in"};
     }
 
     /** Else (its own piece below the If, on the If's next side): flow in from above, its body on the right, next below. */

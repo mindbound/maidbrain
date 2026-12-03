@@ -1,4 +1,4 @@
-# Test world, stage 1 (2026-12-03): the user's base in "New World" (x -48..60, z -25..32, from y 58 to 100) for the test
+# Test world, stage 1 (2026-12-03; 0.26.0: the bunker's desk drawer a barrel): the user's base in "New World" (x -48..60, z -25..32, from y 58 to 100) for the test
 # world (TestWorld, ./gradlew runTestworld): home, the Field with its sprinkler and 24 wheat, the storage room, the
 # bunker with its keycard door, the Lookout hillside. Reads /root/nw4/base.pkl (made from r.0.0, r.0.-1, r.-1.0 and
 # r.-1.-1, copied out of the save on 2026-12-03 after the session that ended 09:52, with extract.py's loop over this box)
@@ -23,11 +23,18 @@ def props(n, p):
     return n + ('[' + ','.join(f'{k}={v}' for k, v in p) + ']' if p else '')
 
 
+# 0.26.0 (Planner's find 3: the test bunker had two containers, play's three): a block of a mod the test world doesn't load
+# that holds items and that she opens in play stands in as a barrel (the bunker's metal desk drawer, Industrial
+# Hellscape's storage_be at 15 66 -14; her outcome log in play: opened 3, at the two barrels and there)
+CONTAINERS = ('metal_desk_drawer',)
+
+
 def standin(n, p):
     if n.startswith('minecraft:'):
         if n == 'minecraft:lava': return 'minecraft:stone'
         if n == 'minecraft:bubble_column': return 'minecraft:water'
         return props(n, p)
+    if any(k in n for k in CONTAINERS): return 'minecraft:barrel[facing=north,open=false]'
     if 'metal_desk' in n: return 'minecraft:smooth_stone'
     if 'folding_chair' in n: return 'minecraft:oak_fence'
     if 'picnic_mat' in n: return 'minecraft:white_carpet'

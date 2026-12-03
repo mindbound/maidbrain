@@ -21,6 +21,9 @@ public final class Program {
     @Nullable
     public int[] startAt;
     public final List<Connector> connectors;
+    /** 0.26.0: its notes (Planner's spec, section 3), or null: never run, kept through every edit. */
+    @Nullable
+    public Notes notes;
 
     public Program(String name, List<Step> steps) {
         this(name, steps, null, new ArrayList<>());
@@ -50,6 +53,11 @@ public final class Program {
         public int[] elseAt;
         @Nullable
         public String[] elseSides;
+        /** 0.26.0: a Work as with until: the Until piece's cell and sides. */
+        @Nullable
+        public int[] untilAt;
+        @Nullable
+        public String[] untilSides;
 
         public Step(String kind) {
             this.kind = kind;
@@ -165,6 +173,25 @@ public final class Program {
         }
     }
 
+    /**
+     * 0.26.0: a routine's notes (Planner's spec, section 3): what it achieves (text), when it applies (a true-or-false
+     * value in the routine's own language, never worked out), what it assumes (texts), and who wrote this version's steps
+     * (master, maid or planner; the planner's goal and model). The interpreter never reads them; the grid has no piece.
+     */
+    public static final class Notes {
+        @Nullable
+        public String achieves;
+        @Nullable
+        public Value appliesWhen;
+        public final List<String> assumes = new ArrayList<>();
+        @Nullable
+        public String fromBy, fromGoal, fromModel;
+
+        public boolean isEmpty() {
+            return achieves == null && appliesWhen == null && assumes.isEmpty() && fromBy == null && fromGoal == null && fromModel == null;
+        }
+    }
+
     /** Every step, depth first, in order. */
     public List<Step> allSteps() {
         List<Step> out = new ArrayList<>();
@@ -193,6 +220,7 @@ public final class Program {
         for (Step s : allSteps()) {
             n++;
             if (s.blocks.containsKey("else")) n++;
+            if (s.params.containsKey("until") && Spec.onUntil(s.kind, "until")) n++; // 0.26.0: the Until piece
             for (Value v : s.params.values()) {
                 List<Value> vs = new ArrayList<>();
                 values(v, vs);
@@ -206,7 +234,7 @@ public final class Program {
     public boolean laidOut() {
         if (startAt != null) return true;
         for (Step s : allSteps()) {
-            if (s.at != null) return true;
+            if (s.at != null || s.untilAt != null) return true;
             for (Value v : s.params.values()) {
                 List<Value> vs = new ArrayList<>();
                 values(v, vs);
@@ -264,6 +292,8 @@ public final class Program {
             t.sides = f.sides == null ? null : f.sides.clone();
             t.elseAt = f.elseAt == null ? null : f.elseAt.clone();
             t.elseSides = f.elseSides == null ? null : f.elseSides.clone();
+            t.untilAt = f.untilAt == null ? null : f.untilAt.clone();
+            t.untilSides = f.untilSides == null ? null : f.untilSides.clone();
             for (String k : f.params.keySet()) {
                 List<Value> fv = new ArrayList<>(), tv = new ArrayList<>();
                 values(f.params.get(k), fv);
@@ -285,6 +315,8 @@ public final class Program {
             s.sides = null;
             s.elseAt = null;
             s.elseSides = null;
+            s.untilAt = null;
+            s.untilSides = null;
             for (Value v : s.params.values()) {
                 List<Value> vs = new ArrayList<>();
                 values(v, vs);

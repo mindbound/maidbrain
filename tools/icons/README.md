@@ -37,3 +37,9 @@ and one named slice per icon (16 x 16). Checked against `icons_px.py`: identical
 elsewhere), 16 icons a row in the order of `icons_px.G`, and prints that order as the Java array in
 `client/RoutineIcons.java`: `python3 atlas_px.py ../../src/main/resources/assets/maidbrain/textures/gui/routine_icons.png`.
 A glyph changed or added in `icons_px.py` means running it again and pasting the printed list into `RoutineIcons.NAMES`.
+
+0.26.0: nine glyphs more in `icons_px.py` (Try: a shield with a mark; Until: a flag on a pole; `last step why`: the box
+of `last step worked` with a question mark; `containers known`: a chest and a tick; `looked in ago`: a chest and a
+clock; `room at`: a chest with dotted room; `ripe at`: an ear of wheat; `crops at`: a row of sprouts; `crops seen ago`:
+an eye over them). `python3 atlas_px.py <out.png>` wrote the editor's atlas again (`textures/gui/routine_icons.png`,
+256 × 64, now full at 64) and printed the order for `RoutineIcons.NAMES`: a 65th glyph needs a fifth row (ATLAS_H 80).

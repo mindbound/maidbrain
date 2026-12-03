@@ -11,5 +11,5 @@
              "sides": {"up": "out", "down": "1"}}, "at": [4, 1]},
   {"do": "store", "items": {"item": "Wheat", "count": "all", "at": [5, 0]},
    "place": {"value": "bunker", "at": [5, 2], "sides": {"up": "out"}}, "at": [5, 1]},
-  {"do": "store", "items": {"item": "taken", "at": [6, 0]},
+  {"do": "store", "items": {"item": "Wheat Seeds", "count": "all", "at": [6, 0]},
    "place": {"value": "storage room", "at": [6, 2], "sides": {"up": "out"}}, "at": [6, 1]}]}

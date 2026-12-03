@@ -35,6 +35,10 @@ there first, and it takes the time it had left).
 Give the name in routine_draft's `name`; the JSON needs only `steps`. Leave out `at`, `sides` and `connectors`:
 those are the editor's layout, filled in by itself.
 
+A routine may carry `"notes"` beside `steps`, never run, kept through every edit: `{"achieves": "what holds when it
+ends well", "applies_when": CONDITION, "assumes": ["what it takes for granted"], "from": {"by": "maid"}}`. Keep the
+notes a routine has when you change it; `from` says who wrote its steps and is set when they change.
+
 ### Steps
 
 | Step | JSON | What you do |
@@ -42,7 +46,7 @@ those are the editor's layout, filled in by itself.
 | Go to | `{"do": "go_to", "place": "field"}` | walk to a household place |
 | Come to you | `{"do": "come_to_master"}` | walk to your master |
 | Stay | `{"do": "stay", "hours": 1}` | stay where you are |
-| Work as | `{"do": "work_as", "task": "Farm", "hours": 0.25}` | do one of your TLM tasks right where you are, in a circle of your usual work radius, as if that spot were your home; then your own task again |
+| Work as | `{"do": "work_as", "task": "Farm", "hours": 0.25}` | do one of your TLM tasks right where you are, in a circle of your usual work radius, as if that spot were your home; then your own task again. With `"until": CONDITION` it ends when that holds (checked as it begins and every 20 ticks you work), `hours` still the most |
 | Take | `{"do": "take", "items": ITEMS, "place": "pantry"}` | walk there and take from its containers (you keep it) |
 | Store | `{"do": "store", "items": ITEMS, "place": "shed"}` | walk there and put things in its containers |
 | Look in | `{"do": "look_in", "place": "shed"}` | walk there and look in every container (remembered) |
@@ -55,7 +59,8 @@ those are the editor's layout, filled in by itself.
 | If | `{"do": "if", "when": CONDITION, "then": [...], "else": [...]}` | `else` may be left out |
 | Repeat | `{"do": "repeat", "times": 3, "steps": [...]}` | |
 | While | `{"do": "while", "when": CONDITION, "max": 20, "steps": [...]}` | `max` optional, a fixed number |
-| Wait until | `{"do": "wait_until", "when": CONDITION, "hours": 0.5}` | wait where you are until it holds, at most that long |
+| Wait until | `{"do": "wait_until", "when": CONDITION, "hours": 0.5}` | wait where you are until it holds, at most that long (checked every 20 ticks) |
+| Try | `{"do": "try", "steps": [...], "else": [...]}` | if a step in `steps` fails, the rest of them is left, `else` runs (it may be left out), and the routine goes on after the Try |
 | Stop | `{"do": "stop"}` | the routine ends here |
 
 **Time is game time:** `hours` are game hours (a game hour is 50 seconds); fractions are fine: 0.5, 0.25.
@@ -92,7 +97,17 @@ Sensors (one-key objects; `[]` when they take nothing):
 | `{"place_exists": ["the bandit camp"]}` | true when your household has a place by that name now (it may be one a Mark place made, or none yet) |
 | `{"favorability": []}` | your favorability level, 0 to 3 |
 | `{"last_step_worked": []}` | false when the step before failed (or a Wait until ran out of time) |
+| `{"last_step_why": []}` | why the step before failed, as a key (below); `""` when it worked |
 | `{"loop_count": []}` | which round of the loop you're in, from 1 |
+| `{"containers_known": "shed"}` | true when you remember a container there |
+| `{"looked_in_ago": "shed"}` | hours since you looked into the container there you looked into least lately (100000: never) |
+| `{"room_at": ["Wheat", "shed"]}` | how many of it would fit in the containers there, by what you remember of them |
+| `{"ripe_at": "field"}` | ripe crops you remember within your work radius of the place |
+| `{"crops_at": "field"}` | crops you remember there, ripe or not (so 0 ripe can be told from no field) |
+| `{"crops_seen_ago": "field"}` | hours since you last saw any of those crops (100000: never) |
+
+The last six are your memory, not the world: what you saw when you last looked. `ripe_at` is at least what's ripe:
+crops ripen while you're away, and a look takes in a field's crops, not always every one of them.
 
 **A value is read when its step runs.** `{"in_bag": "Wheat"}` in a Report that comes after a Store of all the Wheat
 gives what's left, usually 0: to tell your master how many you stored, report before the Store.
@@ -100,9 +115,21 @@ gives what's left, usually 0: to tell your master how many you stored, report be
 ## When a step fails
 
 If a step fails (no way to the place, nothing to hand over), the routine stops there and your master hears why,
-unless the very next piece checks it: an If, While or Wait until whose condition holds `{"last_step_worked": []}`.
-Then the routine goes on and you decide, e.g.
-`{"do": "if", "when": {"not": {"last_step_worked": []}}, "then": [{"do": "report", "text": "The shed was locked."}]}`.
+unless something takes the failure, nearest first: the very next piece, when it's an If, While or Wait until whose
+condition reads `{"last_step_worked": []}` or `{"last_step_why": []}`; else the innermost Try the step is in (its
+`else` runs). Then the routine goes on and you decide, e.g.
+`{"do": "if", "when": {"not": {"last_step_worked": []}}, "then": [{"do": "report", "text": "The shed was locked."}]}`, or
+`{"do": "try", "steps": [{"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "bunker"}], "else": [{"do": "if", "when": {"=": [{"last_step_why": []}, "no_room"]}, "then": [{"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "shed"}]}]}`.
+A value that can't be worked out (dividing by 0) inside a Try is a failure too (`bad_value`). A Try never takes your
+master's word (being sat down, called), getting to safety, a Stop, or the limits below: those stop or pause the run.
+
+Why a step failed (`last_step_why`): `no_way` (no way there), `too_long` (the way took too long), `other_dim` (the place
+is in another dimension), `no_way_master`, `master_gone`, `master_other_dim`, `master_not_near` (your master couldn't be
+reached or wasn't beside you to take it), `nothing_left` (none left to hand over), `no_containers` (none at the place),
+`nothing_found` (a Take got none: none there), `bag_full` (a Take got none: your bag had no room), `no_room` (a Store
+put none away), `work_off`, `work_task_gone`, `work_cant` (Work as couldn't start), `place_gone` (the place isn't the
+household's any more), `carries_none` (a Store of something you don't carry), `bad_value`, `timeout` (a Wait until ran
+out of time).
 
 Each Take, Store and Hand over counts by itself, also in a loop: a Take takes its own count every time it runs, and
 fails when it finds none of the item; a Store fails when there's no room for any of it. Getting only some of it is not

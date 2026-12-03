@@ -1,5 +1,7 @@
 package local.maidbrain.routines;
 
+import com.google.gson.JsonObject;
+
 import com.github.tartaricacid.touhoulittlemaid.api.event.MaidTaskEnableEvent;
 import com.github.tartaricacid.touhoulittlemaid.api.task.IMaidTask;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
@@ -248,6 +250,74 @@ public final class GameWorld {
         @Override
         public double favorability() {
             return maid.getFavorabilityManager().getLevel();
+        }
+
+        // 0.26.0 (Planner's spec, section 4): her memory of a place, each as her outcome log writes it
+
+        @Nullable
+        Places.Place place(String name) {
+            if (maid.getServer() == null || maid.getOwnerUUID() == null || name == null || name.isBlank()) return null;
+            return Places.get(maid.getServer()).find(maid.getOwnerUUID(), name);
+        }
+
+        @Override
+        public boolean containersKnown(String place) {
+            Places.Place p = place(place);
+            return p != null && !ContainerMemory.at(maid, p).isEmpty();
+        }
+
+        @Override
+        public double lookedInAgo(String place) {
+            Places.Place p = place(place);
+            List<ContainerMemory.Seen> seen = p == null ? List.of() : ContainerMemory.at(maid, p);
+            if (seen.isEmpty()) return Spec.NEVER;
+            long oldest = Long.MAX_VALUE;
+            for (ContainerMemory.Seen x : seen) oldest = Math.min(oldest, x.time());
+            return Math.max(0, maid.level().getGameTime() - oldest) / 1000.0;
+        }
+
+        @Override
+        public double roomAt(String item, String place) {
+            Places.Place p = place(place);
+            net.minecraft.world.item.Item it = MaidItems.resolveAny(item);
+            if (p == null || it == null) return 0;
+            String id = BuiltInRegistries.ITEM.getKey(it).toString();
+            int stack = Math.max(1, it.getDefaultMaxStackSize());
+            long room = 0;
+            for (ContainerMemory.Seen x : ContainerMemory.at(maid, p)) {
+                room += (long) x.free() * stack;
+                for (ContainerMemory.Kind k : x.kinds()) {
+                    if (!k.id().equals(id) || k.count() <= 0) continue;
+                    int left = k.count() % stack;
+                    if (left > 0) room += stack - left; // its remembered stacks' room (as if they were filled one by one)
+                }
+            }
+            return room;
+        }
+
+        @Nullable
+        JsonObject crops(String place) {
+            Places.Place p = place(place);
+            if (p == null || !p.dim().equals(maid.level().dimension().location().toString())) return null;
+            return local.maidbrain.outcomes.Outcomes.crops(maid, p.pos(), maid.level().getGameTime());
+        }
+
+        @Override
+        public double ripeAt(String place) {
+            JsonObject c = crops(place);
+            return c == null ? 0 : c.get("ripe").getAsInt();
+        }
+
+        @Override
+        public double cropsAt(String place) {
+            JsonObject c = crops(place);
+            return c == null ? 0 : c.get("total").getAsInt();
+        }
+
+        @Override
+        public double cropsSeenAgo(String place) {
+            JsonObject c = crops(place);
+            return c == null ? Spec.NEVER : c.get("age").getAsLong() / 1000.0;
         }
     }
 }

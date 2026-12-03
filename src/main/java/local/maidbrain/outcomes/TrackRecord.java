@@ -600,6 +600,7 @@ public final class TrackRecord {
                 label = switch (key) {
                     case "no_room" -> "full";
                     case "nothing_found" -> "none there";
+                    case "bag_full" -> "her bag was full";
                     case "no_containers" -> "no containers";
                     default -> "failed";
                 };

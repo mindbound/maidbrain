@@ -24,6 +24,8 @@ import java.util.Set;
  */
 public final class Grid {
     public static final String START = "start", STEP = "step", ELSE = "else", VALUE = "value", CONNECTOR = "connector";
+    /** 0.26.0: the Until piece after a Work as (the user's choice A): its condition on a side of its own. */
+    public static final String UNTIL = "until";
     /** 0.17.8: a value piece's name for an item piece (its value the item's name, or "all" / "taken"). */
     public static final String ITEM = "item";
     /** A connector's two sides. */
@@ -116,6 +118,11 @@ public final class Grid {
                 Piece e = new Piece(ELSE, ELSE);
                 e.sides = s.elseSides != null ? s.elseSides.clone() : Spec.usualElseSides();
                 g.put(s.elseAt[0], s.elseAt[1], e);
+            }
+            if (s.untilAt != null) {
+                Piece u = new Piece(UNTIL, UNTIL);
+                u.sides = s.untilSides != null ? s.untilSides.clone() : Spec.usualUntilSides();
+                g.put(s.untilAt[0], s.untilAt[1], u);
             }
             for (Map.Entry<String, Value> en : s.params.entrySet()) {
                 if (!Spec.onSide(s.kind, en.getKey())) continue;
@@ -256,7 +263,12 @@ public final class Grid {
                     break;
                 }
                 if (q.type.equals(ELSE)) {
-                    problem(q, "an Else goes right after an If");
+                    problem(q, "an Else goes right after an If or a Try");
+                    seen.add(q);
+                    break;
+                }
+                if (q.type.equals(UNTIL)) {
+                    problem(q, "an Until goes right after a Work as");
                     seen.add(q);
                     break;
                 }
@@ -295,7 +307,7 @@ public final class Grid {
                 int body = q.side("body");
                 if (spec.hasBody()) {
                     List<Step> b = body >= 0 ? flow(e.x(), e.y(), body, depth + 1) : new ArrayList<>();
-                    s.blocks.put(s.kind.equals("if") ? "then" : "steps", b);
+                    s.blocks.put(Spec.bodyBlock(s.kind), b);
                 }
                 out.add(s);
                 int next = q.side("next");
@@ -303,7 +315,27 @@ public final class Grid {
                 x = e.x();
                 y = e.y();
                 d = next;
-                if (s.kind.equals("if")) {
+                if (s.kind.equals("work_as")) { // 0.26.0: an Until piece right after it
+                    End un = follow(x, y, d);
+                    if (un != null && un.piece().type.equals(UNTIL) && "in".equals(un.piece().sides[un.side()]) && !seen.contains(un.piece())) {
+                        Piece up = un.piece();
+                        seen.add(up);
+                        s.untilAt = new int[]{un.x(), un.y()};
+                        s.untilSides = up.sides.clone();
+                        int us = up.side("until");
+                        if (us < 0) problem(up, "an Until needs its condition: a side for it");
+                        else {
+                            Value v = value(un.x(), un.y(), us, up, "until");
+                            if (v != null) s.params.put("until", v);
+                        }
+                        int unx = up.side("next");
+                        if (unx < 0) break;
+                        x = un.x();
+                        y = un.y();
+                        d = unx;
+                    }
+                }
+                if (Spec.hasElse(s.kind)) {
                     End el = follow(x, y, d);
                     if (el != null && el.piece().type.equals(ELSE) && "in".equals(el.piece().sides[el.side()]) && !seen.contains(el.piece())) {
                         Piece ep = el.piece();

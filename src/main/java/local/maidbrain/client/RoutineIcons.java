@@ -19,11 +19,12 @@ public final class RoutineIcons {
     static final int ATLAS_W = 256, ATLAS_H = 64;
 
     /** The glyphs, in the atlas's order (atlas_px.py prints this list). */
-    static final String[] NAMES = {"Start", "If", "Else", "Repeat", "While", "Wait until", "Stop", "Go to", "Come to you", "Stay", "Work as", "Take",
-            "Store", "Look in", "Look around", "Hand over", "Report", "Note", "Mark place", "Forget place", "Place", "Item", "Text", "Hours", "True",
-            "False", "Number", "in bag", "in containers", "hostiles in sight", "health", "food", "time", "raining", "season", "master near",
-            "place exists", "favorability", "last step worked", "loop count", "+", "-", "×", "÷", "=", "≠", "<", "≤", ">", "≥", "and", "or", "not",
-            "Connector", "Connector (turn)"};
+    static final String[] NAMES = {"Start", "If", "Else", "Repeat", "While", "Wait until", "Try", "Stop", "Go to", "Come to you", "Stay", "Work as",
+            "Until", "Take", "Store", "Look in", "Look around", "Hand over", "Report", "Note", "Mark place", "Forget place", "Place", "Item", "Text",
+            "Hours", "True", "False", "Number", "in bag", "in containers", "hostiles in sight", "health", "food", "time", "raining", "season",
+            "master near", "place exists", "favorability", "last step worked", "loop count", "last step why", "containers known", "looked in ago",
+            "room at", "ripe at", "crops at", "crops seen ago", "+", "-", "×", "÷", "=", "≠", "<", "≤", ">", "≥", "and", "or", "not", "Connector",
+            "Connector (turn)"};
     static final Map<String, Integer> INDEX = new HashMap<>();
 
     /** Operators as the routine's JSON writes them, to their glyphs. */
@@ -59,6 +60,7 @@ public final class RoutineIcons {
         return switch (p.type) {
             case Grid.START -> "Start";
             case Grid.ELSE -> "Else";
+            case Grid.UNTIL -> "Until";
             case Grid.STEP -> step(p.name);
             case Grid.CONNECTOR -> "Connector";
             default -> fn(p.name);

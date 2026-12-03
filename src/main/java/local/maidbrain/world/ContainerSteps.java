@@ -496,7 +496,14 @@ final class ContainerSteps {
                     else if (w.count <= 0 && w.bagFull) e.notes.add("your bag was full, so not all the " + nm);
                 }
                 if (e.actionTaken.isEmpty()) { // 0.21.1: nothing by this action (it was: nothing on the whole errand, so only a run's first Take could fail)
-                    Errands.fail(maid, new Errands.Why("nothing_found", s.label(), String.join("; ", e.notes.subList(Math.min(e.notesMark, e.notes.size()), e.notes.size()))));
+                    // 0.26.0 (Planner's ask): her bag full apart from none there, a planner does different things about them
+                    boolean none = false, full = true;
+                    for (Want w : vs.wants) {
+                        if (w.settled || w.got != 0) continue;
+                        none = true;
+                        if (!w.bagFull) full = false;
+                    }
+                    Errands.fail(maid, new Errands.Why(none && full ? "bag_full" : "nothing_found", s.label(), String.join("; ", e.notes.subList(Math.min(e.notesMark, e.notes.size()), e.notes.size()))));
                     return;
                 }
                 deliver(maid, e, s);

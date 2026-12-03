@@ -168,6 +168,7 @@ public final class Runner {
             }
             t.put("frames", frames);
             t.putBoolean("worked", st.lastWorked);
+            if (!st.lastWhy.isEmpty()) t.putString("why", st.lastWhy); // 0.26.0
             t.putInt("actions", st.actions);
             if (st.failure != null) t.putString("failure", st.failure);
             if (st.actionBlock != null) {
@@ -232,6 +233,7 @@ public final class Runner {
                 r.st.frames.add(f);
             }
             r.st.lastWorked = t.getBoolean("worked");
+            r.st.lastWhy = t.contains("why") ? t.getString("why") : r.st.lastWorked ? "" : "step";
             r.st.actions = t.getInt("actions");
             r.st.failure = t.contains("failure") ? t.getString("failure") : null;
             if (t.contains("actionBlock")) {
@@ -458,6 +460,23 @@ public final class Runner {
         Errand.Step s = e.step();
         if (s != null) {
             Program.Step act = r.action();
+            if (act != null && act.kind.equals("work_as") && act.params.get("until") != null && inWork && !e.workBefore.isEmpty()
+                    && now - r.waitChecked >= WAIT_CHECK) {
+                // 0.26.0 (Planner's spec, section 5): until, every 20 ticks of her work; when it holds the step ends, done
+                r.waitChecked = now;
+                r.st.values = 0;
+                try {
+                    if (Interp.truth(Interp.eval(act.params.get("until"), r.st, GameWorld.env(maid)))) {
+                        local.maidbrain.outcomes.Outcomes.untilMet(maid);
+                        local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), "until held: the work ends");
+                        WorkAs.restore(maid, e);
+                        Errands.advanceStep(maid, e, now);
+                        return false;
+                    }
+                } catch (RuntimeException ex) {
+                    // over budget or a bad value: checked again next time, as Wait until's condition is
+                }
+            }
             if (act != null && act.kind.equals("wait_until") && now - r.waitChecked >= WAIT_CHECK) {
                 r.waitChecked = now;
                 r.st.values = 0;
@@ -488,6 +507,10 @@ public final class Runner {
                 }
             }
             Interp.Next n = Interp.next(r.program(), r.st, env);
+            // 0.26.0 (Planner's spec, section 8): a failed step's line waits for the piece after it; taken, it says by what
+            if (n instanceof Interp.Failed) local.maidbrain.outcomes.Outcomes.settle(maid, null);
+            else if (r.st.failure == null) local.maidbrain.outcomes.Outcomes.settle(maid, r.st.caught);
+            r.st.caught = null;
             if (n instanceof Interp.PlaceStep ps) { // 0.21.5: Mark place, Forget place: at once
                 placeStep(maid, r, ps);
                 continue;
@@ -498,6 +521,7 @@ public final class Runner {
             }
             if (n instanceof Interp.Passed p) { // 0.17.6: shown, so a condition that held at once doesn't look like one never checked
                 local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(p.step()), p.why());
+                if (p.step().kind.equals("work_as")) local.maidbrain.outcomes.Outcomes.actionPassed(maid, r, p.step(), now); // 0.26.0: until held already
                 continue;
             }
             if (n instanceof Interp.Later) break;
@@ -529,9 +553,9 @@ public final class Runner {
         Built b = build(level, maid, r, a, now);
         String line = Render.step(a.step());
         if (b.why() != null) {
-            local.maidbrain.outcomes.Outcomes.actionCouldNotStart(maid, r, a.step(), b.why(), now); // 0.24.0
+            local.maidbrain.outcomes.Outcomes.actionCouldNotStart(maid, r, a.step(), b.key(), b.why(), now); // 0.24.0 (0.26.0: its key)
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, line, "failed: " + b.why());
-            Interp.actionEnded(r.st, false, b.why());
+            Interp.actionEnded(r.st, false, b.why(), b.key());
             r.failedAt = line;
             r.actionTaken.clear(); // 0.21.2: the action is over: nothing of it for the next one
             r.actionStored.clear();
@@ -564,17 +588,18 @@ public final class Runner {
     }
 
     /** The action's errand steps, or why it can't start, or (0.21.1: no steps and no why) why there's nothing to do. */
-    record Built(List<Errand.Step> steps, @Nullable String why, @Nullable String skipped) {
+    record Built(List<Errand.Step> steps, @Nullable String why, @Nullable String skipped, @Nullable String key) {
         Built(List<Errand.Step> steps, @Nullable String why) {
-            this(steps, why, null);
+            this(steps, why, null, null);
         }
 
-        static Built no(String why) {
-            return new Built(List.of(), why);
+        /** It can't start: why, with its key (0.26.0: the outcome log's and last_step_why's, Planner's spec, section 2). */
+        static Built no(String key, String why) {
+            return new Built(List.of(), why, null, key);
         }
 
         static Built skip(String note) {
-            return new Built(List.of(), null, note);
+            return new Built(List.of(), null, note, null);
         }
     }
 
@@ -585,7 +610,7 @@ public final class Runner {
         Places.Place place = null;
         if (a.place() != null) {
             place = maid.getOwnerUUID() == null ? null : Places.get(level.getServer()).find(maid.getOwnerUUID(), a.place());
-            if (place == null) return Built.no("\"" + a.place() + "\" isn't one of the household's places any more");
+            if (place == null) return Built.no("place_gone", "\"" + a.place() + "\" isn't one of the household's places any more");
         }
         long ticks = r.remaining > 0 ? r.remaining : Math.max(20, Math.round(a.hours() * 1000));
         // 0.17.2 (the user's option B): a timed piece picked up later (after an errand, the end of her shift, getting to
@@ -626,7 +651,8 @@ public final class Runner {
                     items.add(it == null ? new Errand.Item(st.item(), "", "", count)
                             : new Errand.Item(st.item(), net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it).toString(), it.getDescription().getString(), count));
                 }
-                if (items.isEmpty()) return Built.no("nothing left to take");
+                // 0.26.0: a Take picked up after a pause with all its counts met is done, not failed (Planner asked; Core's answer)
+                if (items.isEmpty()) return Built.skip("nothing left to take: done");
                 steps.add(new Errand.Step(Errand.Type.GO_TO, place.dim(), place.pos(), place.name(), "", 0, 0));
                 steps.add(new Errand.Step(Errand.Type.TAKE, place.dim(), place.pos(), place.name(), "keep", 0, 0, items));
             }
@@ -667,7 +693,7 @@ public final class Runner {
                     if (items.isEmpty() && noneOfAll && !missing.isEmpty()) return Built.skip("she carries no " + Errands.or(missing) + ": nothing to put away");
                     // picked up with nothing more to put away: done, without the walk
                     if (items.isEmpty() && was != null) return Built.skip("nothing left of it to put away after the pause: done");
-                    if (items.isEmpty()) return Built.no("she carries no " + Errands.or(missing));
+                    if (items.isEmpty()) return Built.no("carries_none", "she carries no " + Errands.or(missing));
                 }
                 steps.add(new Errand.Step(Errand.Type.GO_TO, place.dim(), place.pos(), place.name(), "", 0, 0));
                 steps.add(new Errand.Step(Errand.Type.STORE, place.dim(), place.pos(), place.name(), mode, 0, 0, items));
@@ -687,19 +713,19 @@ public final class Runner {
                     int count = st.count() > 0 ? Math.min(st.count() - done, k.count()) : k.count();
                     if (count > 0) gives.add(new Errand.Step(Errand.Type.GIVE, null, null, k.name(), k.id(), count, 0));
                 }
-                if (gives.isEmpty()) return Built.no(missing.isEmpty() ? "nothing left to hand over" : "she carries no " + Errands.or(missing));
+                if (gives.isEmpty()) return Built.no("nothing_left", missing.isEmpty() ? "nothing left to hand over" : "she carries no " + Errands.or(missing));
                 steps.add(new Errand.Step(Errand.Type.GO_TO_MASTER, null, null, "your master", "", 0, 0));
                 steps.addAll(gives);
             }
             case "work_as" -> {
                 IMaidTask task = a.task() == null ? null : GameWorld.task(maid, a.task());
-                if (task == null || task.getUid().equals(RoutineTask.UID)) return Built.no("\"" + a.task() + "\" isn't one of her tasks");
+                if (task == null || task.getUid().equals(RoutineTask.UID)) return Built.no("work_task_gone", "\"" + a.task() + "\" isn't one of her tasks");
                 String why = GameWorld.taskProblem(maid, task);
-                if (why != null) return Built.no("she can't do " + GameWorld.taskName(task) + " now: " + why);
+                if (why != null) return Built.no("work_cant", "she can't do " + GameWorld.taskName(task) + " now: " + why);
                 steps.add(new Errand.Step(Errand.Type.WORK, dim, here, GameWorld.taskName(task), task.getUid().toString(), 0, -ticks));
             }
             default -> {
-                return Built.no("\"" + a.step().kind + "\" isn't an action");
+                return Built.no("bad_step", "\"" + a.step().kind + "\" isn't an action");
             }
         }
         return new Built(steps, null);
@@ -736,6 +762,7 @@ public final class Runner {
             local.maidbrain.outcomes.Outcomes.actionTimedOut(maid, r, now); // 0.24.0 (0.25.1: before the trace, which takes its line)
             local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), "the time was up");
             r.st.lastWorked = false;
+            r.st.lastWhy = "timeout"; // 0.26.0: the outcome log's key for it
             r.st.failure = null;
             r.st.actionBlock = null;
             r.st.actionIndex = -1;
@@ -756,10 +783,15 @@ public final class Runner {
     }
 
     static void actionEnded(EntityMaid maid, Errand e, Run r, boolean worked, @Nullable String why, long now) {
+        actionEnded(maid, e, r, worked, why, null, now);
+    }
+
+    /** 0.26.0: with the failure's key (the outcome log's), for last_step_why. */
+    static void actionEnded(EntityMaid maid, Errand e, Run r, boolean worked, @Nullable String why, @Nullable String key, long now) {
         local.maidbrain.outcomes.Outcomes.actionEnded(maid, r, worked, why, now); // 0.24.0
         Program.Step act = r.action();
         if (act != null) local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), worked ? "done" : "failed: " + why);
-        Interp.actionEnded(r.st, worked, why);
+        Interp.actionEnded(r.st, worked, why, key);
         r.failedAt = worked || act == null ? null : Render.step(act);
         r.remaining = 0;
         r.timedAt = null;
@@ -788,7 +820,7 @@ public final class Runner {
             save(maid, e, r);
             return true;
         }
-        actionEnded(maid, e, r, false, why.told().getString(), maid.level().getGameTime());
+        actionEnded(maid, e, r, false, why.told().getString(), why.key(), maid.level().getGameTime());
         return true;
     }
 

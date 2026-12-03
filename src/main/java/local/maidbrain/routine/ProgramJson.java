@@ -74,6 +74,7 @@ public final class ProgramJson {
                     else problems.add(Problem.error("steps", "steps is a list: [{\"do\": ...}, ...]", p));
                 }
                 case "start_at" -> p.startAt = cell(v, new Path(List.of("start_at")), problems, p);
+                case "notes" -> p.notes = notes(v, new Path(List.of("notes")), problems, p); // 0.26.0
                 case "connectors" -> {
                     if (!v.isJsonArray()) {
                         problems.add(Problem.error("connectors", "connectors is a list", p));
@@ -86,12 +87,112 @@ public final class ProgramJson {
                         if (con != null) p.connectors.add(con);
                     }
                 }
-                default -> problems.add(Problem.error(k, "unknown part \"" + k + "\"" + closeTo(k, List.of("routine", "steps", "start_at", "connectors"))
-                        + " (a routine has routine, steps, and from the editor start_at and connectors)", p));
+                default -> problems.add(Problem.error(k, "unknown part \"" + k + "\"" + closeTo(k, List.of("routine", "notes", "steps", "start_at", "connectors"))
+                        + " (a routine has routine, steps, notes, and from the editor start_at and connectors)", p));
             }
         }
         Layout.complete(p); // 0.17.8: an older routine's counts get pieces of their own
         return p;
+    }
+
+    /**
+     * 0.26.0: a routine's notes (Planner's spec, section 3): achieves (text), applies_when (a true-or-false value, checked
+     * like a when, never run), assumes (texts), from (by: master, maid or planner; goal; model). Every key may be left out.
+     * Its form is read here; the limits and applies_when's sense are the checker's.
+     */
+    @Nullable
+    static Program.Notes notes(JsonElement v, Path path, List<Problem> problems, Program p) {
+        if (!v.isJsonObject()) {
+            problems.add(Problem.error(path.toString(), "notes is an object: {\"achieves\": \"...\", \"applies_when\": {...}, \"assumes\": [\"...\"], \"from\": {\"by\": \"master\"}}", p));
+            return null;
+        }
+        Program.Notes n = new Program.Notes();
+        for (Map.Entry<String, JsonElement> en : v.getAsJsonObject().entrySet()) {
+            String k = en.getKey();
+            JsonElement e = en.getValue();
+            Path at = path.key(k);
+            switch (k) {
+                case "achieves" -> {
+                    if (e.isJsonPrimitive() && e.getAsJsonPrimitive().isString()) n.achieves = e.getAsString();
+                    else problems.add(Problem.error(at.toString(), "achieves is text: what holds when it ends well", p));
+                }
+                case "applies_when" -> {
+                    Value w = value(e, at, problems, 1);
+                    if (w != null) {
+                        List<Value> all = new ArrayList<>();
+                        Program.values(w, all);
+                        if (all.stream().anyMatch(x -> x.at != null || x.sides != null)) {
+                            problems.add(Problem.error(at.toString(), "notes have no place in the grid: no at or sides in them", p));
+                            for (Value x : all) {
+                                x.at = null;
+                                x.sides = null;
+                            }
+                        }
+                        n.appliesWhen = w;
+                    }
+                }
+                case "assumes" -> {
+                    if (!e.isJsonArray()) {
+                        problems.add(Problem.error(at.toString(), "assumes is a list of texts: [\"the storage room holds Wheat Seeds\"]", p));
+                        break;
+                    }
+                    int i = 0;
+                    for (JsonElement x : e.getAsJsonArray()) {
+                        if (x.isJsonPrimitive() && x.getAsJsonPrimitive().isString()) n.assumes.add(x.getAsString());
+                        else problems.add(Problem.error(at.index(i).toString(), "assumes is a list of texts", p));
+                        i++;
+                    }
+                }
+                case "from" -> {
+                    if (!e.isJsonObject()) {
+                        problems.add(Problem.error(at.toString(), "from is an object: {\"by\": \"master\", \"goal\": \"...\", \"model\": \"...\"}", p));
+                        break;
+                    }
+                    for (Map.Entry<String, JsonElement> f : e.getAsJsonObject().entrySet()) {
+                        Path fat = at.key(f.getKey());
+                        JsonElement fv = f.getValue();
+                        String text = fv.isJsonPrimitive() && fv.getAsJsonPrimitive().isString() ? fv.getAsString() : null;
+                        switch (f.getKey()) {
+                            case "by" -> {
+                                if (text == null || !Spec.FROM_BY.contains(text)) problems.add(Problem.error(fat.toString(), "by is master, maid or planner", p));
+                                else n.fromBy = text;
+                            }
+                            case "goal", "model" -> {
+                                if (text == null) problems.add(Problem.error(fat.toString(), f.getKey() + " is text", p));
+                                else if (f.getKey().equals("goal")) n.fromGoal = text;
+                                else n.fromModel = text;
+                            }
+                            default -> problems.add(Problem.error(fat.toString(), "unknown part \"" + f.getKey() + "\" of from" + closeTo(f.getKey(), List.of("by", "goal", "model"))
+                                    + " (it takes by, goal, model)", p));
+                        }
+                    }
+                }
+                case "at", "sides" -> problems.add(Problem.error(at.toString(), "notes have no place in the grid: no at or sides in them", p));
+                default -> problems.add(Problem.error(at.toString(), "unknown part \"" + k + "\" of notes" + closeTo(k, List.of("achieves", "applies_when", "assumes", "from"))
+                        + " (notes take achieves, applies_when, assumes, from)", p));
+            }
+        }
+        return n;
+    }
+
+    /** 0.26.0: notes as JSON, in their own order. */
+    public static JsonObject notesJson(Program.Notes n) {
+        JsonObject o = new JsonObject();
+        if (n.achieves != null) o.addProperty("achieves", n.achieves);
+        if (n.appliesWhen != null) o.add("applies_when", valueJson(n.appliesWhen));
+        if (!n.assumes.isEmpty()) {
+            JsonArray a = new JsonArray();
+            for (String x : n.assumes) a.add(x);
+            o.add("assumes", a);
+        }
+        if (n.fromBy != null || n.fromGoal != null || n.fromModel != null) {
+            JsonObject f = new JsonObject();
+            if (n.fromBy != null) f.addProperty("by", n.fromBy);
+            if (n.fromGoal != null) f.addProperty("goal", n.fromGoal);
+            if (n.fromModel != null) f.addProperty("model", n.fromModel);
+            o.add("from", f);
+        }
+        return o;
     }
 
     private static List<Step> steps(JsonArray a, Path path, List<Problem> problems, int depth) {
@@ -155,8 +256,10 @@ public final class ProgramJson {
             if (k.equals("do")) continue;
             if (k.equals("at")) s.at = cell(v, at, problems, s);
             else if (k.equals("sides")) s.sides = sides(v, at, problems, s);
-            else if (k.equals("else_at") && kind.equals("if")) s.elseAt = cell(v, at, problems, s);
-            else if (k.equals("else_sides") && kind.equals("if")) s.elseSides = sides(v, at, problems, s);
+            else if (k.equals("else_at") && Spec.hasElse(kind)) s.elseAt = cell(v, at, problems, s);
+            else if (k.equals("else_sides") && Spec.hasElse(kind)) s.elseSides = sides(v, at, problems, s);
+            else if (k.equals("until_at") && kind.equals("work_as")) s.untilAt = cell(v, at, problems, s); // 0.26.0
+            else if (k.equals("until_sides") && kind.equals("work_as")) s.untilSides = sides(v, at, problems, s);
             else if (spec.param(k) != null) {
                 Value val = value(v, at, problems, depth);
                 if (val != null && spec.param(k).type() == Spec.Type.ITEMS) val = items(val);
@@ -170,7 +273,8 @@ public final class ProgramJson {
                 takes.addAll(spec.blocks());
                 List<String> could = new ArrayList<>(takes);
                 could.addAll(List.of("at", "sides"));
-                if (kind.equals("if")) could.addAll(List.of("else_at", "else_sides"));
+                if (Spec.hasElse(kind)) could.addAll(List.of("else_at", "else_sides"));
+                if (kind.equals("work_as")) could.addAll(List.of("until_at", "until_sides"));
                 problems.add(Problem.error(at.toString(), "unknown part \"" + k + "\" for " + kind + closeTo(k, could)
                         + (takes.isEmpty() ? " (it takes none)" : " (it takes " + String.join(", ", takes) + ")"), s));
             }
@@ -497,6 +601,7 @@ public final class ProgramJson {
     public static JsonObject toJson(Program p) {
         JsonObject o = new JsonObject();
         if (p.name != null && !p.name.isEmpty()) o.addProperty("routine", p.name);
+        if (p.notes != null) o.add("notes", notesJson(p.notes)); // 0.26.0
         if (p.startAt != null) o.add("start_at", cellJson(p.startAt));
         if (!p.connectors.isEmpty()) {
             JsonArray cs = new JsonArray();
@@ -532,6 +637,8 @@ public final class ProgramJson {
         if (s.sides != null && !Arrays.equals(s.sides, Spec.usualSides(s.kind))) o.add("sides", sidesJson(s.sides));
         if (s.elseAt != null) o.add("else_at", cellJson(s.elseAt));
         if (s.elseSides != null && !Arrays.equals(s.elseSides, Spec.usualElseSides())) o.add("else_sides", sidesJson(s.elseSides));
+        if (s.untilAt != null) o.add("until_at", cellJson(s.untilAt)); // 0.26.0
+        if (s.untilSides != null && !Arrays.equals(s.untilSides, Spec.usualUntilSides())) o.add("until_sides", sidesJson(s.untilSides));
         return o;
     }
 
@@ -613,6 +720,17 @@ public final class ProgramJson {
         JsonObject o = new JsonObject();
         for (int i = 0; i < 4; i++) if (sides[i] != null) o.addProperty(Spec.SIDES.get(i), sides[i]);
         return o;
+    }
+
+    /**
+     * 0.26.0: the steps alone, as compact JSON: no name, notes or layout. What steps_hash is over (Planner's spec, section 8),
+     * and how a save tells whether its steps changed (notes.from).
+     */
+    public static String stepsOnly(Program p) {
+        Program copy = read(write(p)).program();
+        if (copy == null) return "";
+        copy.clearLayout();
+        return compact(stepsJson(copy.steps));
     }
 
     /** The routine's JSON, laid out for reading: short parts on one line, blocks one step a line. */

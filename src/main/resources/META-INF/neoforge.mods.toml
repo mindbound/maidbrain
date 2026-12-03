@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="maidbrain"
-version="0.25.3"
+version="0.26.0"
 displayName="Maid Brain"
 authors="mindbound"
 description='''

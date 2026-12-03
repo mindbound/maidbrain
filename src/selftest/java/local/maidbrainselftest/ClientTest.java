@@ -92,6 +92,8 @@ final class ClientTest {
     }
 
     static net.minecraft.world.phys.Vec3 linesFrom;
+    /** 0.26.0: what the editor showed lit, tick by tick, from Run once to the check (a piece goes dark between two). */
+    static final List<String> liveSeen = new java.util.ArrayList<>();
     static net.minecraft.world.phys.Vec3 sightFrom;
     static BlockPos sightAt;
 
@@ -232,6 +234,11 @@ final class ClientTest {
         tick++;
         var server = mc.getSingleplayerServer();
         try {
+            if (tick > 3290 && tick < 3360 && mc.screen != null) { // 0.26.0: the live piece is dark for a moment between two actions
+                Object lc = call(mc.screen, "liveCell", new Class<?>[0]);
+                String at = lc == null ? "-" : local.maidbrain.routine.Grid.x((Long) lc) + "," + local.maidbrain.routine.Grid.y((Long) lc);
+                if (liveSeen.isEmpty() || !liveSeen.getLast().endsWith(" " + at)) liveSeen.add(tick + " " + at);
+            }
             switch (tick) {
                 case 40 -> server.execute(() -> {
                     ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
@@ -1153,7 +1160,13 @@ final class ClientTest {
                 }
                 case 3360 -> {
                     Object live = call(mc.screen, "liveCell", new Class<?>[0]);
-                    check("routines: Run once starts her, and the piece she's on is lit", live != null, RoutineClientLive());
+                    String doing = server.submit(() -> {
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(reimu);
+                        local.maidbrain.world.Errand er = local.maidbrain.world.Errands.get(m);
+                        return er == null ? "no errand" : er.step() == null ? "between steps" : er.step().type() + " " + er.step().label();
+                    }).join();
+                    check("routines: Run once starts her, and the piece she's on is lit (0.26.0: lit at some time since)", live != null || liveSeen.stream().anyMatch(l -> !l.endsWith(" -")),
+                            RoutineClientLive() + ", seen " + liveSeen + ", now " + doing);
                 }
                 case 3362 -> frameShot("35_routine_live");
                 case 3370 -> call(mc.screen, "act", new Class<?>[]{local.maidbrain.net.RoutinePayloads.Act.class}, local.maidbrain.net.RoutinePayloads.Act.STOP);
@@ -1395,6 +1408,10 @@ final class ClientTest {
                         m.stopRiding();
                         m.setInSittingPose(false);
                         m.setNoAi(true);
+                        // 0.26.0: not in home mode while she stands here: TLM's SchedulePos.tick, every 40 ticks of hers and AI or
+                        // not, teleports a maid more than her home radius + 4 from its centre back home (from a client test run:
+                        // put here at 4005, home at 4010; it failed whenever her 40th tick fell before the check at 4018)
+                        m.setHomeModeEnable(false);
                         m.teleportTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5);
                         m.setYRot(-90);
                         m.setYBodyRot(-90);
@@ -1428,8 +1445,15 @@ final class ClientTest {
                     Class<?> sl = Class.forName("local.maidbrain.client.SightLines");
                     int shown = (int) sl.getMethod("shown").invoke(null);
                     int[] n = (int[]) sl.getMethod("counts").invoke(null);
+                    String where = server.submit(() -> {
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(marisa);
+                        if (m == null) return "no Marisa";
+                        return String.format(java.util.Locale.ROOT, "she is at %.1f %.1f %.1f yaw %.0f head %.0f (put at %s), noAi %s, sitting %s, riding %s, errand %s",
+                                m.getX(), m.getY(), m.getZ(), m.getYRot(), m.getYHeadRot(), sightAt == null ? "?" : sightAt.toShortString(), m.isNoAi(),
+                                m.isMaidInSittingPose(), m.getVehicle(), local.maidbrain.world.Errands.get(m));
+                    }).join();
                     check("sight lines (0.18.0): her glances arrive on the client while someone watches, with lines and the blocks she saw",
-                            shown == 1 && n[0] > 3 && n[2] >= 4, shown + " shown, " + n[0] + " lines, " + n[1] + " blocks, " + n[2] + " seen");
+                            shown == 1 && n[0] > 3 && n[2] >= 4, shown + " shown, " + n[0] + " lines, " + n[1] + " blocks, " + n[2] + " seen; " + where);
                     int heard = (int) sl.getMethod("heardShown").invoke(null);
                     check("sight lines (0.22.0): what she heard arrives too and is drawn (the note block, and the faint one crossed out)", heard >= 2, heard + " sounds");
                     mc.player.connection.sendCommand("maidbrain sight hide " + marisa);
@@ -1441,6 +1465,13 @@ final class ClientTest {
                     server.submit(() -> {
                         ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                         if (sightFrom != null) p.connection.teleport(sightFrom.x, sightFrom.y, sightFrom.z, p.getYRot(), 0);
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(marisa);
+                        if (m != null) { // as before the sight test, and back home, where TLM had sent her before (the tests after start there)
+                            m.setHomeModeEnable(true);
+                            m.getSchedulePos().restrictTo(m);
+                            BlockPos home = m.getRestrictCenter();
+                            m.teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+                        }
                     }).join();
                 }
                 // --- 0.25.1: her master's word on an outcome, and his Stop, in the Mind tab -----------------------------
@@ -1480,7 +1511,8 @@ final class ClientTest {
                 }
                 case 4305 -> {
                     List<String> rows = mindRows();
-                    check("mind (0.25.1): opened, the report offers its marks", rows.stream().anyMatch(r -> r.contains("mark it: ✓ good · ✗ bad")), rows);
+                    check("mind (0.25.1): opened, the report offers its marks", rows.stream().anyMatch(r -> r.contains("mark it: ✓ good · ✗ bad")),
+                            rows.size() + " rows: " + rows.stream().filter(r -> r.contains("mark") || r.contains("▾")).toList());
                     Object p = field((MaidBrainScreen) mc.screen, "mindPanel");
                     outer:
                     for (Object r : (List<?>) field(p, "rows")) {
@@ -1514,7 +1546,7 @@ final class ClientTest {
                     check("mind (0.25.1): Enter sends it: a feedback line, bad, with what you typed", fb != null && fb.get("verdict").getAsString().equals("bad")
                             && fb.get("note").getAsString().equals("you took the long way round") && fb.get("what").getAsString().startsWith("Went to mark spot"), fb);
                     check("mind (0.25.1): ... and her journal has it", out[1] instanceof local.maidbrain.journal.Journal.Entry je && je.kind().equals("told")
-                            && je.text().endsWith(" bad: \"you took the long way round\""), out[1]);
+                            && je.text().contains(" marked it bad: Went to mark spot") && je.text().endsWith(" said: \"you took the long way round\""), out[1]); // 0.25.2's words
                     List<String> rows = mindRows();
                     check("mind (0.25.1): ... the trace shows your mark, and the report says it's marked", rows.stream().anyMatch(r -> r.contains("✗ You marked it bad: “you took the long way round”"))
                             && rows.stream().anyMatch(r -> r.contains("Report: Went to mark spot") && r.endsWith("| marked bad")), rows);
@@ -1605,7 +1637,61 @@ final class ClientTest {
                     }).join();
                     mc.setScreen(null);
                 }
-                case 4540 -> {
+                // ---- 0.26.0: routines phase 3: a Try with its Else, a Work as with its Until, notes kept through the editor ----
+                case 4545 -> {
+                    server.submit(() -> {
+                        java.util.UUID owner = server.getPlayerList().getPlayers().getFirst().getUUID();
+                        var guarded = local.maidbrain.routine.ProgramJson.read("""
+                                {"routine": "Guarded", "notes": {"achieves": "the field's wheat in the shed", "from": {"by": "master"}},
+                                 "steps": [
+                                  {"do": "try", "steps": [{"do": "go_to", "place": "field"}], "else": [{"do": "note", "text": "no way"}]},
+                                  {"do": "work_as", "task": "Farm", "hours": 0.25, "until": {"=": [{"ripe_at": "field"}, 0]}},
+                                  {"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "shed"}]}""").program();
+                        local.maidbrain.routine.Layout.fit(guarded, 7);
+                        local.maidbrain.routines.RoutineStore.get(server).put(owner, "Guarded", local.maidbrain.routine.ProgramJson.write(guarded), "you", 3);
+                    }).join();
+                    mc.setScreen(new local.maidbrain.client.RoutineScreen(reimu, Component.literal("Reimu"), null));
+                }
+                case 4570 -> call(mc.screen, "open", new Class<?>[]{String.class}, "Guarded");
+                case 4600 -> {
+                    Object s = mc.screen;
+                    local.maidbrain.routine.Grid g = (local.maidbrain.routine.Grid) field(s, "board");
+                    @SuppressWarnings("unchecked") List<local.maidbrain.routine.Problem> ps = (List<local.maidbrain.routine.Problem>) field(s, "problems");
+                    long tries = g.cells.values().stream().filter(q -> q.type.equals(local.maidbrain.routine.Grid.STEP) && q.name.equals("try")).count();
+                    long elses = g.cells.values().stream().filter(q -> q.type.equals(local.maidbrain.routine.Grid.ELSE)).count();
+                    long untils = g.cells.values().stream().filter(q -> q.type.equals(local.maidbrain.routine.Grid.UNTIL)).count();
+                    check("routines (0.26.0): the editor shows a Try with its Else and a Work as with its Until, on her 7 × 7 grid, no errors",
+                            "Guarded".equals(field(s, "loaded")) && tries == 1 && elses == 1 && untils == 1 && ps.stream().noneMatch(local.maidbrain.routine.Problem::error),
+                            tries + " try, " + elses + " else, " + untils + " until; " + ps);
+                    local.maidbrain.routine.Program.Notes n = (local.maidbrain.routine.Program.Notes) field(s, "notes");
+                    check("routines (0.26.0): ... its notes are kept beside the grid", n != null && "the field's wheat in the shed".equals(n.achieves), n);
+                }
+                case 4605 -> frameShot("51_routine_try_until");
+                case 4610 -> {
+                    call(mc.screen, "showJson", new Class<?>[]{boolean.class}, true);
+                    String json = ((net.minecraft.client.gui.components.MultiLineEditBox) field(mc.screen, "jsonBox")).getValue();
+                    check("routines (0.26.0): the JSON view shows the notes, the try and the until", json.contains("\"notes\"") && json.contains("\"do\": \"try\"")
+                            && json.contains("\"until\"") && json.contains("ripe_at"), json);
+                }
+                case 4615 -> frameShot("52_routine_try_until_json");
+                case 4620 -> {
+                    call(mc.screen, "showJson", new Class<?>[]{boolean.class}, false);
+                    String saved = (String) call(mc.screen, "currentJson", new Class<?>[]{boolean.class}, true);
+                    check("routines (0.26.0): back on the grid, the same routine with its cells; what would be saved still has its notes and the Until's cell",
+                            !(boolean) field(mc.screen, "jsonView") && !(boolean) field(mc.screen, "dirty") && saved != null && saved.contains("\"achieves\"")
+                                    && saved.contains("\"until_at\""), saved);
+                    @SuppressWarnings("unchecked") List<Object> palette = (List<Object>) staticField(Class.forName("local.maidbrain.client.RoutineScreen"), "PALETTE");
+                    List<String> names = new java.util.ArrayList<>();
+                    for (Object entry : palette) {
+                        Method nm = entry.getClass().getDeclaredMethod("name");
+                        nm.setAccessible(true);
+                        names.add((String) nm.invoke(entry));
+                    }
+                    check("routines (0.26.0): the palette has Try, Until and the new sensors", names.containsAll(List.of("Try", "Until", "last step why", "containers known",
+                            "looked in ago", "room at", "ripe at", "crops at", "crops seen ago")), names);
+                }
+                case 4640 -> mc.setScreen(null);
+                case 4660 -> {
                     SelfTest.LOG.info("[CLIENTTEST] DONE: {} passed, {} failed", pass, fail);
                     mc.stop();
                 }
