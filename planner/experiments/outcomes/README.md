@@ -37,15 +37,16 @@ that as the likely reason.
 
 Since 0.25.2 the `crops` and `crops_end` of a Work as line carry `stages` (per crop, how many she remembers at
 each age). The reader checks them and prints, for two Work as steps at the same place, how far the crops moved up
-between her two looks and whether any went back. Tried on made lines only (2026-12-03): no line with `stages` has
-been read yet.
+between her two looks and whether any went back. Read on 2026-12-03 in the self-test's 364 lines of 0.25.2
+(Core's copy) and in the lead's 110 lines (three harvests with stages): 0 wrong in both.
 
 `backtest_steps.py OUTCOMES [--unmarked ...] [--all]` tries the first step models (`../../step-models.md`) on a
 log: before each step line it says the step's ticks from the lines above only, then scores itself against the
 line and learns from it. Run on the lead's 65 lines on 2026-12-02; the figures and what they are worth are in
 the note ("The backtest"). The models were chosen after those lines were read, so only later lines test them.
 The first that did, lines 66 to 85 (2026-12-02, evening): on the steps that are not waits, 12 ticks in the middle
-where it had been 4; the note's last section has the scoring. The script is unchanged since, on purpose.
+where it had been 4; on lines 86 to 110 (2026-12-03), 2.5 ticks. The note's last two sections have the
+scorings. The script is unchanged since, on purpose.
 
 `master_against_recording.py RECORDING OUTCOMES` sets a step line's `master.seen` and `master.nearest` (0.24.3)
 against a recording of her senses of the same stretch of play. Run on the recording of 2026-11-30: nine steps,

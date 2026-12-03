@@ -6,9 +6,10 @@ What it stands on: the 65 lines of her outcome log from play (game days 60 to 64
 0.24.5), three senses recordings, and Core's source at 06db338 (0.25.1). The lines themselves are in
 `planner/outcome-log-fields.md`, test by test; this note is what they add up to.
 
-**Scored once so far** (2026-12-02, 23:30), on the 20 lines that came after it: the last section. Of 16 things
-said beforehand, 8 held, 5 missed, and the rest were not or hardly tested. The text below is as it was written;
-where the new lines contradict it, a note in square brackets says so.
+**Scored twice so far**, each time on lines that came after what was said: 2026-12-02 at 23:30 (20 lines: of 16
+things said, 8 held and 5 missed) and 2026-12-03 at 10:06 (25 lines, three harvests with the crops' stages: of 9
+things said, 7 held and 2 held twice of three). The two sections at the end. The text below is as it was
+written; where later lines contradict it, a note in square brackets says so.
 
 ## In short
 
@@ -167,7 +168,9 @@ in the storage room between days 60 and 61).
 - **How much.** Wheat = the crops ripe as she begins, when nobody else has a hand in it: 19 and 3, two cases
   of two (both left alone by the lead's word, the second given on 2026-12-02 at 11:27). With Bone Meal she
   brought more each time (13, 1 and 3 more). Her count of ripe crops is fresh then
-  (17 to 30 ticks old: she looks as she arrives), so this half of the model needs no guess about growth. Seeds:
+  (17 to 30 ticks old: she looks as she arrives), so this half of the model needs no guess about growth [it
+  does: that age is of her newest look at any crop, and one crop can be far older in her memory; on day 65 she
+  brought 2 Wheat with 1 ripe remembered. See the second scoring]. Seeds:
   2.53 a Wheat over all five (1.67 to 2.67 in single steps).
 - **How long it needs.** One recording has every cut: 19 crops between the 5th and the 193rd tick of the step,
   one every ten ticks, and nothing in the 1,800 ticks after. The step takes the time asked whatever she finds
@@ -407,3 +410,110 @@ Draft 2 of the models takes the four changes above. It is not made now: the scri
 more lines are in, so that those lines are scored by something written before them. What is said for the next
 lines is what the script says, and by hand: the walk home from the storage room 45 ticks; bunker to storage
 room 162 from the same spot; the bunker's three chests 83 ticks; Wheat = the crops ripe as she begins.
+
+## Scored: lines 86 to 110 (2026-12-03, 10:06)
+
+What came: 25 lines written by 0.25.2 on game day 65. Three Harvest Time runs (½ h) about 5,000 ticks apart, a
+put-away, three marks (all good), and a recording over all of it (13,272 ticks). The lead beforehand: the field
+in any state, hands off during and between. The reader finds none of the 110 lines wrong. Before these, the
+self-test's 364 lines of 0.25.2 were read (Core's copy): its farm of nine has `[0,0,0,0,0,0,0,9]` as she begins
+and `[9,0,0,0,0,0,0,0]` as she leaves. The script is still the one committed with draft 1.
+
+### What was said, and what came
+
+| Said beforehand | Came | |
+|---|---|---|
+| The walk home from the storage room: 45 ticks | 45 | held |
+| Bunker to storage room: 162 from the same spot | 162, 162, 162 | held |
+| The bunker's three chests: 83 ticks | 83, 83, 83 | held |
+| Wheat = the crops ripe as she begins | 7 of 7, 3 of 3, then 2 Wheat with 1 ripe | held twice, **missed** once |
+| `stages`: for wheat an array of 8 that adds up to 24, its last entry `ripe` | all six arrays | held |
+| `crops_end` after her harvest: the last entry 0 | three of three | held |
+| ... the entries between as in `crops` | three of three, exactly | held |
+| ... the first entry that of `crops` plus the Wheat gained | 3+7=10, 9+3=12, then 9+2=11 said and 10 came | held twice, **missed** once |
+| Between two harvests left alone, no crop goes back | both intervals | held |
+
+The two misses are one event, the third harvest (below).
+
+### The script on the new lines
+
+Said minus taken for the seventeen new steps: +3, +1, 0, +7, −19, +12, 0, 0, +1, 0, +8, +25, +4, 0, 0, −2, 0.
+
+| Steps without the waits | Cases | Middle error | Nine in ten within | Worst | Middle, as a share of the step |
+|---|---|---|---|---|---|
+| Lines 1 to 65 (the lines the models were chosen on) | 35 | 4 ticks | 45.5 | 84.5 | 2.6% |
+| Lines 66 to 85 | 8 | 12 | 23 | 23 | 6.2% |
+| **Lines 86 to 110** | 14 | 2.5 | 19 | 25 | 2.9% |
+
+Runs: Harvest Time −0.8%, +1.1%, +0.2% (−1.4%, +2.1%, +0.4% of the part that is not a wait); the put-away +22%.
+
+- **This is repetition, not a better model.** The three runs walked yesterday's routes from yesterday's spots,
+  and the script had those. It says the models hold for work she repeats; it says nothing new about work she
+  has not done.
+- **The script threw away what it knew at the change of version.** 0.25.2 changed nothing in the pathfinder,
+  but the script keeps what a route costs by the mod's version, so it started over: 192 said for bunker to
+  storage room, 211 taken, while the forecast made by hand from the same lines said 162 for the walk and was
+  right three times. For draft 2: start over for a route when its estimate changes, not when the version's
+  name does.
+- **The walk home** was 71 estimated and 45 taken a fourth time; the script said 70. The worst miss again, and
+  the rule for it is still to be written in.
+
+### The third harvest: two Wheat with one ripe crop remembered
+
+- **The lines.** As she began she remembered 1 ripe crop of 24. She ended with 2 Wheat and 5 seeds, more than
+  one crop gives. Her memory shows one change only: one crop from the last stage to the first; every other
+  count is as it was, and the total is 24.
+- **The recording.** She stood still for the first 135 ticks, walked four blocks between the 155th and the
+  175th, and her bag last grew at the 180th. Nobody else cut wheat within her hearing (her own cuts are no news
+  to her; another's would be, and the recording has none in 13,272 ticks). The only item she saw on the ground
+  all morning was Bone Meal, 11 blocks off. Her master was at the field, killing a butterfly, 1 block from her
+  at the nearest.
+- **The reading, an inference:** the second Wheat is her own second cut, of a crop her memory had as just
+  planted while it was ripe. Cut and replanted, it is "just planted" in her memory before and after, which is
+  why no count moved. Core reads it as something picked up from outside the 24; the track and the missing
+  sighting of any such item speak for the cut, and neither reading is shown.
+- **Why her memory could be that wrong.** It keeps one time for the whole field, not one for each crop (read in
+  `senses/BlockMemory`: an area has one `last`). `crops.age` is the time since she looked at or cut any of it.
+  A crop she has not looked at since she planted it stays "just planted" for her, however small `age` is; a
+  crop she cannot see from where she stands would stay so always, and would give one Wheat more than she
+  expects each time it ripens.
+- **For the model.** "She brings the crops that are ripe as she begins" stands as the executor's rule: the
+  Farm task cuts what is ripe in the world. What she knows beforehand is her memory's count, and that is a
+  floor. Six harvests with the crops left alone: five times exactly the count, once one more.
+
+### The field between harvests: the first two intervals
+
+| Between | Ticks between her two looks | All 24 crops | The crops at stages 5 and 6 | The crops below |
+|---|---|---|---|---|
+| harvests 1 and 2 | 5,139 | +0.42 stages a crop | 5 crops, +1.2 each | 19 crops, +0.21 each |
+| harvests 2 and 3 | 5,189 | +0.50 | 2 crops, +1.0 each | 22 crops, +0.45 each |
+
+- **The first form said beforehand, one rate at every stage, does not fit these two.** The crops in the two
+  stages before the last moved up about a stage each; those below, a fifth to a half. And no crop went from
+  stage 4 to stage 5 in either interval (two crops stood at 4 through the first, three through the second),
+  while crops came up into 4: six stand there now.
+- **It explains yesterday's puzzle** (7 ripe after 5,723 ticks, 3 after 13,563): the ripe crops at the next
+  harvest are mostly those that stood one or two stages short at this one, not those she just planted.
+- **What is not known:** whether the rate really differs by stage or by where a crop stands (water, the
+  sprinkler that sounds every second by the field); whether the butterflies at the field move crops on (she
+  hears them at the flowers; Planner does not know what they do to crops); whether her third look was wrong
+  about more than one crop.
+- **Two intervals.** Nothing is fixed from them. The measure works, and the lines now hold what a growth model
+  needs.
+
+### Smaller things
+
+- **`gain_at.last`:** 80 with 7 crops, 60 with 3, 180 at the third harvest (the second crop, found late).
+  Yesterday's reading, "about a hundred ticks after her last cut", was one line made into a rule: in two of
+  four lines the last gain came with the last cut, at ten ticks a crop.
+- **Seeds:** 263 for 102 Wheat over nine harvests, 2.58 a Wheat (2.50, 2.57 and 3.33 this morning).
+- **Takes:** nine of nine got what she believed was there. **Chests opened:** said right in 33 of 33 steps.
+- **`master` against the recording:** seventeen steps, the largest difference 2 ticks.
+
+### Next
+
+Still no draft 2: five changes are now listed (yesterday's four, and keeping what a route costs until its
+estimate changes). Said for the next lines (10:06): the routes and chests as this morning (162, 83, 49, 45, 34);
+Wheat at least the ripe crops she remembers, and exactly that unless she finds one she did not know of; if
+her next harvest comes about 5,000 ticks after the third, 0 or 1 ripe remembered (one crop stands at stage 6,
+none at 5), and the six crops at stage 4 show whether anything holds crops there.

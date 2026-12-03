@@ -659,13 +659,45 @@ wording for a mark.
   the field as well as a measure of growth.
 - **The reader and the marks:** a mark no longer counts towards the oldest line that age could have dropped
   (one on a Work as step can now be older than everything else).
-- **Not read by eye yet.** No line with `stages` has been seen; the check was tried on made lines. Asked of
-  Core: a copy of the self-test's lines if it is at hand; otherwise the first lines of play are read by eye.
+- **Read by eye (2026-12-03, 10:00):** in Core's copy of the self-test's lines of 0.25.2 (a farm of nine:
+  `[0,0,0,0,0,0,0,9]` as she begins, `[9,0,0,0,0,0,0,0]` as she leaves) and in the lead's three harvests of the
+  same morning ("The sixth test").
 - **Said before any line has it (00:22):** for the Field, an array of 8 for wheat that adds up to 24, its last
   entry `ripe`. In `crops_end` after her own harvest: the last entry 0; the first entry that of `crops` plus
   the Wheat she gained (each cut crop replanted, remembered as she left it); the entries between as in `crops`,
   give or take a crop she saw move up while she cut. Between two harvests with the field left alone: no crop
   goes back.
+
+### The sixth test (2026-12-03, morning): three harvests on 0.25.2
+
+Lines 86 to 110, game day 65, with a recording over all of it. Three Harvest Time runs about 5,000 ticks
+apart, a put-away, three marks (all good). The lead beforehand: hands off the field during and between. None
+of the 110 lines is wrong. `stages` was read by eye first in the self-test's lines of 0.25.2 (Core's copy, 364
+lines, none wrong) and then here.
+
+| Harvest | `crops.stages` as she began | `crops_end.stages` as she left | Wheat, seeds | `gain_at` |
+|---|---|---|---|---|
+| first | `[3,2,2,3,2,4,1,7]` | `[10,2,2,3,2,4,1,0]` | 7, 18 | 20 to 80 |
+| second | `[9,2,2,3,3,1,1,3]` | `[12,2,2,3,3,1,1,0]` | 3, 10 | 20 to 60 |
+| third | `[9,3,2,2,6,0,1,1]` | `[10,3,2,2,6,0,1,0]` | 2, 5 | 20 to 180 |
+
+- **What was said of `stages` beforehand held,** but for one entry: the arrays (8 long, adding up to 24, the
+  last entry `ripe`), the last entry 0 after her harvest, the entries between unchanged, no crop going back
+  between harvests. At the third harvest the first entry is 10 where "that of `crops` plus the Wheat gained"
+  gives 11. Scored in `planner/step-models.md` ("Scored: lines 86 to 110").
+- **How `crops` is to be read, corrected again:** her memory keeps one time for the whole field, so `age` is
+  the time since she looked at or cut any crop of it, and `ripe` and `stages` can be out of date for single
+  crops however small `age` is. The third harvest brought 2 Wheat with 1 ripe remembered; the reading there is
+  that she cut a crop she still had as just planted.
+- **`gain_at.last`:** with the last cut in two of the three (80 for 7 crops, 60 for 3); 180 where a second
+  crop was found late.
+- **`master` against the recording:** seventeen steps, the largest difference 2 ticks (lines of 0.25.2: `seen`
+  is now at most `ticks`).
+- **Growth between harvests,** the first two intervals of about 5,150 ticks: +0.42 and +0.50 stages a crop;
+  the crops one or two stages short of ripe moved up about a stage each, those below much less; none went from
+  stage 4 to 5.
+- **Told to Core:** the reading of the third harvest and the question it raises (a count of the crops she
+  looked at on this visit would show it; not asked yet, one case).
 
 ### A first reading, and what it is worth
 

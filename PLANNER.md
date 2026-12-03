@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 00:22 (0.25.2 read: the crops' growth stages on Work as lines, as asked; marks kept with their line; the reader takes both and says what grew between two harvests).
+Last updated: 2026-12-03, 10:06 (the sixth test: three harvests on 0.25.2 with the crops' stages; of 9 things said beforehand 7 held and 2 held twice of three; the first two growth intervals; her memory of single crops can be older than `crops.age` says).
+Before that: 2026-12-03, 00:22 (0.25.2 read: the crops' growth stages on Work as lines, as asked; marks kept with their line; the reader takes both and says what grew between two harvests).
 Before that: 2026-12-02, 23:33 (the fifth test: the first 20 lines of 0.25.1 with a recording, scored against what the step models had said: 8 of 16 held, 5 missed; a want to Core: the crops' growth stages on Work as lines).
 Before that: 2026-12-02, 11:48 (the first `feedback` lines the game wrote, read by eye in Core's copy of 0.25.1's self-test: as specified; what Planner asks of the lead's next run).
 Before that: 2026-12-02, 11:29 (the lead: the crops were left alone on day 64 as well, so both harvests behind "she cuts what is ripe as she begins" are her own; eb82c74 committed).
@@ -757,6 +758,23 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       `gain_at`, the version line, `stages`. Nothing is open with Core.
     - **For the first growth interval** it takes two harvests on 0.25.2 at the same field, the field left alone
       between them (the harvest of the fifth test has no stages).
+  - **The sixth test (2026-12-03, 09:59; the lead: "I have the new recording in").** Lines 86 to 110, all of
+    0.25.2: three Harvest Time runs about 5,000 ticks apart, a put-away, three marks, a recording; hands off the
+    field. None of the 110 lines wrong; `stages` read by eye in the self-test's lines (Core's copy) and here. In
+    the notes: "The sixth test" (`outcome-log-fields.md`), "Scored: lines 86 to 110" (`step-models.md`).
+    - **Scored:** the routes and chests said by hand all held (162 three times, 83 three times, 45); everything
+      said of `stages` held but one entry; Wheat = the ripe crops she remembers held twice and missed once (2
+      Wheat with 1 ripe remembered).
+    - **The miss, and what it shows:** her memory keeps one time for the whole field, so a single crop can be
+      far older in it than `crops.age` says. The reading (an inference; Core reads it otherwise): she cut a ripe
+      crop she still had as just planted. So her count of ripe crops is a floor for the Wheat, not the Wheat.
+    - **Growth, the first two intervals** (about 5,150 ticks each): +0.42 and +0.50 stages a crop; the crops one
+      or two stages short of ripe moved about a stage each, those below a fifth to a half; none went from stage
+      4 to 5. The first form said beforehand (one rate at every stage) does not fit. Nothing fixed from two.
+    - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
+      the step): repetition of yesterday's routes. It started over at the version change though 0.25.2 changed
+      no estimate, and lost 19 ticks by it: a fifth change for draft 2 (start over when a route's estimate
+      changes, not when the version's name does).
   - **Waits for:** more lines of play. Her file is `saves\New World\data\maidbrain\outcomes\` in the instance
     (see "Team, channel and conventions"; not into git: it holds coordinates). Two weeks of lines are read before
     any statistic is fixed; new lines are run through the checker, read by eye and run through the backtest when
@@ -1014,7 +1032,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796250120000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796285220000 on 2026-12-03).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
