@@ -78,11 +78,15 @@ public final class RoutineScreen extends Screen {
     String loaded = "";
     boolean dirty, awaitingText;
     final Deque<Snapshot> undo = new ArrayDeque<>();
+    /** 0.26.3: what the routine takes, as loaded, as the JSON view last had it, or as typed with no piece picked. */
+    List<Program.Take> takes = new ArrayList<>();
+    /** 0.26.3: what's wrong in what was typed for takes. */
+    List<Problem> takesProblems = List.of();
     /** 0.26.0: the routine's notes, as loaded or as the JSON view last had them (the grid has no piece for them). */
     @Nullable
     Program.Notes notes;
 
-    record Snapshot(Map<Long, Grid.Piece> cells, Map<Grid.Piece, String> hints, String name) {}
+    record Snapshot(Map<Long, Grid.Piece> cells, Map<Grid.Piece, String> hints, String name, List<Program.Take> takes) {}
 
     // ---- what the checks found ----
     @Nullable
@@ -148,7 +152,7 @@ public final class RoutineScreen extends Screen {
     static {
         PALETTE.add(new Entry("control", "Start", "Start", () -> piece(Grid.START, Grid.START, Spec.usualStartSides()), "", "where the routine begins; one per routine"));
         for (Spec.StepSpec s : Spec.STEPS.values()) {
-            if (s.action()) continue;
+            if (s.action() || s.kind().equals("call")) continue; // 0.26.3: a Call is with the actions
             PALETTE.add(new Entry("control", s.name(), s.name(), () -> piece(Grid.STEP, s.kind(), Spec.usualSides(s.kind())), "", says(s)));
             if (s.kind().equals("if")) PALETTE.add(new Entry("control", "Else", "Else", () -> piece(Grid.ELSE, Grid.ELSE, Spec.usualElseSides()), "",
                     "below an If or a Try: runs its body when the If's condition was false, or a step in the Try failed"));
@@ -159,6 +163,8 @@ public final class RoutineScreen extends Screen {
             if (s.kind().equals("work_as")) PALETTE.add(new Entry("action", "Until", "Until", () -> piece(Grid.UNTIL, Grid.UNTIL, Spec.usualUntilSides()), "",
                     "right after a Work as: her work ends when its condition holds, or when its hours are up")); // 0.26.0
         }
+        PALETTE.add(new Entry("action", "Call", "Call", () -> piece(Grid.STEP, "call", Spec.usualSides("call")), "", // 0.26.3
+                "runs another of the household's routines here, as if its steps were written in its place: the routine in its settings, a side for each value it takes"));
         PALETTE.add(constant("Number", "Number", 1.0, "number", "a number"));
         PALETTE.add(constant("Hours", "Hours", 1.0, "hours", "game hours (1 hour is 50 seconds); ½ is half an hour"));
         PALETTE.add(constant("Text", "Text", "", "text", "text for a Report or a Note"));
@@ -169,6 +175,11 @@ public final class RoutineScreen extends Screen {
             return p;
         }, "items", "an item; a number on its count side says how many (none: all of it); \"all\" or \"taken\" for Store"));
         PALETTE.add(constant("Task", "Work as", "", "task", "one of her tasks, for Work as"));
+        PALETTE.add(new Entry("value", "Arg", "Arg", () -> { // 0.26.3
+            Grid.Piece p = piece(Grid.VALUE, Grid.ARG, Spec.usualValueSides(0));
+            p.value = "";
+            return p;
+        }, "arg", "a value this routine takes, by its name: what the routine that calls it gave (what it takes is set with no piece picked)"));
         PALETTE.add(constant("True", "True", Boolean.TRUE, "", "true"));
         PALETTE.add(constant("False", "False", Boolean.FALSE, "", "false"));
         for (Spec.Fn f : Spec.SENSORS.values()) {
@@ -193,6 +204,16 @@ public final class RoutineScreen extends Screen {
     }
 
     static String says(Spec.StepSpec s) {
+        switch (s.kind()) { // 0.26.3: Stop and Return, side by side (the lead's lines)
+            case "stop" -> {
+                return "the run ends here, also when another routine called this one";
+            }
+            case "return" -> {
+                return "this routine ends here; if another called it, that one goes on after the Call";
+            }
+            default -> {
+            }
+        }
         StringBuilder b = new StringBuilder();
         for (Spec.Param p : s.params()) {
             if (!Spec.onSide(s.kind(), p.key())) continue;
@@ -357,6 +378,8 @@ public final class RoutineScreen extends Screen {
         boolean fits = p.laidOut() && Layout.fits(p, grid);
         if (!fits) fits = Layout.fit(p, grid);
         notes = p.notes; // 0.26.0: kept through every edit of the grid
+        takes = new ArrayList<>(p.takes); // 0.26.3
+        takesProblems = List.of();
         loaded = t.name();
         nameBox.setValue(t.name());
         undo.clear();
@@ -424,6 +447,8 @@ public final class RoutineScreen extends Screen {
         g.put(0, Math.min(1, grid - 1), piece(Grid.START, Grid.START, Spec.usualStartSides()));
         board = g;
         notes = null;
+        takes = new ArrayList<>(); // 0.26.3
+        takesProblems = List.of();
         hints.clear();
         undo.clear();
         loaded = "";
@@ -572,6 +597,8 @@ public final class RoutineScreen extends Screen {
         Program p = r.program();
         if (p.name != null && !p.name.isBlank() && !p.name.equals(nameBox.getValue().trim())) nameBox.setValue(p.name);
         notes = p.notes; // 0.26.0: as the JSON view has them
+        takes = new ArrayList<>(p.takes); // 0.26.3
+        takesProblems = List.of();
         String now = noLayout(p);
         String before = read == null ? "" : noLayout(read);
         if (!now.equals(before) || board.cells.isEmpty()) {
@@ -691,6 +718,18 @@ public final class RoutineScreen extends Screen {
             public int grid() {
                 return g;
             }
+
+            @Override
+            @Nullable
+            public List<Program.Take> routineTakes(String name) { // 0.26.3: the editor knows what each routine takes
+                RoutinePayloads.Info i = name == null ? null : info(name.trim());
+                return i == null ? null : i.takes();
+            }
+
+            @Override
+            public List<String> routineNames() {
+                return s == null ? List.of() : s.routines().stream().map(RoutinePayloads.Info::name).toList();
+            }
         };
     }
 
@@ -701,6 +740,8 @@ public final class RoutineScreen extends Screen {
         List<Problem> ps = new ArrayList<>(r.problems());
         read = r.program();
         read.notes = notes; // 0.26.0: the grid has no piece for them
+        read.takes.addAll(takes); // 0.26.3: nor for what it takes
+        ps.addAll(takesProblems);
         boolean hasStart = board.cells.values().stream().anyMatch(p -> p.type.equals(Grid.START));
         if (!hasStart) read = null;
         if (read != null) {
@@ -755,7 +796,7 @@ public final class RoutineScreen extends Screen {
             String hint = hints.get(e.getValue());
             if (hint != null) h.put(c, hint);
         }
-        undo.push(new Snapshot(cells, h, nameBox.getValue()));
+        undo.push(new Snapshot(cells, h, nameBox.getValue(), List.copyOf(takes)));
         while (undo.size() > UNDO_MAX) undo.removeLast();
     }
 
@@ -766,7 +807,10 @@ public final class RoutineScreen extends Screen {
         board.cells.putAll(s.cells);
         hints.clear();
         hints.putAll(s.hints);
+        takes = new ArrayList<>(s.takes); // 0.26.3
+        takesProblems = List.of();
         selected = null;
+        selectionChanged();
         changed(true);
     }
 
@@ -815,6 +859,7 @@ public final class RoutineScreen extends Screen {
         if (n.type.equals(Grid.VALUE)) return role.equals("1") || role.equals("2") || role.equals("3") || n.name.equals(Grid.ITEM) && role.equals("count");
         if (n.type.equals(Grid.UNTIL)) return role.equals("until"); // 0.26.0
         if (n.type.equals(Grid.STEP)) {
+            if (n.name.equals("call")) return Spec.withName(role) != null; // 0.26.3
             Spec.StepSpec s = Spec.STEPS.get(n.name);
             return s != null && s.param(role) != null;
         }
@@ -876,9 +921,15 @@ public final class RoutineScreen extends Screen {
                     if (s.hasBody()) r.add("body");
                     for (Spec.Param q : s.params()) if (Spec.onSide(s.kind(), q.key()) && !Spec.onUntil(s.kind(), q.key())) r.add(q.key());
                 }
+                if (p.name.equals("call")) { // 0.26.3: a side for each value the routine it calls takes
+                    List<Program.Take> ts = takesOf(p.value);
+                    if (ts != null) for (Program.Take t : ts) r.add(Program.WITH + t.name());
+                    for (String role : p.sides) if (Spec.withName(role) != null && !r.contains(role)) r.add(role);
+                }
             }
             default -> {
                 r.add("out");
+                if (p.name.equals(Grid.ARG)) break; // 0.26.3: a value it takes has no inputs
                 if (p.name.equals(Grid.ITEM)) {
                     r.add("count");
                     break;
@@ -913,11 +964,47 @@ public final class RoutineScreen extends Screen {
 
     /** A piece whose value is set in its settings: a constant, or (0.17.8) an item piece. */
     static boolean settable(@Nullable Grid.Piece p) {
-        return p != null && p.type.equals(Grid.VALUE) && (p.name.equals("const") || p.name.equals(Grid.ITEM));
+        return p != null && p.type.equals(Grid.VALUE) && (p.name.equals("const") || p.name.equals(Grid.ITEM) || p.name.equals(Grid.ARG));
+    }
+
+    /** 0.26.3: a Call piece (its routine is set in the value box). */
+    static boolean callStep(@Nullable Grid.Piece p) {
+        return p != null && p.type.equals(Grid.STEP) && p.name.equals("call");
+    }
+
+    /** 0.26.3: what the household's routine of this name takes, or null when the editor knows no such routine. */
+    @Nullable
+    static List<Program.Take> takesOf(@Nullable Object name) {
+        RoutinePayloads.State s = RoutineClient.state;
+        if (s == null || !(name instanceof String n) || n.isBlank()) return null;
+        for (RoutinePayloads.Info i : s.routines()) if (i.name().equalsIgnoreCase(n.trim())) return i.takes();
+        return null;
+    }
+
+    /**
+     * 0.26.3: a Call's sides for what the routine it calls takes, in its order: what it no longer takes goes, what it takes
+     * comes on a free side (up, down, left, right); the flow's sides stay.
+     */
+    static void sideCall(Grid.Piece p) {
+        List<Program.Take> ts = takesOf(p.value);
+        if (ts == null) return;
+        java.util.Set<String> want = new java.util.LinkedHashSet<>();
+        for (Program.Take t : ts) want.add(Program.WITH + t.name());
+        for (int i = 0; i < 4; i++) if (Spec.withName(p.sides[i]) != null && !want.contains(p.sides[i]) || "routine".equals(p.sides[i])) p.sides[i] = null;
+        for (String w : want) {
+            if (p.side(w) >= 0) continue;
+            for (int d : new int[]{0, 2, 3, 1}) {
+                if (p.sides[d] == null) {
+                    p.sides[d] = w;
+                    break;
+                }
+            }
+        }
     }
 
     /** What a constant is: what the part it feeds takes, else what it was made as. */
     String kindOf(long key, Grid.Piece p) {
+        if (p.name.equals(Grid.ARG)) return "arg"; // 0.26.3
         if (p.name.equals(Grid.ITEM)) return feeds(Grid.x(key), Grid.y(key), p) == Spec.Type.ITEM ? "item" : "items";
         if (p.value instanceof Boolean) return "bool";
         Spec.Type t = feeds(Grid.x(key), Grid.y(key), p);
@@ -957,6 +1044,11 @@ public final class RoutineScreen extends Screen {
         String role = q == null ? null : q.sides[end[2]];
         if (q == null || role == null) return null;
         if (q.type.equals(Grid.STEP)) {
+            if (q.name.equals("call") && Spec.withName(role) != null) { // 0.26.3: what the routine it calls takes
+                List<Program.Take> ts = takesOf(q.value);
+                if (ts != null) for (Program.Take t : ts) if (t.name().equals(Spec.withName(role))) return t.type();
+                return null;
+            }
             Spec.StepSpec s = Spec.STEPS.get(q.name);
             Spec.Param par = s == null ? null : s.param(role);
             return par == null ? null : par.type();
@@ -1010,7 +1102,27 @@ public final class RoutineScreen extends Screen {
 
     void valueEdited(String s) {
         Grid.Piece p = selectedPiece();
-        if (settingValue || !settable(p)) return;
+        if (settingValue) return;
+        if (p == null && !jsonView) { // 0.26.3: no piece picked: what the routine takes
+            List<Problem> ps = new ArrayList<>();
+            List<Program.Take> now = ProgramJson.takesText(s, ps);
+            snapshotOnce();
+            takes = new ArrayList<>(now);
+            takesProblems = List.copyOf(ps);
+            dirty = true;
+            check(false);
+            updateWidgets();
+            return;
+        }
+        if (callStep(p)) { // 0.26.3: the routine a Call runs
+            snapshotOnce();
+            p.value = s.trim();
+            sideCall(p);
+            suggestions = suggest("routine", s);
+            changed(true);
+            return;
+        }
+        if (!settable(p)) return;
         String kind = kindOf(selected, p);
         snapshotOnce();
         switch (kind) {
@@ -1131,6 +1243,16 @@ public final class RoutineScreen extends Screen {
             case "place" -> {
                 if (s != null) for (String p : s.places()) if (p.toLowerCase(Locale.ROOT).contains(q) && !p.equalsIgnoreCase(typed.trim())) out.add(p);
             }
+            case "routine" -> { // 0.26.3: the household's routines but this one
+                String self = nameBox == null ? "" : nameBox.getValue().trim();
+                if (s != null) for (RoutinePayloads.Info i : s.routines()) {
+                    if (i.name().equalsIgnoreCase(self) || i.name().equalsIgnoreCase(loaded)) continue;
+                    if (i.name().toLowerCase(Locale.ROOT).contains(q) && !i.name().equalsIgnoreCase(typed.trim())) out.add(i.name());
+                }
+            }
+            case "arg" -> { // 0.26.3: what this routine takes
+                for (Program.Take t : takes) if (t.name().contains(q) && !t.name().equals(typed.trim())) out.add(t.name());
+            }
             case "task" -> {
                 if (s != null) for (RoutinePayloads.Task t : s.tasks()) if (t.name().toLowerCase(Locale.ROOT).contains(q) && !t.name().equalsIgnoreCase(typed.trim())) out.add(t.name());
             }
@@ -1204,9 +1326,12 @@ public final class RoutineScreen extends Screen {
                     default -> String.valueOf(p.value);
                 };
                 valueBox.setValue(v);
-                if (kind.equals("place") || kind.equals("task")) suggestions = suggest(kind, "");
+                if (kind.equals("place") || kind.equals("task") || kind.equals("arg")) suggestions = suggest(kind, "");
                 if (kind.equals("item") || kind.equals("items")) openItems(v);
-            }
+            } else if (callStep(p)) { // 0.26.3
+                valueBox.setValue(p.value instanceof String c ? c : "");
+                suggestions = suggest("routine", "");
+            } else if (p == null) valueBox.setValue(ProgramJson.takesWords(takes)); // 0.26.3
             if (p != null && p.type.equals(Grid.STEP) && Spec.setting(p.name) != null) maxBox.setValue(p.max == null ? "" : number(p.max));
         } finally {
             settingValue = false;
@@ -1227,7 +1352,7 @@ public final class RoutineScreen extends Screen {
         RoutinePayloads.State s = RoutineClient.state;
         boolean has = !loaded.isEmpty();
         saveB.active = dirty || !loaded.equals(nameBox.getValue().trim());
-        runB.active = jsonView || read != null;
+        runB.active = jsonView || read != null && takes.isEmpty(); // 0.26.3: a routine that takes values is only called
         taskB.active = runB.active;
         RoutinePayloads.Live live = RoutineClient.LIVE.get(maid);
         stopB.active = s != null && s.onTask() || live != null && !live.name().isEmpty();
@@ -1245,7 +1370,19 @@ public final class RoutineScreen extends Screen {
         Grid.Piece p = jsonView ? null : selectedPiece();
         boolean isConst = settable(p);
         String kind = isConst ? kindOf(selected, p) : "";
-        valueBox.visible = isConst && !kind.equals("bool");
+        boolean calling = callStep(p), taking = p == null && !jsonView && held == null; // 0.26.3
+        valueBox.visible = isConst && !kind.equals("bool") || calling || taking;
+        if (taking && !valueBox.isFocused() && takesProblems.isEmpty()) {
+            String words = ProgramJson.takesWords(takes);
+            if (!words.equals(valueBox.getValue())) {
+                settingValue = true;
+                try {
+                    valueBox.setValue(words);
+                } finally {
+                    settingValue = false;
+                }
+            }
+        }
         boolB.visible = isConst && kind.equals("bool");
         if (boolB.visible) boolB.setMessage(Component.literal(String.valueOf(p.value)));
         boolean marking = p != null && p.type.equals(Grid.STEP) && p.name.equals("mark_place");
@@ -1281,7 +1418,8 @@ public final class RoutineScreen extends Screen {
         }
         turnB.visible = p != null;
         turnB.setY(y + 30);
-        if (valueBox.visible) valueBox.setHint(Component.translatable("maidbrain.routines.kind." + kind).withStyle(st -> st.withColor(DIM)));
+        if (valueBox.visible) valueBox.setHint(Component.translatable(calling ? "maidbrain.routines.call_hint" : taking ? "maidbrain.routines.takes_hint"
+                : "maidbrain.routines.kind." + kind).withStyle(st -> st.withColor(DIM)));
     }
 
     @Nullable
@@ -1509,6 +1647,7 @@ public final class RoutineScreen extends Screen {
         RoutinePayloads.State st = RoutineClient.state;
         RoutinePayloads.Live lv = RoutineClient.LIVE.get(maid);
         stopB.active = st != null && st.onTask() || lv != null && !lv.name().isEmpty(); // the live view says when she runs one
+        if (!jsonView && selectedPiece() == null) valueBox.visible = held == null; // 0.26.3: what it takes, unless a piece is in hand
         super.render(g, mx, my, pt);
         g.drawString(font, title, px + 6, py + 6, TITLE, false);
         Component size = Component.translatable("maidbrain.routines.her_grid", grid, grid);
@@ -1641,12 +1780,22 @@ public final class RoutineScreen extends Screen {
                     small(g, "#", x + 13, y + 1, TEXT);
                     g.pose().popPose();
                 }
+                if (Grid.itemArg(p.value) != null) { // 0.26.3: the item this routine takes
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    small(g, "{" + Grid.itemArg(p.value) + "}", x + 8, y + 10, TEXT);
+                    g.pose().popPose();
+                }
                 if (p.value instanceof String s && specialWord(s)) {
                     g.pose().pushPose();
                     g.pose().translate(0, 0, 200);
                     small(g, s.trim().toLowerCase(Locale.ROOT), x + 8, y + 10, TEXT);
                     g.pose().popPose();
                 }
+            }
+            case "arg" -> { // 0.26.3: a value it takes says its name
+                String n = p.value instanceof String s ? s.trim() : "";
+                small(g, n.isEmpty() ? "{ }" : "{" + n + "}", x + 8, y + 5, TEXT);
             }
             default -> { // numbers and hours
                 String t = p.value instanceof Double d ? number(d) : "?";
@@ -1750,8 +1899,21 @@ public final class RoutineScreen extends Screen {
     void renderSettings(GuiGraphics g, int mx, int my) {
         Grid.Piece p = jsonView ? null : selectedPiece();
         if (p == null) {
-            g.drawString(font, Component.translatable(held != null ? "maidbrain.routines.place_hint" : "maidbrain.routines.select_hint"), rx, settingsTop, DIM, false);
-            if (held != null) g.drawString(font, font.plainSubstrByWidth(held.name + ": " + held.says, rw), rx, settingsTop + 11, GREY, false);
+            if (held != null || jsonView) {
+                g.drawString(font, Component.translatable(held != null ? "maidbrain.routines.place_hint" : "maidbrain.routines.select_hint"), rx, settingsTop, DIM, false);
+                if (held != null) g.drawString(font, font.plainSubstrByWidth(held.name + ": " + held.says, rw), rx, settingsTop + 11, GREY, false);
+                return;
+            }
+            // 0.26.3: no piece picked: what the routine takes (its settings), then the hint
+            g.drawString(font, Component.translatable("maidbrain.routines.takes"), rx, settingsTop, TEXT, false);
+            int y = settingsTop + 30;
+            for (Problem q : takesProblems) {
+                for (net.minecraft.util.FormattedCharSequence l : font.split(Component.literal("✗ " + q.message()), rw)) {
+                    g.drawString(font, l, rx, y, RED, false);
+                    y += 10;
+                }
+            }
+            g.drawString(font, Component.translatable("maidbrain.routines.select_hint"), rx, y + 2, DIM, false);
             return;
         }
         String title = switch (p.type) {
@@ -1864,7 +2026,7 @@ public final class RoutineScreen extends Screen {
             case Grid.UNTIL -> "Until";
             case Grid.CONNECTOR -> "a connector";
             case Grid.STEP -> RoutineIcons.step(p.name);
-            default -> p.name.equals("const") ? "a value" : p.name.equals(Grid.ITEM) ? "an item" : p.name.replace('_', ' ');
+            default -> p.name.equals("const") ? "a value" : p.name.equals(Grid.ITEM) ? "an item" : p.name.equals(Grid.ARG) ? "an arg" : p.name.replace('_', ' ');
         };
         return name + ": " + q.message();
     }
@@ -1920,7 +2082,7 @@ public final class RoutineScreen extends Screen {
             case Grid.UNTIL -> "Until";
             case Grid.CONNECTOR -> "Connector";
             case Grid.STEP -> node instanceof Program.Step s && p.type.equals(Grid.STEP) ? Render.step(s) : RoutineIcons.step(p.name);
-            default -> node instanceof Program.ItemValue iv ? (iv.isSpecial() ? Render.items(iv) : iv.item.isBlank() ? "an item" : iv.item)
+            default -> node instanceof Program.ItemValue iv ? (iv.arg != null ? "{" + iv.arg + "}" : iv.isSpecial() ? Render.items(iv) : iv.item.isBlank() ? "an item" : iv.item)
                     : node instanceof Program.Value v ? Render.value(v) : settable(p) ? String.valueOf(p.value) : p.name;
         };
         lines.add(Component.literal(head).withStyle(s -> s.withColor(TEXT)));

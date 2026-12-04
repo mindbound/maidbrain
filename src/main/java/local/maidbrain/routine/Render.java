@@ -51,6 +51,13 @@ public final class Render {
             case "wait_until" -> "wait until " + value(s.params.get("when")) + " (at most " + hours(s.params.get("hours")) + ")";
             case "stop" -> "stop";
             case "try" -> "try"; // 0.26.0
+            case "call" -> { // 0.26.3: "call Put away (what: Wheat, where: bunker)"
+                List<String> parts = new ArrayList<>();
+                for (java.util.Map.Entry<String, Value> en : s.with().entrySet()) // an item piece given: its name, as a text one's
+                    parts.add(en.getKey() + ": " + (en.getValue() instanceof Program.ItemValue iv && iv.count == null && iv.arg == null ? iv.item : text(en.getValue())));
+                yield "call " + (s.called().isEmpty() ? "?" : s.called()) + (parts.isEmpty() ? "" : " (" + String.join(", ", parts) + ")");
+            }
+            case "return" -> "return";
             default -> s.kind;
         };
     }
@@ -110,9 +117,10 @@ public final class Render {
     public static String items(Value v) {
         if (v instanceof ItemValue iv) {
             if (iv.isSpecial()) return iv.item.equalsIgnoreCase("taken") ? "what she took" : "everything";
-            if (iv.count == null) return "all " + iv.item;
+            String what = iv.arg != null ? "{" + iv.arg + "}" : iv.item; // 0.26.3: the item a routine takes
+            if (iv.count == null) return "all " + what;
             String n = iv.count instanceof Const c && c.value instanceof Double d ? number(d) : "(" + value(iv.count) + ")";
-            return n + " " + iv.item;
+            return n + " " + what;
         }
         return v == null ? "?" : value(v);
     }
@@ -156,7 +164,8 @@ public final class Render {
                 default -> String.valueOf(c.value);
             };
         }
-        if (v instanceof ItemValue iv) return "\"" + iv.item + "\"";
+        if (v instanceof ItemValue iv) return iv.arg != null ? "{" + iv.arg + "}" : "\"" + iv.item + "\"";
+        if (v instanceof Program.Arg a) return "{" + a.name + "}"; // 0.26.3: a value the routine takes
         if (v instanceof Sensor s) {
             List<String> args = new ArrayList<>();
             for (Value a : s.args) args.add(value(a, 0));

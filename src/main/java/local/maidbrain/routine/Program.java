@@ -24,6 +24,17 @@ public final class Program {
     /** 0.26.0: its notes (Planner's spec, section 3), or null: never run, kept through every edit. */
     @Nullable
     public Notes notes;
+    /**
+     * 0.26.3 (Planner's calls-and-classes spec, section 2): the values it takes, none to {@link Spec#MAX_TAKES}; a routine
+     * that takes any can only be called.
+     */
+    public final List<Take> takes = new ArrayList<>();
+
+    /** 0.26.3: a value a routine takes: its name and type (number, bool, text, place, item, task). */
+    public record Take(String name, Spec.Type type) {}
+
+    /** 0.26.3: a call's values are its params under this prefix ({@code with.what}), in the order written. */
+    public static final String WITH = "with.";
 
     public Program(String name, List<Step> steps) {
         this(name, steps, null, new ArrayList<>());
@@ -58,6 +69,12 @@ public final class Program {
         public int[] untilAt;
         @Nullable
         public String[] untilSides;
+        /**
+         * 0.26.3: a Call filled in for a run: the hash of the called routine's steps (its body is the {@code steps} block).
+         * Null in a routine as written.
+         */
+        @Nullable
+        public String calledHash;
 
         public Step(String kind) {
             this.kind = kind;
@@ -77,9 +94,34 @@ public final class Program {
         public Spec.StepSpec spec() {
             return Spec.STEPS.get(kind);
         }
+
+        /** 0.26.3: a Call's values, by the names the called routine takes, in the order written. */
+        public Map<String, Value> with() {
+            Map<String, Value> out = new LinkedHashMap<>();
+            for (Map.Entry<String, Value> en : params.entrySet()) if (en.getKey().startsWith(WITH)) out.put(en.getKey().substring(WITH.length()), en.getValue());
+            return out;
+        }
+
+        /** 0.26.3: the routine a Call names, or "". */
+        public String called() {
+            return params.get("routine") instanceof Const c && c.value instanceof String t ? t.trim() : "";
+        }
     }
 
-    public abstract static sealed class Value extends Piece permits Const, Op, Sensor, ItemValue {}
+    public abstract static sealed class Value extends Piece permits Const, Op, Sensor, ItemValue, Arg {}
+
+    /**
+     * 0.26.3: {@code {"arg": "what"}}: inside a routine that takes values, the value its caller gave under that name. A
+     * place, item or task is a name, filled in as a run begins; a number, true-or-false or text is worked out once, as its
+     * call is reached.
+     */
+    public static final class Arg extends Value {
+        public final String name;
+
+        public Arg(String name) {
+            this.name = name;
+        }
+    }
 
     /**
      * 0.17.8: an item piece: one kind of item (its name or id), or "all" / "taken" (Store only); its count, when it has
@@ -90,10 +132,18 @@ public final class Program {
         public final String item;
         @Nullable
         public final Value count;
+        /** 0.26.3: the item is the value the routine takes by this name ({@code {"item": {"arg": "what"}}}); item is then "". */
+        @Nullable
+        public final String arg;
 
         public ItemValue(String item, @Nullable Value count) {
-            this.item = item;
+            this(item, count, null);
+        }
+
+        public ItemValue(String item, @Nullable Value count, @Nullable String arg) {
+            this.item = arg != null ? "" : item;
             this.count = count;
+            this.arg = arg;
         }
 
         public boolean isSpecial() {
@@ -266,6 +316,7 @@ public final class Program {
 
     private static boolean sameValue(Value a, Value b) {
         if (a instanceof Const && b instanceof Const) return true;
+        if (a instanceof Arg && b instanceof Arg) return true; // 0.26.3
         if (a instanceof ItemValue x && b instanceof ItemValue y) return x.count == null ? y.count == null : y.count != null && sameValue(x.count, y.count);
         if (a instanceof Op x && b instanceof Op y) {
             if (!x.op.equals(y.op) || x.args.size() != y.args.size()) return false;

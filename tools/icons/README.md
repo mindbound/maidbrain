@@ -43,3 +43,7 @@ of `last step worked` with a question mark; `containers known`: a chest and a ti
 clock; `room at`: a chest with dotted room; `ripe at`: an ear of wheat; `crops at`: a row of sprouts; `crops seen ago`:
 an eye over them). `python3 atlas_px.py <out.png>` wrote the editor's atlas again (`textures/gui/routine_icons.png`,
 256 × 64, now full at 64) and printed the order for `RoutineIcons.NAMES`: a 65th glyph needs a fifth row (ATLAS_H 80).
+
+0.26.3: three glyphs more (Return: the hooked arrow of the Enter key, after Stop; Call: a flowchart's predefined-process
+box, a bar each side, with an arrow into it; Arg: braces round a dot, as `{"arg": ...}` and the editor write a value a
+routine takes). The atlas has a fifth row now (`RoutineIcons.ATLAS_H` 80).

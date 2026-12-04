@@ -61,6 +61,26 @@ public final class Checker {
         default List<String> itemClasses() {
             return List.of();
         }
+
+        /** 0.26.3: what the household's routine of this name takes (renames followed), or null when there's none. */
+        @Nullable
+        default List<Program.Take> routineTakes(String name) {
+            Calls.Found f = routine(name);
+            if (f == null) return null;
+            Program p = Calls.read(f.json());
+            return p == null ? List.of() : p.takes;
+        }
+
+        /** 0.26.3: the routine a name means now, with its JSON (the server's lookup; the editor's knows only takes). */
+        @Nullable
+        default Calls.Found routine(String name) {
+            return null;
+        }
+
+        /** 0.26.3: the household's routines' names, for the nearest when one isn't there. */
+        default List<String> routineNames() {
+            return List.of();
+        }
     }
 
     /** 0.26.2: an item class: {@code #} and an item tag's id, where an item's name goes. */
@@ -76,16 +96,18 @@ public final class Checker {
     }
 
     public static List<Problem> check(Program p, @Nullable Lookup lookup) {
+        return check(p, lookup, 0);
+    }
+
+    /** 0.26.3: {@code level}: how deep in calls this check is (a called routine's own problems are checked once). */
+    static List<Problem> check(Program p, @Nullable Lookup lookup, int level) {
         List<Problem> out = new ArrayList<>();
-        new Run(lookup, out, new java.util.HashSet<>()).program(p);
+        new Run(lookup, out, new java.util.HashSet<>(), new boolean[1], new java.util.LinkedHashMap<>(), new int[]{level}).program(p);
         return out;
     }
 
-    /** soft[0]: names that aren't there are warnings, not errors (0.26.0: in notes, which never run). */
-    private record Run(@Nullable Lookup lookup, List<Problem> out, java.util.Set<String> marked, boolean[] soft) {
-        Run(@Nullable Lookup lookup, List<Problem> out, java.util.Set<String> marked) {
-            this(lookup, out, marked, new boolean[1]);
-        }
+    /** soft[0]: names that aren't there are warnings, not errors (0.26.0: in notes, which never run). 0.26.3: args, what it takes by name. */
+    private record Run(@Nullable Lookup lookup, List<Problem> out, java.util.Set<String> marked, boolean[] soft, Map<String, Type> args, int[] level) {
 
         void error(Path path, String msg, @Nullable Object node) {
             out.add(Problem.error(path.toString(), msg, node));
@@ -97,9 +119,11 @@ public final class Checker {
 
         // 0.21.5: marked: the names its Mark place steps give, so later steps may use them.
         void program(Program p) {
+            for (Program.Take t : p.takes) args.put(t.name(), t.type()); // 0.26.3
             for (Step s : p.allSteps()) {
                 if (s.kind.equals("mark_place") && s.params.get("name") instanceof Const c && c.value instanceof String n && !n.isBlank()) marked.add(key(n));
             }
+            takes(p);
             if (p.name == null || p.name.isBlank()) error(Path.ROOT.key("routine"), "a routine needs a name", p);
             else if (p.name.length() > Spec.MAX_NAME) error(Path.ROOT.key("routine"), "the name is longer than " + Spec.MAX_NAME + " characters", p);
             if (p.steps.isEmpty()) error(Path.ROOT.key("steps"), "a routine needs at least one step", p);
@@ -114,6 +138,47 @@ public final class Checker {
             int pieces = p.pieces();
             if (pieces > Spec.MAX_PIECES) error(Path.ROOT, "it has " + pieces + " pieces; a routine may have " + Spec.MAX_PIECES, p);
             layout(p);
+            calls(p);
+        }
+
+        /** 0.26.3: what a routine takes: each read somewhere, and a Stop in one that can only be called. */
+        void takes(Program p) {
+            if (p.takes.isEmpty()) return;
+            java.util.Set<String> used = new java.util.HashSet<>();
+            for (Step s : p.allSteps()) {
+                for (Value v : s.params.values()) {
+                    List<Value> all = new ArrayList<>();
+                    Program.values(v, all);
+                    for (Value x : all) {
+                        if (x instanceof Program.Arg a) used.add(a.name);
+                        if (x instanceof ItemValue iv && iv.arg != null) used.add(iv.arg);
+                    }
+                }
+            }
+            for (int i = 0; i < p.takes.size(); i++) {
+                if (!used.contains(p.takes.get(i).name())) warn(Path.ROOT.key("takes").index(i), "never used: no {\"arg\": \"" + p.takes.get(i).name() + "\"} reads it", p);
+            }
+            List<Step> all = p.allSteps();
+            for (Step s : all) {
+                if (s.kind.equals("stop")) warn(Path.ROOT.key("steps"), "a Stop here ends the caller's run (this routine takes values, so it is always called); a Return ends only this routine", s);
+            }
+        }
+
+        /**
+         * 0.26.3: the calls as a whole, where the lookup has the household's routines: no routine reaches itself, and with
+         * every call filled in the routine stays within the limits.
+         */
+        void calls(Program p) {
+            if (lookup == null || !Calls.hasCalls(p)) return;
+            Calls.Routines rs = lookup::routine; // the editor's lookup knows no routine's steps: there, only the server's check finds these
+            List<String> round = Calls.round(p, rs);
+            if (round != null) {
+                error(Path.ROOT.key("steps"), "it can't call itself: " + String.join(" calls ", round), p);
+                return;
+            }
+            if (!p.takes.isEmpty()) return; // filled in only when it's called
+            Calls.Filled f = Calls.fill(p, rs);
+            if (!f.ok() && "limit".equals(f.key())) error(Path.ROOT, f.why(), p);
         }
 
         void block(List<Step> steps, Path path, int depth) {
@@ -122,11 +187,11 @@ public final class Checker {
                 Step s = steps.get(i);
                 Path at = path.index(i);
                 if (stopped) {
-                    warn(at, "never reached: it comes after a stop", s);
+                    warn(at, "never reached: it comes after a " + steps.get(i - 1).kind, s);
                     stopped = false; // once per block
                 }
                 step(s, at, depth);
-                if (s.kind.equals("stop") && i < steps.size() - 1) stopped = true;
+                if ((s.kind.equals("stop") || s.kind.equals("return")) && i < steps.size() - 1) stopped = true; // 0.26.3: Return too
             }
         }
 
@@ -146,6 +211,12 @@ public final class Checker {
                 value(v, p.type(), path.key(p.key()), 0);
             }
             if (spec.blocks().contains("then") && !s.blocks.containsKey("then")) error(path.key("then"), "if needs then: the steps when it holds", s);
+            if (s.kind.equals("call")) { // 0.26.3: its steps are the called routine's, filled in as a run begins
+                if (s.blocks.containsKey("steps") && s.calledHash == null) error(path.key("steps"), "a call's steps are the routine's own, filled in as it runs: leave them out", s);
+                call(s, path);
+                world(s, path);
+                return;
+            }
             if (spec.blocks().contains("steps") && !s.blocks.containsKey("steps")) error(path.key("steps"), s.kind + " needs its steps", s);
             for (Map.Entry<String, List<Step>> b : s.blocks.entrySet()) {
                 if (b.getValue().isEmpty()) warn(path.key(b.getKey()), b.getKey() + " is empty", s);
@@ -206,6 +277,76 @@ public final class Checker {
                 default -> {}
             }
             world(s, path);
+        }
+
+        /** 0.26.3: a Call: the routine is there, it is given exactly what it takes, each of its type; and what it calls in turn. */
+        void call(Step s, Path path) {
+            String name = s.called();
+            Map<String, Value> with = s.with();
+            if (name.isEmpty()) {
+                error(path.key("routine"), "a call names the routine it runs", s);
+                return;
+            }
+            if (lookup == null) {
+                for (Map.Entry<String, Value> en : with.entrySet()) value(en.getValue(), Type.ANY, path.key("with").key(en.getKey()), 0);
+                return;
+            }
+            List<Program.Take> takes = lookup.routineTakes(name);
+            if (takes == null) {
+                error(path.key("routine"), "no routine is called \"" + name + "\"" + listOrClose(name, lookup.routineNames()), s);
+                return;
+            }
+            Map<String, Type> want = new java.util.LinkedHashMap<>();
+            for (Program.Take t : takes) want.put(t.name(), t.type());
+            for (String t : want.keySet()) {
+                if (!with.containsKey(t)) error(path.key("with"), "the call doesn't give " + t + " (" + want.get(t).says + "), which " + name + " takes", s);
+            }
+            for (Map.Entry<String, Value> en : with.entrySet()) {
+                Path wp = path.key("with").key(en.getKey());
+                Type t = want.get(en.getKey());
+                if (t == null) {
+                    error(wp, name + " takes no " + en.getKey() + (want.isEmpty() ? " (it takes nothing)" : " (it takes " + String.join(", ", want.keySet()) + ")"), en.getValue());
+                    continue;
+                }
+                Value v = en.getValue();
+                if (Spec.nameType(t)) { // a name, or this routine's own value of that type passed on
+                    boolean named = v instanceof Const c && c.value instanceof String str && !str.isBlank();
+                    boolean passed = v instanceof Program.Arg a && args.get(a.name) == t || v instanceof ItemValue iv && iv.arg != null && args.get(iv.arg) == Type.ITEM && iv.count == null;
+                    boolean isItem = t == Type.ITEM && v instanceof ItemValue iv2 && iv2.arg == null && !iv2.isSpecial() && iv2.count == null;
+                    if (!named && !passed && !isItem) {
+                        error(wp, "give " + t.says + " as its name" + (args.isEmpty() ? "" : ", or as this routine's own value of that type"), v);
+                        continue;
+                    }
+                    if (named || isItem) {
+                        String n = v instanceof Const c ? (String) c.value : ((ItemValue) v).item;
+                        if (t == Type.ITEM && (n.trim().equalsIgnoreCase("all") || n.trim().equalsIgnoreCase("taken"))) { // the spec: not all or taken
+                            error(wp, "not \"" + n.trim().toLowerCase(java.util.Locale.ROOT) + "\": give one item's name, or a class (#c:seeds)", v);
+                            continue;
+                        }
+                        if (t == Type.PLACE) placeName(n, wp, v);
+                        else if (t == Type.ITEM) itemName(n, wp, v);
+                        else if (lookup.task(n) == null) error(wp, "\"" + n + "\" isn't one of her tasks" + listOrClose(n, lookup.tasks()), v);
+                    } else if (v instanceof Program.Arg a) value(a, t, wp, 0);
+                } else value(v, t, wp, 0);
+            }
+            Calls.Found f = lookup.routine(name);
+            if (f == null || level[0] > 8) return; // the editor's lookup knows only what each routine takes: the server checks the rest
+            Program callee = Calls.read(f.json());
+            if (callee == null) {
+                error(path.key("routine"), name + " can't be read", s);
+                return;
+            }
+            callee.name = f.name(); // the name it has in the household (its JSON may not say)
+            if (Calls.round(callee, lookup::routine) == null) {
+                List<Problem> own = check(callee, lookup, level[0] + 1);
+                for (Problem q : own) {
+                    if (!q.error()) continue;
+                    error(path.key("routine"), name + " has problems of its own: " + q.message() + (q.path().isEmpty() ? "" : " (at " + q.path() + ")"), s);
+                    break;
+                }
+            }
+            String stop = callee.allSteps().stream().anyMatch(x -> x.kind.equals("stop")) ? f.name() : Calls.stopIn(callee, lookup::routine);
+            if (stop != null) warn(path, "a Stop in " + stop + " ends this run too; a Return there would end only " + stop, s);
         }
 
         /** 0.26.0: the notes (Planner's spec, sections 3 and 6): their limits, and applies_when checked like a when, softly. */
@@ -285,6 +426,21 @@ public final class Checker {
                 return null;
             }
             if (v instanceof ItemValue iv) return item(iv, want, path, depth);
+            if (v instanceof Program.Arg a) { // 0.26.3: a value the routine takes, of its declared type
+                Type t = args.get(a.name);
+                if (t == null) {
+                    error(path, "this routine takes no " + a.name + (args.isEmpty() ? " (it takes nothing: add it to its takes)" : listOrClose(a.name, new ArrayList<>(args.keySet()))), v);
+                    return null;
+                }
+                boolean ok = switch (want) {
+                    case ANY -> true;
+                    case TEXT -> t == Type.TEXT || Spec.nameType(t);
+                    case ITEMS -> t == Type.ITEM;
+                    default -> t == want;
+                };
+                if (!ok) error(path, "needs " + want.says + ", not " + a.name + " (" + t.says + ")", v);
+                return want == Type.ITEMS && t == Type.ITEM ? Type.ITEMS : t;
+            }
             if (v instanceof Const c) {
                 Type got = switch (c.value) {
                     case Double d -> Type.NUMBER;
@@ -360,7 +516,11 @@ public final class Checker {
                 error(path, "needs " + want.says + ", not an item", iv);
                 return null;
             }
-            if (iv.item.isBlank()) error(path, "needs an item's name", iv);
+            if (iv.arg != null) { // 0.26.3: the item the routine takes
+                Type t = args.get(iv.arg);
+                if (t == null) error(path, "this routine takes no " + iv.arg + (args.isEmpty() ? " (it takes nothing: add it to its takes)" : ""), iv);
+                else if (t != Type.ITEM) error(path, "needs an item, not " + iv.arg + " (" + t.says + ")", iv);
+            } else if (iv.item.isBlank()) error(path, "needs an item's name", iv);
             if (want == Type.ITEM) {
                 if (iv.isSpecial()) error(path, "needs an item's name, not \"" + iv.item + "\"", iv);
                 if (iv.count != null) error(path.key("count"), "a count does nothing here: it counts all she has of it (take the count piece off)", iv.count);

@@ -26,8 +26,21 @@ public final class Grid {
     public static final String START = "start", STEP = "step", ELSE = "else", VALUE = "value", CONNECTOR = "connector";
     /** 0.26.0: the Until piece after a Work as (the user's choice A): its condition on a side of its own. */
     public static final String UNTIL = "until";
-    /** 0.17.8: a value piece's name for an item piece (its value the item's name, or "all" / "taken"). */
+    /**
+     * 0.17.8: a value piece's name for an item piece (its value the item's name, or "all" / "taken"; 0.26.3: or
+     * {@code {what}}, the item the routine takes by that name).
+     */
     public static final String ITEM = "item";
+    /** 0.26.3: a value piece's name for a value the routine takes (its value the name). */
+    public static final String ARG = "arg";
+
+    /** 0.26.3: an item piece's text for the item a routine takes ({@code {what}}), or null for an item's name. */
+    @Nullable
+    public static String itemArg(@Nullable Object value) {
+        if (!(value instanceof String s)) return null;
+        String t = s.trim();
+        return t.length() > 2 && t.startsWith("{") && t.endsWith("}") ? t.substring(1, t.length() - 1).trim() : null;
+    }
     /** A connector's two sides. */
     public static final String WIRE = "wire";
 
@@ -56,6 +69,7 @@ public final class Grid {
             p.value = value;
             p.sides = sides.clone();
             p.max = max;
+            p.keep = keep;
             return p;
         }
 
@@ -107,7 +121,8 @@ public final class Grid {
         for (Step s : p.allSteps()) {
             if (s.at != null) {
                 Piece sp = new Piece(STEP, s.kind);
-                sp.sides = s.sides != null ? s.sides.clone() : Spec.usualSides(s.kind);
+                sp.sides = s.sides != null ? s.sides.clone() : Spec.usualSides(s);
+                if (s.kind.equals("call")) sp.value = s.called(); // 0.26.3: the routine it calls, a setting of the piece
                 String setting = Spec.setting(s.kind); // While's max, Mark place's days (0.21.5)
                 if (setting != null && s.params.get(setting) instanceof Const c && c.value instanceof Double d) sp.max = d;
                 if (s.kind.equals("mark_place"))
@@ -137,9 +152,15 @@ public final class Grid {
     public static Piece piece(Value v) {
         Piece p;
         int inputs = 0;
+        if (v instanceof Program.Arg a) { // 0.26.3
+            p = new Piece(VALUE, ARG);
+            p.value = a.name;
+            p.sides = v.sides != null ? v.sides.clone() : Spec.usualValueSides(0);
+            return p;
+        }
         if (v instanceof ItemValue i) {
             p = new Piece(VALUE, ITEM);
-            p.value = i.item;
+            p.value = i.arg != null ? "{" + i.arg + "}" : i.item;
             p.sides = v.sides != null ? v.sides.clone() : Spec.usualItemSides(i.count != null);
             return p;
         }
@@ -285,9 +306,20 @@ public final class Grid {
                     problem(q, "unknown step " + q.name);
                     break;
                 }
+                if (s.kind.equals("call") && q.value instanceof String called && !called.isBlank())
+                    s.params.put("routine", new Const(called.trim())); // 0.26.3: a setting of the piece
                 for (int i = 0; i < 4; i++) {
                     String role = q.sides[i];
                     if (role == null || role.equals("in") || role.equals("next") || role.equals("body")) continue;
+                    if (s.kind.equals("call") && Spec.withName(role) != null) { // 0.26.3: what it gives the routine it calls
+                        Value v = value(e.x(), e.y(), i, q, Spec.withName(role));
+                        if (v != null) s.params.put(role, v);
+                        continue;
+                    }
+                    if (s.kind.equals("call") && role.equals("routine")) {
+                        problem(q, "a Call's routine is set in its settings, not on a side");
+                        continue;
+                    }
                     if (spec.param(role) == null) {
                         problem(q, spec.name() + " has no part \"" + role + "\"");
                         continue;
@@ -371,6 +403,8 @@ public final class Grid {
             Value v;
             if (q.name.equals("const")) {
                 v = new Const(q.value == null ? "" : q.value);
+            } else if (q.name.equals(ARG)) { // 0.26.3
+                v = new Program.Arg(q.value instanceof String s ? s.trim() : "");
             } else if (q.name.equals(ITEM)) {
                 // its count: a value piece giving into its count side; nothing there (or no value): all of it
                 Value count = null;
@@ -380,7 +414,8 @@ public final class Grid {
                     count = value(e.x(), e.y(), cs, q, "count");
                 }
                 String t = q.value instanceof String s ? s.trim() : "";
-                v = new ItemValue(ProgramJson.special(t) ? t.toLowerCase(java.util.Locale.ROOT) : t, count);
+                String arg = itemArg(t); // 0.26.3: {what}
+                v = arg != null ? new ItemValue("", count, arg) : new ItemValue(ProgramJson.special(t) ? t.toLowerCase(java.util.Locale.ROOT) : t, count);
             } else {
                 List<Value> args = new ArrayList<>();
                 for (String in : new String[]{"1", "2", "3"}) {

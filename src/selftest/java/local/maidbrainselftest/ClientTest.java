@@ -1692,7 +1692,70 @@ final class ClientTest {
                     }
                     check("routines (0.26.0): the palette has Try, Until and the new sensors", names.containsAll(List.of("Try", "Until", "last step why", "containers known",
                             "looked in ago", "room at", "ripe at", "crops at", "crops seen ago")), names);
+                    check("routines (0.26.3): ... and Call, Return and Arg", names.containsAll(List.of("Call", "Return", "Arg")), names);
                 }
+                // ---- 0.26.3: a Call piece (its routine in its settings, a side for each value it takes), what a routine takes ----
+                case 4622 -> {
+                    server.submit(() -> {
+                        java.util.UUID owner = server.getPlayerList().getPlayers().getFirst().getUUID();
+                        local.maidbrain.routines.RoutineStore.get(server).put(owner, "Put away", """
+                                {"routine": "Put away", "takes": [{"name": "what", "type": "item"}, {"name": "where", "type": "place"}],
+                                 "steps": [{"do": "store", "items": {"item": {"arg": "what"}, "count": "all"}, "place": {"arg": "where"}}]}""", "you", 3);
+                    }).join();
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new local.maidbrain.net.RoutinePayloads.Open(reimu)); // the list again, with what each takes
+                }
+                case 4630 -> {
+                    Object s = mc.screen;
+                    var st = local.maidbrain.client.RoutineClient.state;
+                    var info = st == null ? null : st.routines().stream().filter(i -> i.name().equals("Put away")).findFirst().orElse(null);
+                    check("routines (0.26.3): the editor's list knows what Put away takes", info != null && info.takes().size() == 2
+                            && info.takes().getFirst().name().equals("what"), info);
+                    call(s, "newRoutine", new Class<?>[0]);
+                    local.maidbrain.routine.Grid g = (local.maidbrain.routine.Grid) field(s, "board");
+                    local.maidbrain.routine.Grid.Piece c = new local.maidbrain.routine.Grid.Piece(local.maidbrain.routine.Grid.STEP, "call");
+                    c.sides = local.maidbrain.routine.Spec.usualSides("call");
+                    g.put(1, 1, c);
+                    setField(s, "selected", local.maidbrain.routine.Grid.key(1, 1));
+                    call(s, "selectionChanged", new Class<?>[0]);
+                    ((net.minecraft.client.gui.components.EditBox) field(s, "valueBox")).setValue("Put away");
+                    check("routines (0.26.3): a Call piece given Put away: a side for what above and where below", "Put away".equals(c.value)
+                            && "with.what".equals(c.sides[0]) && "with.where".equals(c.sides[2]) && "in".equals(c.sides[3]) && "next".equals(c.sides[1]),
+                            java.util.Arrays.toString(c.sides));
+                    @SuppressWarnings("unchecked") List<local.maidbrain.routine.Problem> ps = (List<local.maidbrain.routine.Problem>) field(s, "problems");
+                    check("routines (0.26.3): ... with nothing on them: errors that say so", ps.stream().anyMatch(q -> q.error() && q.message().contains("what")), ps);
+                    local.maidbrain.routine.Grid.Piece what = new local.maidbrain.routine.Grid.Piece(local.maidbrain.routine.Grid.VALUE, local.maidbrain.routine.Grid.ITEM);
+                    what.sides = local.maidbrain.routine.Spec.usualItemSides(false);
+                    what.value = "Wheat";
+                    g.put(1, 0, what);
+                    local.maidbrain.routine.Grid.Piece where = new local.maidbrain.routine.Grid.Piece(local.maidbrain.routine.Grid.VALUE, "const");
+                    where.sides = new String[]{"out", null, null, null};
+                    where.value = "shed";
+                    g.put(1, 2, where);
+                    call(s, "changed", new Class<?>[]{boolean.class}, true);
+                    @SuppressWarnings("unchecked") List<local.maidbrain.routine.Problem> ps2 = (List<local.maidbrain.routine.Problem>) field(s, "problems");
+                    var read = (local.maidbrain.routine.Program) field(s, "read");
+                    check("routines (0.26.3): ... an item piece and a place: no errors, and it reads as the call", ps2.stream().noneMatch(local.maidbrain.routine.Problem::error)
+                            && read != null && local.maidbrain.routine.Render.step(read.steps.getFirst()).equals("call Put away (what: Wheat, where: shed)"),
+                            ps2 + " " + (read == null ? "-" : local.maidbrain.routine.Render.lines(read)));
+                    check("routines (0.26.3): ... the place piece knows it's a place (what Put away's where takes)", "place".equals(call(s, "kindOf",
+                            new Class<?>[]{long.class, local.maidbrain.routine.Grid.Piece.class}, local.maidbrain.routine.Grid.key(1, 2), where)), "");
+                }
+                case 4632 -> frameShot("53_routine_call");
+                case 4634 -> {
+                    Object s = mc.screen;
+                    setField(s, "selected", null);
+                    call(s, "selectionChanged", new Class<?>[0]);
+                    ((net.minecraft.client.gui.components.EditBox) field(s, "valueBox")).setValue("n: number, label: text");
+                    @SuppressWarnings("unchecked") List<local.maidbrain.routine.Program.Take> takes = (List<local.maidbrain.routine.Program.Take>) field(s, "takes");
+                    @SuppressWarnings("unchecked") List<local.maidbrain.routine.Problem> ps = (List<local.maidbrain.routine.Problem>) field(s, "problems");
+                    check("routines (0.26.3): with no piece picked, what the routine takes is typed in its settings; one never read warns",
+                            takes.size() == 2 && takes.get(1).type() == local.maidbrain.routine.Spec.Type.TEXT && ps.stream().anyMatch(q -> !q.error() && q.message().contains("never used")),
+                            takes + " " + ps);
+                    check("routines (0.26.3): ... and a routine that takes values can't be run from here", !((net.minecraft.client.gui.components.Button) field(s, "runB")).active, "");
+                    String json = (String) call(s, "currentJson", new Class<?>[]{boolean.class}, false);
+                    check("routines (0.26.3): ... what would be saved has its takes", json != null && json.contains("\"takes\"") && json.contains("\"label\""), json);
+                }
+                case 4636 -> frameShot("54_routine_takes");
                 case 4640 -> mc.setScreen(null);
                 case 4660 -> {
                     SelfTest.LOG.info("[CLIENTTEST] DONE: {} passed, {} failed", pass, fail);

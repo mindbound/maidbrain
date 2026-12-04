@@ -54,7 +54,17 @@ public final class OutcomeFiles {
     }
 
     /** A routine's JSON, for its def line. */
-    record Def(String routine, String hash, String json) {}
+    /** 0.26.3: with calls, the routine as run with every call filled in ({@code expanded}) and that's steps' hash. */
+    record Def(String routine, String hash, String json, @Nullable String expanded, @Nullable String stepsHash) {
+        Def(String routine, String hash, String json) {
+            this(routine, hash, json, null, null);
+        }
+
+        /** What a def line is known by: its hash, and with calls the filled-in steps' hash too (a callee changed: a new def). */
+        String key() {
+            return expanded == null ? hash : hash + "/" + stepsHash;
+        }
+    }
 
     /** Writes a line (and a def line first, if the file has none for its routine's hash yet). */
     static void write(MinecraftServer server, UUID maid, JsonObject line, @Nullable Def def, long now, int days) {
@@ -105,7 +115,7 @@ public final class OutcomeFiles {
                 if (day >= 0) vl.addProperty("day", day);
                 sb.append(vl).append('\n');
             }
-            if (def != null && !def.hash().isEmpty() && defs.add(def.hash())) {
+            if (def != null && !def.hash().isEmpty() && defs.add(def.key())) {
                 JsonObject d = new JsonObject();
                 d.addProperty("v", Outcomes.V);
                 d.addProperty("kind", "def");
@@ -113,6 +123,10 @@ public final class OutcomeFiles {
                 d.addProperty("routine", def.routine());
                 d.addProperty("hash", def.hash());
                 d.addProperty("json", def.json());
+                if (def.expanded() != null) { // 0.26.3 (Planner's ask): what ran, with its calls filled in
+                    d.addProperty("steps_hash", def.stepsHash());
+                    d.addProperty("expanded", def.expanded());
+                }
                 sb.append(d).append('\n');
             }
             sb.append(text);
@@ -160,7 +174,7 @@ public final class OutcomeFiles {
                 continue;
             }
             if (kind.equals("def")) {
-                defs.add(str(o, "hash"));
+                defs.add(o.has("expanded") ? str(o, "hash") + "/" + str(o, "steps_hash") : str(o, "hash"));
                 kept.add(line);
                 continue;
             }

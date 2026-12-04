@@ -132,6 +132,18 @@ public final class GameWorld {
         }
 
         @Override
+        @Nullable
+        public local.maidbrain.routine.Calls.Found routine(String name) { // 0.26.3
+            return Runner.routines(maid).find(name);
+        }
+
+        @Override
+        public List<String> routineNames() {
+            if (!(maid.level() instanceof ServerLevel level) || owner() == null) return List.of();
+            return RoutineStore.get(level.getServer()).all(owner()).stream().map(RoutineStore.Entry::name).toList();
+        }
+
+        @Override
         public List<String> itemClasses() {
             return local.maidbrain.world.ItemClass.names();
         }

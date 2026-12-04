@@ -16,12 +16,12 @@ public final class RoutineIcons {
     private RoutineIcons() {}
 
     public static final ResourceLocation ATLAS = MaidBrain.id("textures/gui/routine_icons.png");
-    static final int ATLAS_W = 256, ATLAS_H = 64;
+    static final int ATLAS_W = 256, ATLAS_H = 80; // 0.26.3: a fifth row (Return, Call, Arg)
 
     /** The glyphs, in the atlas's order (atlas_px.py prints this list). */
-    static final String[] NAMES = {"Start", "If", "Else", "Repeat", "While", "Wait until", "Try", "Stop", "Go to", "Come to you", "Stay", "Work as",
-            "Until", "Take", "Store", "Look in", "Look around", "Hand over", "Report", "Note", "Mark place", "Forget place", "Place", "Item", "Text",
-            "Hours", "True", "False", "Number", "in bag", "in containers", "hostiles in sight", "health", "food", "time", "raining", "season",
+    static final String[] NAMES = {"Start", "If", "Else", "Repeat", "While", "Wait until", "Try", "Stop", "Return", "Go to", "Come to you", "Stay", "Work as", "Until",
+            "Take", "Store", "Look in", "Look around", "Hand over", "Report", "Note", "Call", "Mark place", "Forget place", "Place", "Item", "Text",
+            "Hours", "Arg", "True", "False", "Number", "in bag", "in containers", "hostiles in sight", "health", "food", "time", "raining", "season",
             "master near", "place exists", "favorability", "last step worked", "loop count", "last step why", "containers known", "looked in ago",
             "room at", "ripe at", "crops at", "crops seen ago", "+", "-", "×", "÷", "=", "≠", "<", "≤", ">", "≥", "and", "or", "not", "Connector",
             "Connector (turn)"};
@@ -63,7 +63,7 @@ public final class RoutineIcons {
             case Grid.UNTIL -> "Until";
             case Grid.STEP -> step(p.name);
             case Grid.CONNECTOR -> "Connector";
-            default -> fn(p.name);
+            default -> p.name.equals(Grid.ARG) ? "Arg" : fn(p.name);
         };
     }
 }

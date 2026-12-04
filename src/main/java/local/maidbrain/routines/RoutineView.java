@@ -76,7 +76,8 @@ public final class RoutineView {
         if (owner != null) for (RoutineStore.Entry e : store(maid).all(owner)) {
             Program prog = ProgramJson.read(e.now().json()).program();
             String by = e.now().author().equals(RoutineStore.YOU) ? "" : e.now().author();
-            infos.add(new RoutinePayloads.Info(e.name(), by, prog != null && RoutineTools.fits(prog, grid), prog == null ? 0 : prog.pieces(), e.versions().size()));
+            infos.add(new RoutinePayloads.Info(e.name(), by, prog != null && RoutineTools.fits(prog, grid), prog == null ? 0 : prog.pieces(), e.versions().size(),
+                    prog == null ? List.of() : List.copyOf(prog.takes)));
         }
         List<String> places = owner == null ? List.of() : Places.get(((ServerLevel) maid.level()).getServer()).all(owner).stream().map(Places.Place::name).toList();
         List<RoutinePayloads.Task> tasks = new ArrayList<>();
@@ -99,7 +100,7 @@ public final class RoutineView {
             result(player, maid, p.name(), false, "There's no routine called \"" + p.name() + "\" any more.", List.of());
             return;
         }
-        ChatSessions.out.send(player, new RoutinePayloads.Text(maid.getUUID(), e.name(), e.now().json()));
+        ChatSessions.out.send(player, new RoutinePayloads.Text(maid.getUUID(), e.name(), RoutineTools.namesNow(maid, e.now().json()))); // 0.26.3
     }
 
     /**
@@ -201,8 +202,9 @@ public final class RoutineView {
                 result(player, maid, p.name(), was, was ? her + " stopped her routine." : her + " isn't running a routine.", List.of());
             }
             case DELETE -> {
+                String callers = RoutineTools.callersWarning(maid, e.name(), null); // 0.26.3: warn and allow
                 s.delete(owner, e.name());
-                result(player, maid, "", true, "Deleted \"" + e.name() + "\".", List.of());
+                result(player, maid, "", true, "Deleted \"" + e.name() + "\"." + (callers == null ? "" : " " + callers + "."), List.of());
             }
             case COPY -> {
                 String name = s.freeName(owner, e.name() + " copy");

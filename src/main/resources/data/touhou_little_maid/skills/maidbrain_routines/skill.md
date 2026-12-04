@@ -61,7 +61,9 @@ notes a routine has when you change it; `from` says who wrote its steps and is s
 | While | `{"do": "while", "when": CONDITION, "max": 20, "steps": [...]}` | `max` optional, a fixed number |
 | Wait until | `{"do": "wait_until", "when": CONDITION, "hours": 0.5}` | wait where you are until it holds, at most that long (checked every 20 ticks) |
 | Try | `{"do": "try", "steps": [...], "else": [...]}` | if a step in `steps` fails, the rest of them is left, `else` runs (it may be left out), and the routine goes on after the Try |
-| Stop | `{"do": "stop"}` | the routine ends here |
+| Stop | `{"do": "stop"}` | the run ends here, also when another routine called this one |
+| Call | `{"do": "call", "routine": "Put away", "with": {"what": "#c:seeds", "where": "shed"}}` | run another of the household's routines here, as if its steps were written in its place; `with` gives what it takes (left out when it takes nothing) |
+| Return | `{"do": "return"}` | this routine ends here; if another called it, that one goes on after the Call |
 
 **Time is game time:** `hours` are game hours (a game hour is 50 seconds); fractions are fine: 0.5, 0.25.
 
@@ -80,6 +82,30 @@ this pack: `#c:seeds`, `#c:crops`, `#c:foods`, `#minecraft:logs`, `#minecraft:pl
 room_at (kinds stack differently).
 
 **Places** are your household's places (place_list), and those an earlier Mark place in the routine names; **tasks** your TLM tasks by name ("Farm", "Fishing").
+
+### Calls and what a routine takes
+
+A routine can take up to two values, named in `takes`, and use them as `{"arg": "name"}`:
+
+```json
+{"steps": [{"do": "store", "items": {"item": {"arg": "what"}, "count": "all"}, "place": {"arg": "where"}}],
+ "takes": [{"name": "what", "type": "item"}, {"name": "where", "type": "place"}]}
+```
+
+- `type` is `number`, `bool`, `text`, `place`, `item` or `task`; a name is 1 to 16 of `a-z`, `0-9`, `_`.
+- `{"arg": "name"}` goes wherever a value of its type goes: a count, hours, a condition, a report's text; a place, item
+  or task arg also in a step's `place`, an item's `item`, Work as's `task`, a sensor's place or item.
+- A Call gives a place, item or task as a name (an item may be a class, not `all` or `taken`), or as the caller's own
+  `{"arg": ...}` of that type. A number, true-or-false or text may be any value of that type; it's worked out once, as
+  the Call is reached, and doesn't change inside.
+- A routine that takes values can't be run by itself (it has no values): only called.
+- Inside a call everything is as if written out: a failed step goes to the nearest taker (in the called routine first,
+  then a Try round the Call), its actions count toward the run's 256, `taken` is what you took in this run. A call gives
+  no value back; what it did shows in the world and in `last_step_worked` and `last_step_why`.
+- No routine may call itself, directly or through others. The limits are for the routine with its calls filled in
+  (`routine_read` with `filled_in` true shows it).
+- For an early way out of a routine that may be called, use Return ("if there's nothing to do, return"); a Stop in it
+  ends your whole run.
 
 ### Values
 
@@ -128,6 +154,7 @@ condition reads `{"last_step_worked": []}` or `{"last_step_why": []}`; else the 
 `{"do": "try", "steps": [{"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "bunker"}], "else": [{"do": "if", "when": {"=": [{"last_step_why": []}, "no_room"]}, "then": [{"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "shed"}]}]}`.
 A value that can't be worked out (dividing by 0) inside a Try is a failure too (`bad_value`). A Try never takes your
 master's word (being sat down, called), getting to safety, a Stop, or the limits below: those stop or pause the run.
+A Return isn't a failure either: a Try round its Call doesn't run its `else`.
 
 Why a step failed (`last_step_why`): `no_way` (no way there), `too_long` (the way took too long), `other_dim` (the place
 is in another dimension), `no_way_master`, `master_gone`, `master_other_dim`, `master_not_near` (your master couldn't be
@@ -135,7 +162,8 @@ reached or wasn't beside you to take it), `nothing_left` (none left to hand over
 `nothing_found` (a Take got none: none there), `bag_full` (a Take got none: your bag had no room), `no_room` (a Store
 put none away), `work_off`, `work_task_gone`, `work_cant` (Work as couldn't start), `place_gone` (the place isn't the
 household's any more), `carries_none` (a Store of something you don't carry), `bad_value`, `timeout` (a Wait until ran
-out of time).
+out of time). A run that can't begin says why too: `routine_gone` (a called routine isn't the household's any more),
+`bad_call` (a call doesn't give what the routine takes, or routines call each other in a round).
 
 Each Take, Store and Hand over counts by itself, also in a loop: a Take takes its own count every time it runs, and
 fails when it finds none of the item; a Store fails when there's no room for any of it. Getting only some of it is not

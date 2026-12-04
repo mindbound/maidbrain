@@ -36,8 +36,9 @@ public final class Spec {
             return null;
         }
 
+        /** A body on the grid (If, Repeat, While, Try). 0.26.3: a Call's steps are filled in as it runs: not on the grid. */
         public boolean hasBody() {
-            return blocks.contains("steps") || blocks.contains("then");
+            return !kind.equals("call") && (blocks.contains("steps") || blocks.contains("then"));
         }
     }
 
@@ -79,6 +80,41 @@ public final class Spec {
         step("stop", "Stop", false, List.of());
         // 0.26.0 (Planner's spec, section 1): a failed action inside steps runs else, and the run goes on
         step("try", "Try", false, List.of("steps", "else"));
+        // 0.26.3 (Planner's calls-and-classes spec, section 2): another routine's steps in place, with the values it takes
+        // (params with.<name>); its steps block is filled in as a run begins. Return ends the routine it stands in.
+        step("call", "Call", false, List.of("steps"), req("routine", Type.TEXT));
+        step("return", "Return", false, List.of());
+    }
+
+    /** 0.26.3: a routine takes at most this many values (two sides on a Call piece). */
+    public static final int MAX_TAKES = 2;
+
+    /** 0.26.3: the types a routine's values may have, by the word written in its takes. */
+    public static final Map<String, Type> TAKE_TYPES = new LinkedHashMap<>();
+
+    static {
+        TAKE_TYPES.put("number", Type.NUMBER);
+        TAKE_TYPES.put("bool", Type.BOOL);
+        TAKE_TYPES.put("text", Type.TEXT);
+        TAKE_TYPES.put("place", Type.PLACE);
+        TAKE_TYPES.put("item", Type.ITEM);
+        TAKE_TYPES.put("task", Type.TASK);
+    }
+
+    /** 0.26.3: the word a takes type is written with. */
+    public static String takeWord(Type t) {
+        for (Map.Entry<String, Type> en : TAKE_TYPES.entrySet()) if (en.getValue() == t) return en.getKey();
+        return "text";
+    }
+
+    /** 0.26.3: a name a routine takes: 1 to 16 of a-z, 0-9, _. */
+    public static boolean takeName(String n) {
+        return n != null && n.matches("[a-z0-9_]{1,16}");
+    }
+
+    /** 0.26.3: whether a takes type is a name, filled in as a run begins (place, item, task). */
+    public static boolean nameType(Type t) {
+        return t == Type.PLACE || t == Type.ITEM || t == Type.TASK;
     }
 
     /** An operator or a sensor: what its values must be ({@code args}, the last repeated up to {@code max}), and what it gives. */
@@ -194,6 +230,7 @@ public final class Spec {
     public static String[] usualSides(String kind) {
         StepSpec s = STEPS.get(kind);
         if (s == null) return new String[4];
+        if (kind.equals("call")) return usualCallSides(List.of()); // 0.26.3: its routine is a setting
         String p1 = !s.params().isEmpty() ? s.params().get(0).key() : null;
         String p2 = s.params().size() > 1 ? s.params().get(1).key() : null;
         if (s.hasBody()) return new String[]{p1, "body", "next", "in"};
@@ -205,7 +242,26 @@ public final class Spec {
      * has one, on its Until piece ({@link #onUntil}).
      */
     public static boolean onSide(String kind, String key) {
-        return !key.equals(setting(kind)) && !(kind.equals("mark_place") && key.equals("keep"));
+        return !key.equals(setting(kind)) && !(kind.equals("mark_place") && key.equals("keep")) && !(kind.equals("call") && key.equals("routine"));
+    }
+
+    /**
+     * 0.26.3: a Call's usual sides: flow in on the left, next on the right, what it gives the called routine above and
+     * below (a side each, {@code with.<name>}, in the order given: the called routine's takes).
+     */
+    public static String[] usualCallSides(List<String> with) {
+        return new String[]{!with.isEmpty() ? Program.WITH + with.get(0) : null, "next", with.size() > 1 ? Program.WITH + with.get(1) : null, "in"};
+    }
+
+    /** 0.26.3: a step's usual sides: by its kind; a Call's by what it gives. */
+    public static String[] usualSides(Program.Step s) {
+        return s.kind.equals("call") ? usualCallSides(new java.util.ArrayList<>(s.with().keySet())) : usualSides(s.kind);
+    }
+
+    /** 0.26.3: a side's role for what a Call gives under a name ({@code with.what}), or null for another role. */
+    @org.jetbrains.annotations.Nullable
+    public static String withName(@org.jetbrains.annotations.Nullable String role) {
+        return role != null && role.startsWith(Program.WITH) && role.length() > Program.WITH.length() ? role.substring(Program.WITH.length()) : null;
     }
 
     /** 0.21.6: how long a place Mark place makes stays: for this run (no keep, no days), some days, until what it marks is gone. */

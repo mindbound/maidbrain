@@ -574,6 +574,14 @@ final class RoutinePhase3SelfTest {
             c.setItem(1, new ItemStack(Items.WHEAT_SEEDS, 12));
             c.setItem(2, new ItemStack(Items.MELON_SEEDS, 3));
             c.setItem(3, new ItemStack(Items.STICK, 5));
+            // 0.26.3 (Planner's find in 0.26.2): a second chest with seeds she doesn't know of; the first, which she
+            // remembers holding them, has enough, so she opens only that one
+            var h = net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK;
+            var handler = level.getCapability(h, chest, null);
+            if (handler != null) local.maidbrain.world.ContainerMemory.record(RoutineSelfTest.aya, level.dimension().location().toString(), chest, handler);
+            net.minecraft.core.BlockPos second = RoutineSelfTest.shed.offset(-1, 0, -1);
+            level.setBlock(second, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            RoutineSelfTest.chest(second).setItem(0, new ItemStack(Items.WHEAT_SEEDS, 8));
             seedsWas[0] = held(Items.WHEAT_SEEDS);
             seedsWas[1] = held(Items.BEETROOT_SEEDS);
             seedsWas[2] = held(Items.MELON_SEEDS);
@@ -588,6 +596,11 @@ final class RoutinePhase3SelfTest {
                     && k.get("asked").getAsInt() == 14 && k.get("moved").getAsInt() == 14 && k.get("found").getAsInt() == 20
                     && k.getAsJsonObject("got").get("minecraft:wheat_seeds").getAsInt() == 12 && k.getAsJsonObject("got").get("minecraft:beetroot_seeds").getAsInt() == 2
                     && k.getAsJsonObject("got").size() == 2, t);
+            check("routines (0.26.3): ... and she opened only the chest she knew held them, which had enough (0.26.2 opened every one there)",
+                    t != null && t.has("opened") && t.get("opened").getAsInt() == 1, t);
+            net.minecraft.core.BlockPos second = RoutineSelfTest.shed.offset(-1, 0, -1);
+            RoutineSelfTest.chest(second).clearContent();
+            level.setBlock(second, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
             Interp.Env env = GameWorld.env(RoutineSelfTest.aya);
             check("routines (0.26.2): ... in_bag of the class is all its kinds she carries", env.inBag("#c:seeds") == local.maidbrain.world.MaidItems.countClass(RoutineSelfTest.aya, "#c:seeds")
                     && env.inBag("#c:seeds") >= 14, env.inBag("#c:seeds"));

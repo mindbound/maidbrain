@@ -386,6 +386,7 @@ public final class Layout {
         sides[in] = "in";
         List<String> keys = new ArrayList<>();
         for (Spec.Param p : spec.params()) if (s.params.containsKey(p.key()) && Spec.onSide(s.kind, p.key()) && !Spec.onUntil(s.kind, p.key())) keys.add(p.key());
+        if (s.kind.equals("call")) for (String k : s.params.keySet()) if (Spec.withName(k) != null) keys.add(k); // 0.26.3: what it gives, in order
         int back = opposite(flow);
         if (spec.hasBody()) {
             sides[flow] = "body";

@@ -42,6 +42,13 @@ public final class RoutineTools {
                 Codec.STRING.fieldOf("name").forGetter(NameArgs::name)).apply(i, NameArgs::new));
     }
 
+    /** 0.26.3: routine_read, and whether to fill its calls in (what a run of it would run). */
+    public record ReadArgs(String name, boolean filled) {
+        static final Codec<ReadArgs> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("name").forGetter(ReadArgs::name),
+                Codec.BOOL.optionalFieldOf("filled_in", false).forGetter(ReadArgs::filled)).apply(i, ReadArgs::new));
+    }
+
     public record DraftArgs(String name, String routine) {
         static final Codec<DraftArgs> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("name").forGetter(DraftArgs::name),
@@ -61,9 +68,15 @@ public final class RoutineTools {
                         pieces, whether it fits your grid, and which one is your task. Load the routines skill first if \
                         you haven't.""",
                 (root, maid) -> {}, NoArgs.CODEC, (a, maid) -> list(maid)));
-        register.register(WorldTools.simple("routine_read", "maidbrain.routine.tool.read", "Read one of your household's routines: its JSON.",
-                (root, maid) -> root.addProperties("name", StringParameter.create().setDescription("The routine's name")),
-                NameArgs.CODEC, (a, maid) -> read(maid, a.name())));
+        register.register(WorldTools.simple("routine_read", "maidbrain.routine.tool.read", """
+                        Read one of your household's routines: its JSON. With filled_in true, as a run of it runs it: every \
+                        call filled in with the called routine's steps.""",
+                (root, maid) -> {
+                    root.addProperties("name", StringParameter.create().setDescription("The routine's name"));
+                    root.addProperties("filled_in", com.github.tartaricacid.touhoulittlemaid.ai.service.function.schema.parameter.BoolParameter.create()
+                            .setDescription("true: with its calls filled in (default false)"), false);
+                },
+                ReadArgs.CODEC, (a, maid) -> a.filled() ? readFilled(maid, a.name()) : read(maid, a.name())));
         register.register(WorldTools.simple("routine_draft", "maidbrain.routine.tool.draft", """
                         Write or change a routine (its JSON, as the routines skill describes). It's checked: with errors \
                         nothing is saved and you're told what's wrong and where; warnings come with a saved one. Changing \
@@ -116,7 +129,9 @@ public final class RoutineTools {
             Program p = ProgramJson.read(e.now().json()).program();
             String fit = p == null ? "can't be read" : fits(p, grid) ? "fits your grid" : "too big for your grid";
             String by = e.now().author().equals(RoutineStore.YOU) ? "your master" : e.now().author();
-            lines.add("- " + e.name() + " (by " + by + ", " + (p == null ? "?" : p.pieces()) + " pieces, " + fit
+            String takes = p == null || p.takes.isEmpty() ? "" : ", takes " + String.join(" and ", p.takes.stream() // 0.26.3: only called
+                    .map(t -> t.name() + " (" + Spec.takeWord(t.type()) + ")").toList()) + ": only called";
+            lines.add("- " + e.name() + " (by " + by + ", " + (p == null ? "?" : p.pieces()) + " pieces, " + fit + takes
                     + (RoutineStore.key(e.name()).equals(RoutineStore.key(task)) ? ", your task" : "") + ")");
         }
         return "Your grid is " + grid + " × " + grid + ". The household's routines:\n" + String.join("\n", lines);
@@ -127,12 +142,78 @@ public final class RoutineTools {
         if (s == null || maid.getOwnerUUID() == null) return "You have no master, so no household routines.";
         RoutineStore.Entry e = s.find(maid.getOwnerUUID(), name);
         if (e == null) return "No routine is called \"" + name + "\"." + names(s, maid.getOwnerUUID());
-        Program p = ProgramJson.read(e.now().json()).program();
+        Program p = ProgramJson.read(namesNow(maid, e.now().json())).program(); // 0.26.3: calls by the names they have now
         if (p == null) return "The routine \"" + e.name() + "\" can't be read.";
         int grid = grid(maid);
         boolean fit = fits(p, grid);
         p.clearLayout(); // her AI doesn't need the cells
         return ProgramJson.write(p) + "\n(" + p.pieces() + " pieces; " + (fit ? "fits" : "too big for") + " your " + grid + " × " + grid + " grid.)";
+    }
+
+    /**
+     * 0.26.3 (Planner's spec, section 2): a routine's JSON with each call naming the routine by the name it has now (a
+     * renamed one is still found by its old name); the JSON as it was when nothing changed.
+     */
+    public static String namesNow(EntityMaid maid, String json) {
+        Program p = ProgramJson.read(json).program();
+        if (p == null || !local.maidbrain.routine.Calls.hasCalls(p)) return json;
+        boolean changed = false;
+        local.maidbrain.routine.Calls.Routines rs = Runner.routines(maid);
+        for (Program.Step st : p.allSteps()) {
+            if (!st.kind.equals("call") || st.called().isEmpty()) continue;
+            local.maidbrain.routine.Calls.Found f = rs.find(st.called());
+            if (f != null && !f.name().equals(st.called())) {
+                st.params.put("routine", new Program.Const(f.name()));
+                changed = true;
+            }
+        }
+        return changed ? ProgramJson.write(p) : json;
+    }
+
+    /** 0.26.3: a routine with every call filled in, as a run of it would run it (the planner's program), or why not. */
+    public static String readFilled(EntityMaid maid, String name) {
+        RoutineStore s = store(maid);
+        if (s == null || maid.getOwnerUUID() == null) return "You have no master, so no household routines.";
+        RoutineStore.Entry e = s.find(maid.getOwnerUUID(), name);
+        if (e == null) return "No routine is called \"" + name + "\"." + names(s, maid.getOwnerUUID());
+        Program p = ProgramJson.read(e.now().json()).program();
+        if (p == null) return "The routine \"" + e.name() + "\" can't be read.";
+        local.maidbrain.routine.Calls.Filled f = local.maidbrain.routine.Calls.fill(p, Runner.routines(maid));
+        if (!f.ok()) return "It can't be filled in: " + f.why() + " (" + f.key() + ").";
+        f.program().clearLayout();
+        return ProgramJson.write(f.program()) + "\n(" + f.program().pieces() + " pieces with its calls filled in.)";
+    }
+
+    /**
+     * 0.26.3 (the user's choice, 2026-12-04: warn and allow): the routines that call this one and whose calls wouldn't fit
+     * it as it is now (or that would have nothing to call, {@code gone}); a warning line naming them, or null.
+     */
+    @Nullable
+    public static String callersWarning(EntityMaid maid, String name, @Nullable Program now) {
+        RoutineStore s = store(maid);
+        UUID owner = maid.getOwnerUUID();
+        if (s == null || owner == null) return null;
+        java.util.Map<String, String> all = new java.util.LinkedHashMap<>();
+        for (RoutineStore.Entry en : s.all(owner)) all.put(en.name(), en.now().json());
+        List<String> callers = local.maidbrain.routine.Calls.callers(name, all, Runner.routines(maid));
+        List<String> broken = new ArrayList<>();
+        for (String c : callers) {
+            Program cp = ProgramJson.read(all.get(c)).program();
+            if (cp == null) continue;
+            boolean ok = now != null;
+            if (ok) {
+                for (Program.Step st : cp.allSteps()) {
+                    if (!st.kind.equals("call")) continue;
+                    local.maidbrain.routine.Calls.Found f = Runner.routines(maid).find(st.called());
+                    if (f != null && RoutineStore.key(f.name()).equals(RoutineStore.key(name)) && !local.maidbrain.routine.Calls.fits(st, now)) ok = false;
+                }
+            }
+            if (!ok) broken.add(c);
+        }
+        if (broken.isEmpty()) return null;
+        String who = String.join(", ", broken.stream().map(c -> "\"" + c + "\"").toList());
+        return now == null ? who + (broken.size() == 1 ? " calls" : " call") + " it: " + (broken.size() == 1 ? "it won't start" : "they won't start") + " until the call is changed"
+                : who + (broken.size() == 1 ? " calls" : " call") + " it with what it took before: " + (broken.size() == 1 ? "it won't start" : "they won't start") + " until the call is changed";
     }
 
     static String names(RoutineStore s, UUID owner) {
@@ -194,7 +275,12 @@ public final class RoutineTools {
         }
         int grid = grid(maid);
         String fit = fits(p, grid) ? "fits your " + grid + " × " + grid + " grid" : "too big for your " + grid + " × " + grid + " grid (it can't run until it fits)";
-        List<String> warns = problems.stream().filter(x -> !x.error()).map(Problem::line).toList();
+        List<String> warns = new ArrayList<>(problems.stream().filter(x -> !x.error()).map(Problem::line).toList());
+        String callers = callersWarning(maid, p.name, p); // 0.26.3: warn and allow
+        if (callers != null) {
+            warns.add(callers);
+            problems.add(Problem.warning("routine", callers, null));
+        }
         String w = warns.isEmpty() ? "" : "\nWarnings:\n- " + String.join("\n- ", warns);
         return new Saved(true, "Saved \"" + p.name + "\": " + p.pieces() + " pieces, " + fit + "." + w, problems);
     }
@@ -238,6 +324,7 @@ public final class RoutineTools {
         if (!MaidBrainConfig.ROUTINES.get()) return "routines are switched off";
         Program p = ProgramJson.read(e.now().json()).program();
         if (p == null) return "it can't be read";
+        if (!p.takes.isEmpty()) return "it takes values (" + String.join(", ", p.takes.stream().map(Program.Take::name).toList()) + "): call it from another routine"; // 0.26.3
         if (Problem.anyError(Checker.check(p, GameWorld.lookup(maid)))) return "it has errors (fix it first)";
         int grid = grid(maid);
         if (!fits(p, grid)) return "it's too big for your " + grid + " × " + grid + " grid";

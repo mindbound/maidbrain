@@ -75,6 +75,7 @@ public final class ProgramJson {
                 }
                 case "start_at" -> p.startAt = cell(v, new Path(List.of("start_at")), problems, p);
                 case "notes" -> p.notes = notes(v, new Path(List.of("notes")), problems, p); // 0.26.0
+                case "takes" -> takes(v, new Path(List.of("takes")), problems, p); // 0.26.3
                 case "connectors" -> {
                     if (!v.isJsonArray()) {
                         problems.add(Problem.error("connectors", "connectors is a list", p));
@@ -87,8 +88,8 @@ public final class ProgramJson {
                         if (con != null) p.connectors.add(con);
                     }
                 }
-                default -> problems.add(Problem.error(k, "unknown part \"" + k + "\"" + closeTo(k, List.of("routine", "notes", "steps", "start_at", "connectors"))
-                        + " (a routine has routine, steps, notes, and from the editor start_at and connectors)", p));
+                default -> problems.add(Problem.error(k, "unknown part \"" + k + "\"" + closeTo(k, List.of("routine", "notes", "takes", "steps", "start_at", "connectors"))
+                        + " (a routine has routine, steps, notes, takes, and from the editor start_at and connectors)", p));
             }
         }
         Layout.complete(p); // 0.17.8: an older routine's counts get pieces of their own
@@ -173,6 +174,97 @@ public final class ProgramJson {
             }
         }
         return n;
+    }
+
+    /**
+     * 0.26.3 (Planner's calls-and-classes spec, section 2): what a routine takes: a list of none to two
+     * {@code {"name": "what", "type": "item"}}. Names are 1 to 16 of a-z, 0-9, _, each once; types number, bool, text,
+     * place, item, task.
+     */
+    static void takes(JsonElement v, Path path, List<Problem> problems, Program p) {
+        if (!v.isJsonArray()) {
+            problems.add(Problem.error(path.toString(), "takes is a list: [{\"name\": \"what\", \"type\": \"item\"}]", p));
+            return;
+        }
+        JsonArray a = v.getAsJsonArray();
+        if (a.size() > Spec.MAX_TAKES) problems.add(Problem.error(path.toString(), "a routine takes at most " + Spec.MAX_TAKES + " values", p));
+        for (int i = 0; i < a.size(); i++) {
+            Path at = path.index(i);
+            JsonElement e = a.get(i);
+            if (!e.isJsonObject()) {
+                problems.add(Problem.error(at.toString(), "each is {\"name\": \"what\", \"type\": \"item\"}", p));
+                continue;
+            }
+            JsonObject o = e.getAsJsonObject();
+            String name = o.get("name") instanceof JsonPrimitive np && np.isString() ? np.getAsString().trim() : null;
+            String type = o.get("type") instanceof JsonPrimitive tp && tp.isString() ? tp.getAsString().trim().toLowerCase(java.util.Locale.ROOT) : null;
+            for (String k : o.keySet()) {
+                if (!k.equals("name") && !k.equals("type")) problems.add(Problem.error(at.key(k).toString(), "unknown part \"" + k + "\"" + closeTo(k, List.of("name", "type")) + " (it takes name and type)", p));
+            }
+            if (name == null || !Spec.takeName(name)) {
+                problems.add(Problem.error(at.key("name").toString(), "a name is 1 to 16 of a-z, 0-9 and _", p));
+                continue;
+            }
+            if (type == null || !Spec.TAKE_TYPES.containsKey(type)) {
+                problems.add(Problem.error(at.key("type").toString(), "the type is one of " + String.join(", ", Spec.TAKE_TYPES.keySet()), p));
+                continue;
+            }
+            if (p.takes.stream().anyMatch(t -> t.name().equals(name))) {
+                problems.add(Problem.error(at.key("name").toString(), "\"" + name + "\" is taken twice", p));
+                continue;
+            }
+            if (p.takes.size() < Spec.MAX_TAKES) p.takes.add(new Program.Take(name, Spec.TAKE_TYPES.get(type)));
+        }
+    }
+
+    /**
+     * 0.26.3: what a routine takes as the editor's settings write it, {@code what: item, where: place} (none: empty);
+     * what's wrong goes into {@code problems} (path "takes"), and what reads is kept.
+     */
+    public static List<Program.Take> takesText(String text, List<Problem> problems) {
+        List<Program.Take> out = new ArrayList<>();
+        if (text == null || text.isBlank()) return out;
+        for (String part : text.split("[,;]")) {
+            String t = part.trim();
+            if (t.isEmpty()) continue;
+            String[] nt = t.split("\\s*[:\\s]\\s*", 2);
+            String name = nt[0].trim().toLowerCase(java.util.Locale.ROOT), type = nt.length > 1 ? nt[1].trim().toLowerCase(java.util.Locale.ROOT) : "";
+            if (!Spec.takeName(name)) {
+                problems.add(Problem.error("takes", "\"" + nt[0].trim() + "\": a name is 1 to 16 of a-z, 0-9 and _", null));
+                continue;
+            }
+            if (!Spec.TAKE_TYPES.containsKey(type)) {
+                problems.add(Problem.error("takes", name + (type.isEmpty() ? " needs a type" : ": \"" + type + "\" isn't a type") + " (" + String.join(", ", Spec.TAKE_TYPES.keySet()) + ")", null));
+                continue;
+            }
+            if (out.stream().anyMatch(x -> x.name().equals(name))) {
+                problems.add(Problem.error("takes", "\"" + name + "\" is taken twice", null));
+                continue;
+            }
+            if (out.size() >= Spec.MAX_TAKES) {
+                problems.add(Problem.error("takes", "a routine takes at most " + Spec.MAX_TAKES + " values", null));
+                break;
+            }
+            out.add(new Program.Take(name, Spec.TAKE_TYPES.get(type)));
+        }
+        return out;
+    }
+
+    /** 0.26.3: what a routine takes, as the editor's settings show it: {@code what: item, where: place}. */
+    public static String takesWords(List<Program.Take> takes) {
+        return String.join(", ", takes.stream().map(t -> t.name() + ": " + Spec.takeWord(t.type())).toList());
+    }
+
+    /** 0.26.3: what a routine takes, as JSON. */
+    public static JsonArray takesJson(List<Program.Take> takes) {
+        JsonArray a = new JsonArray();
+        for (Program.Take t : takes) {
+            JsonObject o = new JsonObject();
+            o.addProperty("name", t.name());
+            o.addProperty("type", Spec.takeWord(t.type()));
+            a.add(o);
+        }
+        return a;
     }
 
     /** 0.26.0: notes as JSON, in their own order. */
@@ -260,6 +352,16 @@ public final class ProgramJson {
             else if (k.equals("else_sides") && Spec.hasElse(kind)) s.elseSides = sides(v, at, problems, s);
             else if (k.equals("until_at") && kind.equals("work_as")) s.untilAt = cell(v, at, problems, s); // 0.26.0
             else if (k.equals("until_sides") && kind.equals("work_as")) s.untilSides = sides(v, at, problems, s);
+            else if (k.equals("with") && kind.equals("call")) { // 0.26.3: the values it gives, by the names the routine takes
+                if (!v.isJsonObject()) {
+                    problems.add(Problem.error(at.toString(), "with is an object: {\"what\": \"Wheat\", \"where\": \"bunker\"}", s));
+                    continue;
+                }
+                for (Map.Entry<String, JsonElement> w : v.getAsJsonObject().entrySet()) {
+                    Value val = value(w.getValue(), at.key(w.getKey()), problems, depth);
+                    if (val != null) s.params.put(Program.WITH + w.getKey().trim(), val);
+                }
+            } else if (k.equals("called_hash") && kind.equals("call") && v.isJsonPrimitive()) s.calledHash = v.getAsString(); // filled in for a run
             else if (spec.param(k) != null) {
                 Value val = value(v, at, problems, depth);
                 if (val != null && spec.param(k).type() == Spec.Type.ITEMS) val = items(val);
@@ -275,6 +377,10 @@ public final class ProgramJson {
                 could.addAll(List.of("at", "sides"));
                 if (Spec.hasElse(kind)) could.addAll(List.of("else_at", "else_sides"));
                 if (kind.equals("work_as")) could.addAll(List.of("until_at", "until_sides"));
+                if (kind.equals("call")) {
+                    takes.add("with");
+                    could.add("with");
+                }
                 problems.add(Problem.error(at.toString(), "unknown part \"" + k + "\" for " + kind + closeTo(k, could)
                         + (takes.isEmpty() ? " (it takes none)" : " (it takes " + String.join(", ", takes) + ")"), s));
             }
@@ -288,6 +394,7 @@ public final class ProgramJson {
         Map<String, Value> ps = new java.util.LinkedHashMap<>(s.params);
         s.params.clear();
         for (Spec.Param p : spec.params()) if (ps.containsKey(p.key())) s.params.put(p.key(), ps.get(p.key()));
+        for (Map.Entry<String, Value> en : ps.entrySet()) if (en.getKey().startsWith(Program.WITH)) s.params.put(en.getKey(), en.getValue()); // 0.26.3: a call's values, as written
         Map<String, List<Step>> bs = new java.util.LinkedHashMap<>(s.blocks);
         s.blocks.clear();
         for (String b : spec.blocks()) if (bs.containsKey(b)) s.blocks.put(b, bs.get(b));
@@ -325,6 +432,16 @@ public final class ProgramJson {
             if (iv == null) return null;
             layout(o, iv, path, problems, Set.of("item", "count"));
             return iv;
+        }
+        if (o.has("arg")) { // 0.26.3: a value the routine takes
+            JsonElement n = o.get("arg");
+            if (!n.isJsonPrimitive() || !n.getAsJsonPrimitive().isString() || n.getAsString().isBlank()) {
+                problems.add(Problem.error(path.key("arg").toString(), "arg names a value the routine takes: {\"arg\": \"what\"}", null));
+                return null;
+            }
+            Program.Arg a = new Program.Arg(n.getAsString().trim());
+            layout(o, a, path, problems, Set.of("arg"));
+            return a;
         }
         String name = null;
         for (String k : o.keySet()) {
@@ -384,6 +501,12 @@ public final class ProgramJson {
 
     /** Text where an item goes: "all", "taken", or one item's name (all of it), as an item piece (0.17.8). */
     static Value items(Value v) {
+        if (v instanceof Program.Arg a) { // 0.26.3: the item a routine takes, as an item piece (all of it)
+            ItemValue out = new ItemValue("", null, a.name);
+            out.at = v.at;
+            out.sides = v.sides;
+            return out;
+        }
         if (!(v instanceof Const c) || !(c.value instanceof String s)) return v;
         String t = s.trim();
         ItemValue out = new ItemValue(special(t) ? t.toLowerCase(java.util.Locale.ROOT) : t, null);
@@ -418,7 +541,10 @@ public final class ProgramJson {
     @Nullable
     private static ItemValue itemValue(JsonObject o, Path path, List<Problem> problems, int depth) {
         JsonElement it = o.get("item");
-        if (!it.isJsonPrimitive() || !it.getAsJsonPrimitive().isString() || it.getAsString().isBlank()) {
+        String arg = null;
+        if (it.isJsonObject() && it.getAsJsonObject().size() == 1 && it.getAsJsonObject().get("arg") instanceof JsonPrimitive ap && ap.isString() && !ap.getAsString().isBlank()) {
+            arg = ap.getAsString().trim(); // 0.26.3: {"item": {"arg": "what"}}
+        } else if (!it.isJsonPrimitive() || !it.getAsJsonPrimitive().isString() || it.getAsString().isBlank()) {
             problems.add(Problem.error(path.key("item").toString(), "\"item\" is the item's name: \"Bread\"", null));
             return null;
         }
@@ -440,6 +566,7 @@ public final class ProgramJson {
                 return null;
             }
         }
+        if (arg != null) return new ItemValue("", count, arg);
         String name = it.getAsString().trim();
         return new ItemValue(special(name) ? name.toLowerCase(java.util.Locale.ROOT) : name, count);
     }
@@ -602,6 +729,7 @@ public final class ProgramJson {
         JsonObject o = new JsonObject();
         if (p.name != null && !p.name.isEmpty()) o.addProperty("routine", p.name);
         if (p.notes != null) o.add("notes", notesJson(p.notes)); // 0.26.0
+        if (!p.takes.isEmpty()) o.add("takes", takesJson(p.takes)); // 0.26.3
         if (p.startAt != null) o.add("start_at", cellJson(p.startAt));
         if (!p.connectors.isEmpty()) {
             JsonArray cs = new JsonArray();
@@ -628,13 +756,21 @@ public final class ProgramJson {
         JsonObject o = new JsonObject();
         o.addProperty("do", s.kind);
         Spec.StepSpec spec = s.spec();
+        JsonObject with = null;
         for (Map.Entry<String, Value> en : s.params.entrySet()) {
+            if (en.getKey().startsWith(Program.WITH)) { // 0.26.3: a call's values, as one object
+                if (with == null) with = new JsonObject();
+                with.add(en.getKey().substring(Program.WITH.length()), valueJson(en.getValue()));
+                continue;
+            }
             Spec.Param par = spec == null ? null : spec.param(en.getKey());
             o.add(en.getKey(), valueJson(en.getValue(), par != null && par.type() == Spec.Type.ITEMS));
         }
+        if (with != null) o.add("with", with);
+        if (s.calledHash != null) o.addProperty("called_hash", s.calledHash);
         for (Map.Entry<String, List<Step>> en : s.blocks.entrySet()) o.add(en.getKey(), stepsJson(en.getValue()));
         if (s.at != null) o.add("at", cellJson(s.at));
-        if (s.sides != null && !Arrays.equals(s.sides, Spec.usualSides(s.kind))) o.add("sides", sidesJson(s.sides));
+        if (s.sides != null && !Arrays.equals(s.sides, Spec.usualSides(s))) o.add("sides", sidesJson(s.sides));
         if (s.elseAt != null) o.add("else_at", cellJson(s.elseAt));
         if (s.elseSides != null && !Arrays.equals(s.elseSides, Spec.usualElseSides())) o.add("else_sides", sidesJson(s.elseSides));
         if (s.untilAt != null) o.add("until_at", cellJson(s.untilAt)); // 0.26.0
@@ -653,10 +789,20 @@ public final class ProgramJson {
     public static JsonElement valueJson(Value v, boolean forItems) {
         JsonElement core;
         boolean laid = v.at != null || v.sides != null;
-        if (v instanceof ItemValue iv) {
-            if (!laid && iv.count == null && (iv.isSpecial() || !forItems)) return new JsonPrimitive(iv.item);
+        if (v instanceof Program.Arg a) { // 0.26.3
             JsonObject o = new JsonObject();
-            o.addProperty("item", iv.item);
+            o.addProperty("arg", a.name);
+            addLayout(o, v, 0);
+            return o;
+        }
+        if (v instanceof ItemValue iv) {
+            if (iv.arg == null && !laid && iv.count == null && (iv.isSpecial() || !forItems)) return new JsonPrimitive(iv.item);
+            JsonObject o = new JsonObject();
+            if (iv.arg != null) {
+                JsonObject a = new JsonObject();
+                a.addProperty("arg", iv.arg);
+                o.add("item", a);
+            } else o.addProperty("item", iv.item);
             if (iv.count != null) o.add("count", valueJson(iv.count));
             else if (forItems && !iv.isSpecial()) o.addProperty("count", "all");
             if (v.at != null) o.add("at", cellJson(v.at));

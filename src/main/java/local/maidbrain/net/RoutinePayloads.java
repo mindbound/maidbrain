@@ -95,7 +95,8 @@ public final class RoutinePayloads {
     // --- server to client -----------------------------------------------------------------------------------------
 
     /** A routine in the list: who wrote it, whether it fits her grid, its size, how many versions are kept (0.17.3). */
-    public record Info(String name, String author, boolean fits, int pieces, int versions) {}
+    /** 0.26.3: {@code takes}, what it takes (its names and types, in order), for the editor's Call piece and its checks. */
+    public record Info(String name, String author, boolean fits, int pieces, int versions, List<local.maidbrain.routine.Program.Take> takes) {}
 
     /** One of her tasks Work as can use: TLM's id and the name her screen shows. */
     public record Task(String id, String name) {}
@@ -117,6 +118,11 @@ public final class RoutinePayloads {
                         b.writeBoolean(i.fits);
                         b.writeVarInt(i.pieces);
                         b.writeVarInt(i.versions);
+                        b.writeVarInt(Math.min(i.takes.size(), local.maidbrain.routine.Spec.MAX_TAKES)); // 0.26.3
+                        for (local.maidbrain.routine.Program.Take t : i.takes.subList(0, Math.min(i.takes.size(), local.maidbrain.routine.Spec.MAX_TAKES))) {
+                            b.writeUtf(t.name(), MAX_NAME);
+                            b.writeUtf(local.maidbrain.routine.Spec.takeWord(t.type()), MAX_NAME);
+                        }
                     }
                     writeStrings(b, s.places);
                     b.writeVarInt(Math.min(s.tasks.size(), MAX_LIST));
@@ -132,7 +138,19 @@ public final class RoutinePayloads {
                     boolean on = b.readBoolean();
                     int n = Math.min(b.readVarInt(), MAX_ROUTINES);
                     List<Info> rs = new ArrayList<>();
-                    for (int i = 0; i < n; i++) rs.add(new Info(b.readUtf(MAX_NAME), b.readUtf(MAX_NAME), b.readBoolean(), b.readVarInt(), b.readVarInt()));
+                    for (int i = 0; i < n; i++) {
+                        String name = b.readUtf(MAX_NAME), author = b.readUtf(MAX_NAME);
+                        boolean fits = b.readBoolean();
+                        int pieces = b.readVarInt(), versions = b.readVarInt();
+                        int k = Math.min(b.readVarInt(), local.maidbrain.routine.Spec.MAX_TAKES);
+                        List<local.maidbrain.routine.Program.Take> takes = new ArrayList<>();
+                        for (int j = 0; j < k; j++) {
+                            String tn = b.readUtf(MAX_NAME);
+                            local.maidbrain.routine.Spec.Type tt = local.maidbrain.routine.Spec.TAKE_TYPES.get(b.readUtf(MAX_NAME));
+                            if (tt != null) takes.add(new local.maidbrain.routine.Program.Take(tn, tt));
+                        }
+                        rs.add(new Info(name, author, fits, pieces, versions, takes));
+                    }
                     List<String> places = readStrings(b);
                     int m = Math.min(b.readVarInt(), MAX_LIST);
                     List<Task> tasks = new ArrayList<>();

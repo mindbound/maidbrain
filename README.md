@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.2-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.3-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -692,7 +692,8 @@ and an item tag's id, written where an item's name goes: a Take's, Store's or Ha
   16}` is 16 seeds of any kinds, `"count": "all"` all of them. What the tag holds is read when the step runs.
 - When there is more than was asked, she takes the kind there is most of first, then by item id: in each container as
   she visits them (a Take), or over her bag (a Store; a Hand over over what she carries). A Take of a class is done in
-  one round (no second round to pick between loose matches, as a name like "iron" has).
+  one round (no second round to pick between loose matches, as a name like "iron" has), and (0.26.3) stops once it has
+  its count, the containers she remembers holding the class first.
 - `in_bag` of a class is all its kinds she carries (bag, backpacks and hands); `in_containers`, all its kinds in her
   memory of the containers there.
 - Getting fewer than asked is done, as for one kind; none fails with the usual keys (`nothing_found`, `bag_full`,
@@ -706,6 +707,52 @@ and an item tag's id, written where an item's name goes: a Take's, Store's or Ha
 - Outcome log: a step moved by class has one `kinds` entry with the class as its `item`, `asked`, and over its kinds
   `believed`, `found` (a Take) and `moved` as totals, and `got`, the real items moved and how many of each. A run's
   `items` stay by real item.
+
+### Calls, what a routine takes, and Return (0.26.3)
+
+Phase 3's part 5, from Planner's spec (`planner/routines-calls-and-classes-spec.md`, section 2).
+
+- **A routine can take up to two values**, named in its `takes` (`[{"name": "what", "type": "item"}]`; a name is 1 to 16
+  of `a-z`, `0-9`, `_`; a type is `number`, `bool`, `text`, `place`, `item` or `task`), and uses them as `{"arg":
+  "what"}` wherever a value of that type goes: a count, hours, a condition, a report's text; a place, item or task also
+  in a step's `place`, an item's `item` (`{"item": {"arg": "what"}, "count": "all"}`), Work as's `task`, a sensor's
+  place or item. A routine that takes values can't be run by itself (Run once, her routine, `routine_run` refuse it,
+  and so does a run that somehow starts with one): only called.
+- **A Call** (`{"do": "call", "routine": "Put away", "with": {"what": "#c:seeds", "where": "storage room"}}`) runs the
+  routine's steps in its place, as if written there. A place, item or task is given as a name (an item may be a class,
+  not `all` or `taken`) or as the caller's own arg of that type; a number, true-or-false or text as any value of that
+  type, worked out once as the Call is reached. A failure inside goes to the nearest taker (in the called routine
+  first, then a Try round the Call); its actions count toward the run's 256; `taken` is the run's; `loop_count` is of
+  the called routine's own loops. A call gives no value back.
+- **Return** (`{"do": "return"}`) ends the routine it stands in: in a called routine, the caller goes on after the Call
+  (not a failure: a Try round the Call doesn't run its `else`); in the routine that was run, the run ends, done.
+  **Stop** still ends the run, from anywhere (the lead's choice, 2026-12-04).
+- **No recursion:** a routine can't call itself, directly or through others; checked on every save and as a run
+  begins. The limits (200 pieces, 16 deep) are for the routine with its calls filled in.
+- **A run is of what it began with:** as it begins, every call is filled in with the called routine's steps (and the
+  names it was given), and the run holds that (`expanded` in her run's saved state); a routine saved meanwhile is used
+  from the next run on. A caller whose called routine is gone doesn't start (`routine_gone`); one whose call no longer
+  fits (it gives what the routine doesn't take, or not what it does), or that reaches itself, doesn't start either
+  (`bad_call`). A renamed routine is still found by its callers, and the editor and `routine_read` show its new name.
+- **Changing or deleting a routine others call** is allowed, with a warning naming the callers whose calls no longer
+  fit (your choice, warn and allow).
+- **The checker:** a call names a routine of the household (the nearest when it doesn't); it gives every value the
+  routine takes and nothing else, each of the right type (a place, item or task by a name that's there, or a passed-on
+  arg); the called routine's own errors are named; a Stop anywhere in what it calls is a warning (it ends this run too);
+  in a routine that takes values, a Stop and a value never read are warnings; a step after a Return is never reached.
+- **`routine_read`** has `filled_in`: true shows the routine as a run of it runs it, its calls filled in (with
+  `called_hash`).
+- **The editor:** a **Call** piece (with the actions) has its routine in its settings (the household's routines
+  offered as you type) and a side for each value it takes, above and below, by the called routine's order; a piece on
+  such a side knows the type it gives (a place piece offers places). A **Return** piece is like Stop's. An **Arg**
+  piece says its name (`{what}`); an item piece takes `{what}` for the item a routine takes. With no piece picked, the
+  settings show **what the routine takes**, typed as `what: item, where: place`; a routine that takes values has no Run
+  button. Three new icons (Return, Call, Arg); the icon sheet has a fifth row. The network version is 12 (each
+  routine in the editor's list carries what it takes).
+- **Outcome log** (Planner's asks): a step inside a call has `call`: the innermost called routine, its `steps_hash`,
+  and the step's line there. A run's `steps_hash` is of what ran (the filled-in routine), and its `def` line has
+  `expanded` (the filled-in JSON) and its `steps_hash`.
+- New reasons with words: `routine_gone`, `bad_call`.
 
 ## Doors
 
@@ -1815,7 +1862,7 @@ PC can't build.
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
   result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.26.2): 159 of 159**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.3): 168 of 168**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -1823,6 +1870,18 @@ PC can't build.
 
 ## Versions
 
+- **0.26.3** (2026-12-04, the user: "include the grid pieces in 0.26.3"): **calls, `takes`, `{"arg"}` and Return**,
+  phase 3's part 5 (see *Calls, what a routine takes, and Return*), with their grid pieces (Call, Return, Arg; what a
+  routine takes in its settings). Stop ends the run, Return the routine (the lead's choice); changing or deleting a
+  routine with callers warns and allows (your choice). A run fills its calls in as it begins and holds that; its log
+  says where each step came from (`call`), and its `def` line has what ran (`expanded`). `routine_read` can show a
+  routine filled in. Fixed from Planner's run of 0.26.2: a Take of an item class went on to every container at the
+  place after it had its count (the step's "done" counted only a want settled on one item); now it stops, as a Take
+  of one item does. Found on the way: a copied grid piece lost Mark place's keep (fixed). Network version 12. Full
+  self-test 1245 of 1246 (the one: a check still expecting the "unknown part" sentence without `takes`; fixed, and the
+  routines part run again on the final code: 808 of 808, with a check of the class Take's fix); client test 168 of 168
+  (nine new: the palette, a Call piece's sides from what the routine takes, a place piece on its side, what a routine
+  takes typed in its settings).
 - **0.26.2** (2026-12-04, the user at 09:21: "warn-and-allow", the rest of the spec's open points as Core answered,
   one release or two left to Core: two, so calls are 0.26.3): **item classes**, phase 3's part 4 (see *Item classes*):
   `#` and an item tag's id where an item's name goes (Take, Store, Hand over, `in_bag`, `in_containers`), one kind a

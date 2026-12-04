@@ -125,6 +125,15 @@ public final class Runner {
         public long began, pausedAt, pausedTicks;
         public transient boolean logged;
 
+        /**
+         * 0.26.3: the routine as this run runs it, with its calls filled in as it began (null: it has none, the run is its
+         * JSON). Saved with the run: a routine saved meanwhile is used from the next run on.
+         */
+        @Nullable
+        public String expanded;
+        /** 0.26.3, not saved: whether the run's calls were looked at (filled in, or it has none). */
+        transient boolean callsChecked;
+
         public Run(String name, String json, boolean task) {
             this.name = name;
             this.json = json;
@@ -134,7 +143,7 @@ public final class Runner {
         @Nullable
         public Program program() {
             if (program == null) {
-                ProgramJson.Read r = ProgramJson.read(json);
+                ProgramJson.Read r = ProgramJson.read(expanded != null ? expanded : json);
                 program = r.program();
             }
             return program;
@@ -156,6 +165,7 @@ public final class Runner {
             CompoundTag t = new CompoundTag();
             t.putString("name", name);
             t.putString("json", json);
+            if (expanded != null) t.putString("expanded", expanded); // 0.26.3
             t.putBoolean("task", task);
             t.putString("id", id);
             ListTag frames = new ListTag();
@@ -166,6 +176,15 @@ public final class Runner {
                 ft.putInt("i", f.index);
                 ft.putInt("r", f.round);
                 ft.putInt("t", f.times);
+                if (f.values != null) { // 0.26.3: a call's values (numbers, true-or-false, text)
+                    CompoundTag vt = new CompoundTag();
+                    for (java.util.Map.Entry<String, Object> en : f.values.entrySet()) {
+                        if (en.getValue() instanceof Double d) vt.putDouble(en.getKey(), d);
+                        else if (en.getValue() instanceof Boolean b) vt.putBoolean(en.getKey(), b);
+                        else vt.putString(en.getKey(), String.valueOf(en.getValue()));
+                    }
+                    ft.put("vals", vt);
+                }
                 frames.add(ft);
             }
             t.put("frames", frames);
@@ -224,6 +243,10 @@ public final class Runner {
         public static Run load(CompoundTag t) {
             if (t == null || !t.contains("json")) return null;
             Run r = new Run(t.getString("name"), t.getString("json"), t.getBoolean("task"));
+            if (t.contains("expanded")) { // 0.26.3: it goes on in what it began with
+                r.expanded = t.getString("expanded");
+                r.callsChecked = true;
+            }
             if (!t.getString("id").isEmpty()) r.id = t.getString("id");
             r.st = new Interp.State();
             for (Tag x : t.getList("frames", Tag.TAG_COMPOUND)) {
@@ -232,6 +255,16 @@ public final class Runner {
                 f.index = ft.getInt("i");
                 f.round = ft.getInt("r");
                 f.times = ft.getInt("t");
+                if (ft.contains("vals")) { // 0.26.3: a call's values
+                    f.values = new java.util.LinkedHashMap<>();
+                    CompoundTag vt = ft.getCompound("vals");
+                    for (String k : vt.getAllKeys()) {
+                        Tag v = vt.get(k);
+                        if (v instanceof net.minecraft.nbt.StringTag st) f.values.put(k, st.getAsString());
+                        else if (v instanceof net.minecraft.nbt.ByteTag bt) f.values.put(k, bt.getAsByte() != 0);
+                        else if (v instanceof net.minecraft.nbt.NumericTag nt) f.values.put(k, nt.getAsDouble());
+                    }
+                }
                 r.st.frames.add(f);
             }
             r.st.lastWorked = t.getBoolean("worked");
@@ -448,6 +481,7 @@ public final class Runner {
             return false;
         }
         local.maidbrain.outcomes.Outcomes.runTick(maid, r, now); // 0.24.0
+        if (!r.callsChecked && !fillCalls(maid, e, r, now)) return false; // 0.26.3
         boolean inWork = e.step() != null && e.step().type() == Errand.Type.WORK;
         if (r.task && !inWork && !onTask(maid) && !WorkAs.switching(maid)) {
             local.maidbrain.outcomes.Outcomes.runEnded(maid, r, "cancelled", null, null, "master", "task_changed", now);
@@ -548,6 +582,68 @@ public final class Runner {
             }
         }
         save(maid, e, r);
+        return false;
+    }
+
+    /**
+     * 0.26.3 (Planner's calls-and-classes spec, section 2): as a run begins, its calls are filled in and the run holds that.
+     * False when it can't begin: a routine that takes values (it can only be called), a called routine gone or a call that
+     * no longer fits what it takes, or too large with its calls filled in; the run fails with routine_gone, bad_call or
+     * limit.
+     */
+    static boolean fillCalls(EntityMaid maid, Errand e, Run r, long now) {
+        r.callsChecked = true;
+        Program p = r.program();
+        if (p == null) return true;
+        if (r.expanded != null || p.takes.isEmpty() && !local.maidbrain.routine.Calls.hasCalls(p)) return true;
+        local.maidbrain.routine.Calls.Filled f = local.maidbrain.routine.Calls.fill(p, routines(maid));
+        if (!f.ok()) {
+            finished(maid, e, r, f.why(), f.key(), null, now);
+            return false;
+        }
+        r.expanded = ProgramJson.write(f.program());
+        r.program = f.program();
+        save(maid, e, r);
+        return true;
+    }
+
+    /** 0.26.3: her master's routines, by name (renames followed), for filling calls in. */
+    public static local.maidbrain.routine.Calls.Routines routines(EntityMaid maid) {
+        return name -> {
+            if (maid.getOwnerUUID() == null || maid.getServer() == null) return null;
+            RoutineStore.Entry en = RoutineStore.get(maid.getServer()).current(maid.getOwnerUUID(), name);
+            return en == null ? null : new local.maidbrain.routine.Calls.Found(en.name(), en.now().json());
+        };
+    }
+
+    /**
+     * 0.26.3 (Planner's ask, section 5): for a step inside a call, where it comes from: the innermost called routine, the
+     * hash of its steps, and the step's line in it; null for a step of the routine that was run.
+     */
+    @Nullable
+    public static com.google.gson.JsonObject callOf(Run r, @Nullable Program.Step step) {
+        Program p = r.program();
+        if (p == null || step == null || r.expanded == null) return null;
+        Program.Step[] call = new Program.Step[1];
+        if (!within(p.steps, step, null, call) || call[0] == null) return null;
+        List<Program.Step> body = new ArrayList<>();
+        flat(call[0].blocks.getOrDefault("steps", List.of()), body);
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.addProperty("routine", call[0].called());
+        if (call[0].calledHash != null) o.addProperty("steps_hash", call[0].calledHash);
+        o.addProperty("line", body.indexOf(step) + 1);
+        return o;
+    }
+
+    /** Whether the step is among these (by identity), and the innermost Call around it. */
+    private static boolean within(List<Program.Step> steps, Program.Step step, @Nullable Program.Step around, Program.Step[] call) {
+        for (Program.Step s : steps) {
+            if (s == step) {
+                call[0] = around;
+                return true;
+            }
+            for (List<Program.Step> b : s.blocks.values()) if (within(b, step, s.kind.equals("call") ? s : around, call)) return true;
+        }
         return false;
     }
 

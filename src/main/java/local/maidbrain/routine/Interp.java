@@ -95,6 +95,12 @@ public final class Interp {
         public int round;
         /** Repeat: rounds asked; While: its max (0: none, the cap). */
         public int times;
+        /**
+         * 0.26.3: a "call" frame (a called routine's filled-in steps): the values it was given, worked out once as the call
+         * was reached (Doubles, Booleans, Strings), by the names the routine takes. Null for other frames.
+         */
+        @Nullable
+        public java.util.Map<String, Object> values;
 
         public Frame(String block, String kind) {
             this.block = block;
@@ -135,10 +141,20 @@ public final class Interp {
             return s;
         }
 
-        /** The innermost loop's round (from 1), 0 outside loops. */
+        /** The innermost loop's round (from 1), 0 outside loops. 0.26.3: a called routine's own loops only. */
         public int loopCount() {
-            for (int i = frames.size() - 1; i >= 0; i--) if (frames.get(i).loop()) return frames.get(i).round;
+            for (int i = frames.size() - 1; i >= 0; i--) {
+                if (frames.get(i).kind.equals("call")) return 0;
+                if (frames.get(i).loop()) return frames.get(i).round;
+            }
             return 0;
+        }
+
+        /** 0.26.3: the innermost call frame (the called routine she is in), or null in the routine that was run. */
+        @Nullable
+        public Frame callFrame() {
+            for (int i = frames.size() - 1; i >= 0; i--) if (frames.get(i).kind.equals("call")) return frames.get(i);
+            return null;
         }
     }
 
@@ -206,6 +222,15 @@ public final class Interp {
                 case "else" -> parts.add("else");
                 case "try" -> parts.add("try");
                 case "try_else" -> parts.add("else, after a failed try");
+                case "call" -> { // 0.26.3
+                    String called;
+                    try {
+                        called = parentStep(p, f.block).called();
+                    } catch (RuntimeException e) {
+                        called = "?";
+                    }
+                    parts.add("call " + called);
+                }
                 default -> {
                 }
             }
@@ -339,6 +364,28 @@ public final class Interp {
                     st.frames.clear();
                     return new Done(true);
                 }
+                case "call" -> { // 0.26.3: the called routine's steps (filled in as the run began), with its values worked out now
+                    List<Step> body = s.blocks.get("steps");
+                    if (body == null) throw new EvalError("the call to " + s.called() + " isn't filled in");
+                    java.util.Map<String, Object> vals = new java.util.LinkedHashMap<>();
+                    for (java.util.Map.Entry<String, Value> en : s.with().entrySet()) vals.put(en.getKey(), eval(en.getValue(), st, env));
+                    f.index++;
+                    if (!body.isEmpty()) {
+                        Frame c = new Frame(child(f.block, f.index - 1, "steps"), "call");
+                        c.values = vals;
+                        st.frames.add(c);
+                    }
+                }
+                case "return" -> { // 0.26.3: the routine it stands in ends here; in the routine that was run, the run ends, done
+                    f.index++;
+                    int i = st.frames.size() - 1;
+                    while (i >= 0 && !st.frames.get(i).kind.equals("call")) i--;
+                    if (i < 0) {
+                        st.frames.clear();
+                        return new Done(false);
+                    }
+                    while (st.frames.size() > i) st.frames.removeLast();
+                }
                 case "try" -> { // 0.26.0: its steps; a failure in them that nothing nearer takes goes to its else
                     f.index++;
                     List<Step> body = s.blocks.get("steps");
@@ -367,7 +414,8 @@ public final class Interp {
                         continue;
                     }
                     if (st.actions >= MAX_ACTIONS) return failNow(st, "the routine reached the limit of " + MAX_ACTIONS + " actions in one run", "limit");
-                    String place = s.params.get("place") instanceof Const c && c.value instanceof String t ? t : null;
+                    String place = s.params.get("place") instanceof Const c && c.value instanceof String t ? t
+                            : s.params.get("place") instanceof Program.Arg pa ? string(arg(pa.name, st)) : null; // 0.26.3: names are filled in as a run begins; this is in case
                     Items items = null;
                     if (s.params.get("items") instanceof ItemValue iv) { // 0.17.8: its count worked out now, as the step starts
                         if (iv.isSpecial()) items = Items.special(iv.item.toLowerCase(Locale.ROOT));
@@ -385,11 +433,12 @@ public final class Interp {
                                 }
                                 n = (int) d;
                             }
-                            items = Items.of(new Stack(iv.item, n));
+                            items = Items.of(new Stack(iv.arg != null ? string(arg(iv.arg, st)) : iv.item, n));
                         }
                     }
                     double hours = s.params.containsKey("hours") ? number(eval(s.params.get("hours"), st, env), "hours") : 0;
-                    String task = s.params.get("task") instanceof Const c && c.value instanceof String t ? t : null;
+                    String task = s.params.get("task") instanceof Const c && c.value instanceof String t ? t
+                            : s.params.get("task") instanceof Program.Arg ta ? string(arg(ta.name, st)) : null;
                     if (s.kind.equals("wait_until")) {
                         // its condition is checked when it starts too: already true, nothing to wait for
                         if (truth(eval(s.params.get("when"), st, env))) {
@@ -490,7 +539,8 @@ public final class Interp {
         if (v == null) throw new EvalError("a value is missing");
         if (++st.values > VALUES_PER_TICK) throw new OverBudget();
         if (v instanceof Const c) return c.value;
-        if (v instanceof ItemValue iv) return iv.item; // where a sensor takes an item: its name
+        if (v instanceof Program.Arg a) return arg(a.name, st); // 0.26.3
+        if (v instanceof ItemValue iv) return iv.arg != null ? arg(iv.arg, st) : iv.item; // where a sensor takes an item: its name
         if (v instanceof Sensor s) {
             return switch (s.name) {
                 case "in_bag" -> env.inBag(string(eval(s.args.getFirst(), st, env)));
@@ -550,6 +600,14 @@ public final class Interp {
             case ">=" -> number(args.get(0), ">=") + 1e-9 >= number(args.get(1), ">=");
             default -> throw new EvalError("unknown operator " + o.op);
         };
+    }
+
+    /** 0.26.3: the value the called routine she is in was given under this name. */
+    static Object arg(String name, State st) {
+        Frame c = st.callFrame();
+        Object v = c == null || c.values == null ? null : c.values.get(name);
+        if (v == null) throw new EvalError("no value was given for " + name);
+        return v;
     }
 
     static boolean same(Object a, Object b) {

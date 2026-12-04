@@ -219,7 +219,7 @@ final class ContainerSteps {
     /** Nothing more to do this round (everything asked is in hand, or put away). */
     private static boolean done(Errand.Step s, Visit vs) {
         return switch (s.type()) {
-            case TAKE -> vs.wants.stream().allMatch(w -> w.settled || (!w.id.isEmpty() && w.remaining() <= 0));
+            case TAKE -> vs.wants.stream().allMatch(w -> w.settled || ((!w.id.isEmpty() || w.isClass()) && w.remaining() <= 0)); // 0.26.3: a class is done when it has its count (Planner's find)
             case STORE -> vs.round == 1 ? false : vs.left.values().stream().allMatch(l -> l.count <= 0);
             default -> false;
         };

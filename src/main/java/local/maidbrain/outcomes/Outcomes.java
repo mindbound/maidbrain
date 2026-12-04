@@ -123,6 +123,9 @@ public final class Outcomes {
         String op = "", what = "";
         @Nullable Integer line;
         @Nullable String place, routineName, hash, json;
+        /** 0.26.3: the run's routine with its calls filled in (null: no calls), and where a step inside a call comes from. */
+        @Nullable String expanded;
+        @Nullable JsonObject call;
         long pausedAt, paused, asked = -1;
         final List<Errand.Step> steps = new ArrayList<>();
         int lastSeq = Integer.MIN_VALUE;
@@ -285,14 +288,7 @@ public final class Outcomes {
 
     /** A short hash of a routine's JSON: 8 hex digits of its SHA-1. */
     public static String hash(String json) {
-        try {
-            byte[] d = MessageDigest.getInstance("SHA-1").digest(json.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < 4; i++) sb.append(String.format("%02x", d[i]));
-            return sb.toString();
-        } catch (Exception e) {
-            return Integer.toHexString(json.hashCode());
-        }
+        return local.maidbrain.routine.Calls.hash8(json); // 0.26.3: one definition, also for a Call's called_hash
     }
 
     // --- hints ----------------------------------------------------------------------------------------------------------
@@ -530,7 +526,7 @@ public final class Outcomes {
             a.what = Render.step(act);
             a.line = Runner.lineOf(r, act);
             a.until = act.params.containsKey("until") && act.kind.equals("work_as"); // 0.26.0
-            routineOf(a, r);
+            routineOf(a, r, act);
             OPEN.put(id, a);
         } catch (RuntimeException ex) {
             warn(ex);
@@ -550,7 +546,7 @@ public final class Outcomes {
             a.what = Render.step(act);
             a.line = Runner.lineOf(r, act);
             a.until = act.params.containsKey("until") && act.kind.equals("work_as");
-            routineOf(a, r);
+            routineOf(a, r, act);
             close(maid, a, "failed", new Errands.Why(key == null ? "start" : key, why), null, null, now);
         } catch (RuntimeException ex) {
             warn(ex);
@@ -570,7 +566,7 @@ public final class Outcomes {
             a.line = Runner.lineOf(r, act);
             a.until = true;
             a.place = placeAt(maid, maid.blockPosition(), 6);
-            routineOf(a, r);
+            routineOf(a, r, act);
             a.work = new Work();
             a.work.task = act.params.get("task") instanceof Program.Const c && c.value instanceof String t ? t : "";
             a.work.ended = "until";
@@ -702,7 +698,7 @@ public final class Outcomes {
             JsonObject o = head(maid, run, null, "run", r.name + " (" + hash(r.json) + ")", now);
             o.addProperty("routine", r.name);
             o.addProperty("hash", hash(r.json));
-            String sh = stepsHash(r.json);
+            String sh = stepsHash(r.expanded != null ? r.expanded : r.json); // 0.26.3: what ran, with its calls filled in
             if (sh != null) o.addProperty("steps_hash", sh); // 0.26.0: the same while only its notes or its layout change
             o.addProperty("as", r.task ? "task" : "once");
             tail(o, out, why != null ? why : whyText == null ? null : new Errands.Why(whyKey == null || whyKey.isEmpty() ? "routine" : whyKey, whyText), who, how);
@@ -720,7 +716,7 @@ public final class Outcomes {
                 o.add("hp", hp);
                 items(o, tt.taken, tt.stored, tt.given);
             }
-            write(maid, o, new OutcomeFiles.Def(r.name, hash(r.json), r.json), now);
+            write(maid, o, def(r.name, r.json, r.expanded), now);
         } catch (RuntimeException ex) {
             warn(ex);
         }
@@ -1062,6 +1058,7 @@ public final class Outcomes {
             JsonObject o = head(maid, a.id, a.in, "step", a.what, now);
             o.addProperty("op", a.op);
             if (a.line != null && a.line > 0) o.addProperty("line", a.line);
+            if (a.call != null) o.add("call", a.call); // 0.26.3 (Planner's ask): the called routine it comes from, its hash, its line there
             if (a.place != null) o.addProperty("place", a.place);
             o.addProperty("dim", a.dim);
             o.add("at", pos(a.at));
@@ -1173,7 +1170,7 @@ public final class Outcomes {
                         Math.max(0, now - a.began - a.paused) / 20, a.plans, a.longest, a.circling);
                 if (d != null) TrackRecord.stash(maid.getUUID(), now, d);
             }
-            OutcomeFiles.Def def = a.json == null ? null : new OutcomeFiles.Def(a.routineName, a.hash, a.json);
+            OutcomeFiles.Def def = a.json == null ? null : def(a.routineName, a.json, a.expanded);
             if (a.routine && out.equals("failed")) { // 0.26.0: held until the run knows whether it was taken
                 settle(maid, null);
                 PENDING.put(maid.getUUID(), new Pending(o, def, now));
@@ -1327,10 +1324,17 @@ public final class Outcomes {
         }
     }
 
-    private static void routineOf(Act a, Runner.Run r) {
+    private static void routineOf(Act a, Runner.Run r, @Nullable Program.Step act) {
         a.routineName = r.name;
         a.hash = hash(r.json);
         a.json = r.json;
+        a.expanded = r.expanded; // 0.26.3
+        a.call = Runner.callOf(r, act);
+    }
+
+    /** 0.26.3: a def line for a run's routine: with calls, what ran with them filled in, and its steps' hash. */
+    static OutcomeFiles.Def def(String name, String json, @Nullable String expanded) {
+        return expanded == null ? new OutcomeFiles.Def(name, hash(json), json) : new OutcomeFiles.Def(name, hash(json), json, expanded, stepsHash(expanded));
     }
 
     /** A plain errand's action in the routine language's word: what the walk was for, else its one step. */
