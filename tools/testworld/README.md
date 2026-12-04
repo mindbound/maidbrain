@@ -119,7 +119,9 @@ First run, 2026-12-03 15:38 (the defaults; 13,161 ticks in about 12 seconds; `cl
 - The scene runs your Harvest Time **version 8** (Planner's change for you: the last step stores all Wheat Seeds, where
   version 7 stored only what she took, so her bag filled with seeds and, full, her hands took the rest).
 - `-Ptwroutine=/absolute/path.json` runs another routine in its place (its JSON as the editor writes it; the manifest
-  keeps it). With version 8's Work as given `"until": {"=": [{"ripe_at": "Field"}, 0]}` (4 harvests 3,000 ticks
+  keeps it). `-Ptwalso=/absolute/folder` (0.26.4, Planner's ask) saves every `*.json` in that folder as well, under its
+  own `routine` name (the file's name without one), right after the scene's routine: the routines it calls. The
+  manifest has `also` and `also_saved`. With version 8's Work as given `"until": {"=": [{"ripe_at": "Field"}, 0]}` (4 harvests 3,000 ticks
   apart, 2 butterflies): the first harvest's Work as passed at once (none of the Field's 24 crops was ripe at the
   start, by the truth; corrected in 0.26.1: this said she hadn't seen the Field yet, but she knows its crops as she
   arrives, Planner's find), the others ended by their until after 59, 79 and 159 of the 500 ticks.

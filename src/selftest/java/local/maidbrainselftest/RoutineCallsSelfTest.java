@@ -389,6 +389,10 @@ final class RoutineCallsSelfTest {
             JsonObject call0 = looks.isEmpty() || !looks.getFirst().has("call") ? null : looks.getFirst().getAsJsonObject("call");
             check("routines (0.26.3): ... each look_in line has call: the routine, its steps_hash, its line there", looks.size() == 2 && call0 != null
                     && str(call0, "routine").equals("rt look") && str(call0, "steps_hash").length() == 8 && call0.has("line"), looks);
+            JsonObject call1 = looks.size() < 2 || !looks.get(1).has("call") ? null : looks.get(1).getAsJsonObject("call");
+            String own = local.maidbrain.outcomes.Outcomes.hash(RoutineStore.get(server).find(owner, "rt look").now().json());
+            check("routines (0.26.4): ... and call.hash, the called routine's own hash as saved, the same for both calls (Planner's ask)",
+                    call0 != null && call1 != null && str(call0, "hash").equals(own) && str(call1, "hash").equals(own), own + " " + looks);
             JsonObject run = runLine(ls, "rt calls twice");
             JsonObject def = ls.stream().filter(o -> str(o, "kind").equals("def") && str(o, "routine").equals("rt calls twice")).findFirst().orElse(null);
             check("routines (0.26.3): ... its def line has expanded (what ran) and steps_hash, the run line's steps_hash is that", run != null && def != null

@@ -838,6 +838,7 @@ final class RoutineSelfTest {
         placeSteps(u);
         RoutinePhase3SelfTest.steps(u); // 0.26.0: routines phase 3, its first part
         RoutineCallsSelfTest.steps(u); // 0.26.3: calls, takes, arg, Return
+        RoutineEditorSelfTest.steps(u); // 0.26.4: the editor's parts, sharing between worlds
         return u;
     }
 

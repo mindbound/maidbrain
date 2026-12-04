@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.3-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.4-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -700,8 +700,8 @@ and an item tag's id, written where an item's name goes: a Take's, Store's or Ha
   `no_room`, `carries_none`, `nothing_left`).
 - The checker: no such item tag is an error with the nearest ones; a tag with nothing in it now, a warning; a class in
   `room_at`, an error.
-- The editor: an item piece holding a class shows a small `#`; typing `#` in its settings offers the item tags. (The
-  grid's item list doesn't list tags yet: the editor's part.)
+- The editor: an item piece holding a class shows a small `#`; typing `#` in its settings lists the item classes that
+  match above the items (0.26.4; the usual ones first, each with how many items it holds).
 - Classes worth knowing in this pack (the skill names them): `#c:seeds`, `#c:crops`, `#c:foods`, `#minecraft:logs`,
   `#minecraft:planks`, `#c:ores`, `#c:ingots`.
 - Outcome log: a step moved by class has one `kinds` entry with the class as its `item`, `asked`, and over its kinds
@@ -750,9 +750,43 @@ Phase 3's part 5, from Planner's spec (`planner/routines-calls-and-classes-spec.
   button. Three new icons (Return, Call, Arg); the icon sheet has a fifth row. The network version is 12 (each
   routine in the editor's list carries what it takes).
 - **Outcome log** (Planner's asks): a step inside a call has `call`: the innermost called routine, its `steps_hash`,
-  and the step's line there. A run's `steps_hash` is of what ran (the filled-in routine), and its `def` line has
-  `expanded` (the filled-in JSON) and its `steps_hash`.
+  and the step's line there. That `steps_hash` (and `called_hash` in the filled-in JSON) is of the called routine's
+  steps with the names it was given written in, so two calls of Put away with different places have two; 0.26.4
+  adds `call.hash`, the called routine's own hash as saved (of its JSON, as a run line's `hash`), the same for every
+  caller and argument. A run's `steps_hash` is of what ran (the filled-in routine), and its `def` line has `expanded`
+  (the filled-in JSON) and its `steps_hash`.
 - New reasons with words: `routine_gone`, `bad_call`.
+
+### The editor's last parts, and sharing between worlds (0.26.4)
+
+Phase 3's parts 6 and 7.
+
+- **A crossing:** a connector piece (the palette's *Crossing*) that carries two wires straight across each other in
+  one cell, up to down and left to right. In the JSON it's two connectors in one cell; the checker takes two that cross
+  straight, and nothing else, in one cell. It counts as one piece.
+- **Your layout kept when steps are added or removed in the JSON view.** Steps that stay keep their cells (matched by
+  kind, in order, block by block). A removed step's cells become connectors that carry its wire on. A new step takes the
+  first connector on the wire where it goes (so a step replaced by another takes its cell), or the free cell where its
+  block's wire ends, its parts on the free cells beside it; a part whose value changed shape is placed again beside its
+  step. When a new step has steps of its own, or has no room on its wire (between two pieces that touch), or the grid
+  wouldn't read back as the routine, it's laid out again as before, and the status line says which it was.
+- **Work as's tasks under one icon** (your suggestion): a task piece shows the Work as glyph; the task is named in its
+  tooltip and settings, and picking the piece lists her tasks with each task's icon in the settings, as items are
+  listed; typing narrows the list.
+- **Item classes in the item list:** typing `#` in an item piece's settings lists the classes that match above the
+  items.
+- **Sharing between worlds:** a folder in the game's config, `config/maidbrain/routines`, one `.json` a routine.
+  - **Share** (under the list) saves the routine shown, then writes it there, and every routine it calls (by the names
+    they have now); a file of the same routine is replaced, and it says so.
+  - **Shared…** shows the folder's routines in the list (one this world has a routine of the same name for is
+    marked ≡); a click imports it: the routines it calls that this world doesn't have come in first under their own
+    names, those it has are left as they are; the routine itself gets a free name, as the clipboard Import gives.
+  - Any routine's `.json` put in the folder by hand works too (named by its `routine`, else by its file's name).
+  - An import is checked as a save is: a routine that names a place or item this world doesn't have isn't imported,
+    and the status line says why (add the place, or import it from the clipboard into the JSON view and change it).
+  - The folder is the server's: in single player, your game's `config`. Network version 13.
+- **Planner's asks after 0.26.3:** the test world's `-Ptwalso=<folder>` saves the routines a routine calls; `call.hash`
+  on a step line inside a call; the skill says a Stay, Work as or Wait until lasts at least 20 ticks.
 
 ## Doors
 
@@ -1862,7 +1896,7 @@ PC can't build.
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
   result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.26.3): 168 of 168**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.4): 174 of 174**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -1870,6 +1904,16 @@ PC can't build.
 
 ## Versions
 
+- **0.26.4** (2026-12-04, the user: "Let's go for it"; sharing with the routines it calls, the user's choice): **the
+  editor's last parts and sharing between worlds**, phase 3's parts 6 and 7 (see *The editor's last parts*): a
+  Crossing connector; your layout kept when steps are added or removed in the JSON view; a task piece under the Work as
+  icon with her tasks listed with their icons (your suggestion); item classes listed when `#` is typed in an item
+  piece (in 0.26.2 they weren't offered after all); Share and Shared… for `config/maidbrain/routines`, with the
+  routines a routine calls. Planner's asks after 0.26.3: `-Ptwalso`, `call.hash`, the skill's line on 20 ticks, and
+  the README's words on the call hashes. Network version 13. Full self-test 1267 of 1268 (the one: 0.17.6's look-around
+  timing check, 1.05 ms over its bound on a slow tick average; the routines part again: 829 of 829, that check 0.06 ms);
+  client test 174 of 174 (six new: the Crossing, item classes in the list, her tasks listed and narrowed, Share and
+  Shared…).
 - **0.26.3** (2026-12-04, the user: "include the grid pieces in 0.26.3"): **calls, `takes`, `{"arg"}` and Return**,
   phase 3's part 5 (see *Calls, what a routine takes, and Return*), with their grid pieces (Call, Return, Arg; what a
   routine takes in its settings). Stop ends the run, Return the routine (the lead's choice); changing or deleting a

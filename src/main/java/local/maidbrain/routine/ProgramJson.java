@@ -362,6 +362,7 @@ public final class ProgramJson {
                     if (val != null) s.params.put(Program.WITH + w.getKey().trim(), val);
                 }
             } else if (k.equals("called_hash") && kind.equals("call") && v.isJsonPrimitive()) s.calledHash = v.getAsString(); // filled in for a run
+            else if (k.equals("called_routine_hash") && kind.equals("call") && v.isJsonPrimitive()) s.calledRoutineHash = v.getAsString(); // 0.26.4
             else if (spec.param(k) != null) {
                 Value val = value(v, at, problems, depth);
                 if (val != null && spec.param(k).type() == Spec.Type.ITEMS) val = items(val);
@@ -768,6 +769,7 @@ public final class ProgramJson {
         }
         if (with != null) o.add("with", with);
         if (s.calledHash != null) o.addProperty("called_hash", s.calledHash);
+        if (s.calledRoutineHash != null) o.addProperty("called_routine_hash", s.calledRoutineHash); // 0.26.4
         for (Map.Entry<String, List<Step>> en : s.blocks.entrySet()) o.add(en.getKey(), stepsJson(en.getValue()));
         if (s.at != null) o.add("at", cellJson(s.at));
         if (s.sides != null && !Arrays.equals(s.sides, Spec.usualSides(s))) o.add("sides", sidesJson(s.sides));

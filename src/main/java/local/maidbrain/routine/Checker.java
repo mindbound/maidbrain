@@ -640,11 +640,20 @@ public final class Checker {
                 int[] at = (int[]) a[0];
                 Path path = a[2] instanceof Path pp ? pp : Path.ROOT.key((String) a[2]);
                 long key = ((long) at[0] << 32) | at[1];
-                if (cells.put(key, a[1]) != null) error(path, "two pieces in one cell (" + at[0] + ", " + at[1] + ")", a[1]);
+                Object before = cells.put(key, a[1]);
+                if (before instanceof Program.Connector c1 && a[1] instanceof Program.Connector c2 && crosses(c1, c2)) {
+                    cells.put(key, Boolean.TRUE); // 0.26.4: a crossing: two straight wires across each other, and no third
+                } else if (before != null) error(path, "two pieces in one cell (" + at[0] + ", " + at[1] + ")", a[1]);
                 if (grid > 0 && (at[0] >= grid || at[1] >= grid)) {
                     error(path, "outside her " + grid + " × " + grid + " grid (cell " + at[0] + ", " + at[1] + ")", a[1]);
                 }
             }
+        }
+
+        /** 0.26.4: two connectors that make a crossing: each straight across, one up and down, the other left and right. */
+        static boolean crosses(Program.Connector a, Program.Connector b) {
+            int af = Spec.SIDES.indexOf(a.from()), at = Spec.SIDES.indexOf(a.to()), bf = Spec.SIDES.indexOf(b.from()), bt = Spec.SIDES.indexOf(b.to());
+            return af >= 0 && bf >= 0 && Math.abs(af - at) == 2 && Math.abs(bf - bt) == 2 && af % 2 != bf % 2;
         }
 
         static void collect(List<Step> steps, Path path, List<Object[]> out) {

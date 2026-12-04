@@ -85,7 +85,8 @@ public final class RoutineView {
             if (t.getUid().equals(RoutineTask.UID) || t == TaskManager.getIdleTask()) continue;
             tasks.add(new RoutinePayloads.Task(t.getUid().toString(), GameWorld.taskName(t)));
         }
-        return new RoutinePayloads.State(maid.getUUID(), grid, Runner.taskRoutineNow(maid), Runner.onTask(maid), infos, places, tasks);
+        List<String> shared = SharedRoutines.all().stream().map(SharedRoutines.Shared::name).toList(); // 0.26.4
+        return new RoutinePayloads.State(maid.getUUID(), grid, Runner.taskRoutineNow(maid), Runner.onTask(maid), infos, places, tasks, shared);
     }
 
     static void sendState(ServerPlayer player, EntityMaid maid) {
@@ -166,8 +167,9 @@ public final class RoutineView {
         RoutineStore s = store(maid);
         UUID owner = maid.getOwnerUUID();
         String her = maid.getName().getString();
-        RoutineStore.Entry e = p.act() == Act.IMPORT || p.act() == Act.STOP ? null : s.find(owner, p.name());
-        if (e == null && p.act() != Act.IMPORT && p.act() != Act.STOP) {
+        boolean noEntry = p.act() == Act.IMPORT || p.act() == Act.STOP || p.act() == Act.IMPORT_SHARED;
+        RoutineStore.Entry e = noEntry ? null : s.find(owner, p.name());
+        if (e == null && !noEntry) {
             result(player, maid, p.name(), false, "There's no routine called \"" + p.name() + "\".", List.of());
             return;
         }
@@ -242,6 +244,14 @@ public final class RoutineView {
                 String name = s.freeName(owner, base);
                 RoutineTools.Saved saved = RoutineTools.save(maid, name, p.arg(), RoutineStore.YOU);
                 result(player, maid, saved.saved() ? name : "", saved.saved(), saved.saved() ? "Imported as \"" + name + "\"." : saved.text(), lines(saved.problems()));
+            }
+            case SHARE -> { // 0.26.4: the routine and every routine it calls, to the shared folder
+                SharedRoutines.Done d = SharedRoutines.share(maid, e.name());
+                result(player, maid, e.name(), d.ok(), d.text(), List.of());
+            }
+            case IMPORT_SHARED -> { // 0.26.4
+                SharedRoutines.Done d = SharedRoutines.importShared(maid, p.arg());
+                result(player, maid, d.ok() ? d.name() : "", d.ok(), d.text(), lines(d.problems()));
             }
         }
         sendState(player, maid);

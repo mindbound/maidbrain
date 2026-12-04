@@ -108,6 +108,10 @@ public final class RoutineScreen extends Screen {
     JsonBox jsonBox; // 0.17.3: in colour
     boolean jsonView;
     Button gridTab, jsonTab, checkB, saveB, runB, taskB, stopB, newB, copyB, deleteB, importB, exportB, historyB, turnB, boolB;
+    /** 0.26.4: Share (to the shared folder), and the list's view: the household's routines or the shared ones. */
+    Button shareB, sharedB;
+    /** 0.26.4: the list shows the shared folder's routines (a click imports one) instead of the household's. */
+    boolean sharedView, importingShared;
     final Button[] sideB = new Button[4];
     int px, py, pw, ph, lx, ly, lw, lh, mx0, mw, gx, gy, cs, gridAreaH, rx, ry, rw, paletteTop, paletteH, settingsTop, statusY;
     int listScroll, paletteScroll;
@@ -125,6 +129,8 @@ public final class RoutineScreen extends Screen {
     int suggestTop;
     /** 0.17.7: an item constant's list (every item, or those matching what's typed), the first one shown, how many rows fit. */
     List<local.maidbrain.world.ItemIndex.Entry> itemList = List.of();
+    /** 0.26.4 (the user's suggestion): her tasks with their icons, for a task piece, in the item list's place. */
+    List<RoutinePayloads.Task> taskList = List.of();
     int itemScroll, itemRows;
     static final int ITEM_ROW = 18;
 
@@ -193,6 +199,9 @@ public final class RoutineScreen extends Screen {
                 "carries a wire on through its cell"));
         PALETTE.add(new Entry("wire", "Connector (turn)", "Connector (turn)",
                 () -> piece(Grid.CONNECTOR, Grid.CONNECTOR, new String[]{null, null, Grid.WIRE, Grid.WIRE}), "", "carries a wire round a corner"));
+        PALETTE.add(new Entry("wire", "Crossing", "Crossing", // 0.26.4
+                () -> piece(Grid.CONNECTOR, Grid.CONNECTOR, new String[]{Grid.WIRE, Grid.WIRE, Grid.WIRE, Grid.WIRE}), "",
+                "two wires straight across each other: up to down, and left to right"));
     }
 
     static Entry constant(String name, String glyph, Object value, String hint, String says) {
@@ -248,7 +257,7 @@ public final class RoutineScreen extends Screen {
         lx = px + 6;
         ly = py + 20;
         lw = leftW - 6;
-        lh = ph - 20 - 52;
+        lh = ph - 20 - 72; // 0.26.4: a third row of buttons
         rw = rightW - 8;
         rx = px + pw - rightW + 2;
         ry = py + 20;
@@ -287,13 +296,21 @@ public final class RoutineScreen extends Screen {
         taskB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.task"), b -> act(Act.MAKE_TASK)).bounds(mx0 + 3 * (bw + 3), by, bw, 18).build());
         stopB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.stop"), b -> act(Act.STOP)).bounds(mx0 + 4 * (bw + 3), by, mw - 4 * (bw + 3), 18).build());
 
-        int lb = (lw - 4) / 3, lby = py + ph - 46;
+        int lb = (lw - 4) / 3, lby = py + ph - 66;
         newB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.new"), b -> newRoutine()).bounds(lx, lby, lb, 18).build());
         copyB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.copy"), b -> act(Act.COPY)).bounds(lx + lb + 2, lby, lb, 18).build());
         deleteB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.delete"), b -> delete()).bounds(lx + 2 * (lb + 2), lby, lw - 2 * (lb + 2), 18).build());
         importB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.import"), b -> importClipboard()).bounds(lx, lby + 20, lb, 18).build());
         exportB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.export"), b -> exportClipboard()).bounds(lx + lb + 2, lby + 20, lb, 18).build());
         historyB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.history"), b -> openHistory()).bounds(lx + 2 * (lb + 2), lby + 20, lw - 2 * (lb + 2), 18).build());
+        int hb = (lw - 2) / 2; // 0.26.4: sharing between worlds
+        shareB = addRenderableWidget(Button.builder(Component.translatable("maidbrain.routines.share"), b -> act(Act.SHARE)).bounds(lx, lby + 40, hb, 18).build());
+        shareB.setTooltip(Tooltip.create(Component.translatable("maidbrain.routines.share.tooltip")));
+        sharedB = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            sharedView = !sharedView;
+            listScroll = 0;
+            updateWidgets();
+        }).bounds(lx + hb + 2, lby + 40, lw - hb - 2, 18).build());
 
         searchBox = addRenderableWidget(new EditBox(font, rx, ry, rw, 14, Component.translatable("maidbrain.routines.search")));
         searchBox.setHint(Component.translatable("maidbrain.routines.search").withStyle(s -> s.withColor(DIM)));
@@ -404,6 +421,10 @@ public final class RoutineScreen extends Screen {
     void onResult(RoutinePayloads.Result r) {
         if (!r.maid().equals(maid)) return;
         showServer(r.ok(), r.text());
+        if (importingShared) { // 0.26.4: imported from the shared folder: back to the household, the import shown
+            importingShared = false;
+            if (r.ok()) sharedView = false;
+        }
         Act then = pending;
         pending = null;
         if (r.ok() && !r.name().isEmpty() && !Objects.equals(r.name(), loaded) && (then == null || then == Act.COPY || then == Act.APPLY)) {
@@ -603,12 +624,15 @@ public final class RoutineScreen extends Screen {
         String before = read == null ? "" : noLayout(read);
         if (!now.equals(before) || board.cells.isEmpty()) {
             // 0.17.4: only values changed (a number, a place, an item): your layout stays, as for her changes
-            if (read != null && !board.cells.isEmpty() && read.laidOut() && Program.sameShape(read, p)) Program.copyLayout(read, p);
-            else if (!Layout.fit(p, grid)) {
+            boolean had = read != null && !board.cells.isEmpty() && read.laidOut();
+            if (had && Program.sameShape(read, p)) Program.copyLayout(read, p);
+            else if (had && local.maidbrain.routine.LayoutKeep.keep(read, p, grid)) { // 0.26.4: steps added or removed: the rest stays
+                showServer(true, Component.translatable("maidbrain.routines.layout_kept").getString());
+            } else if (!Layout.fit(p, grid)) {
                 int[] sz = Layout.size(p);
                 showServer(false, Component.translatable("maidbrain.routines.too_big_size", sz[0], sz[1], grid, grid).getString());
                 return false;
-            }
+            } else if (had) showServer(true, Component.translatable("maidbrain.routines.relaid").getString());
             snapshot();
             board = Grid.of(p);
             hints.clear();
@@ -1088,8 +1112,7 @@ public final class RoutineScreen extends Screen {
             int in = (d + 2) % 4;
             if (!q.type.equals(Grid.CONNECTOR)) return new int[]{nx, ny, in};
             if (!Grid.WIRE.equals(q.sides[in])) return null;
-            int other = -1;
-            for (int i = 0; i < 4; i++) if (i != in && Grid.WIRE.equals(q.sides[i])) other = i;
+            int other = Grid.through(q, in); // 0.26.4: straight across a crossing
             if (other < 0) return null;
             x = nx;
             y = ny;
@@ -1137,16 +1160,42 @@ public final class RoutineScreen extends Screen {
             itemSpecials = specialsFor(s);
             itemList = local.maidbrain.world.ItemIndex.get().search(s);
             itemScroll = 0;
+        } else if (kind.equals("task")) { // 0.26.4: her tasks with their icons, those that match what's typed
+            suggestions = List.of();
+            taskList = tasksFor(s);
+            itemScroll = 0;
         } else {
             suggestions = suggest(kind, s);
         }
         changed(true);
     }
 
+    /** 0.26.4: her tasks whose names hold what's typed (all of them for nothing, or for a task's exact name). */
+    static List<RoutinePayloads.Task> tasksFor(String typed) {
+        RoutinePayloads.State st = RoutineClient.state;
+        if (st == null) return List.of();
+        String q = typed.trim().toLowerCase(Locale.ROOT);
+        if (q.isEmpty() || taskFor(typed) != null) return st.tasks();
+        return st.tasks().stream().filter(t -> t.name().toLowerCase(Locale.ROOT).contains(q) || t.id().toLowerCase(Locale.ROOT).contains(q)).toList();
+    }
+
+    /** 0.26.4: the task list for a task piece just selected: all her tasks, from the one it holds. */
+    void openTasks(String current) {
+        taskList = tasksFor("");
+        itemScroll = 0;
+        RoutinePayloads.Task t = taskFor(current);
+        if (t != null) itemScroll = Math.max(0, taskList.indexOf(t));
+    }
+
+    /** 0.26.4: the rows of the list below the pinned ones: items, or her tasks. */
+    int listN() {
+        return itemList.size() + taskList.size();
+    }
+
     /** 0.17.7: the item list for a piece just selected: every item, from the one it holds (if any). */
     void openItems(String current) {
         local.maidbrain.world.ItemIndex idx = local.maidbrain.world.ItemIndex.get();
-        itemSpecials = specialsFor("");
+        itemSpecials = specialsFor(local.maidbrain.world.ItemClass.is(current) ? current : ""); // 0.26.4: a class's neighbours
         itemList = idx.entries;
         itemScroll = 0;
         Item now = specialWord(current) ? null : itemFor(current);
@@ -1163,20 +1212,38 @@ public final class RoutineScreen extends Screen {
         int[] end = follow(Grid.x(selected), Grid.y(selected), p.side("out"));
         Grid.Piece q = end == null ? null : board.at(end[0], end[1]);
         boolean store = q == null || q.type.equals(Grid.STEP) && q.name.equals("store") && "items".equals(q.sides[end[2]]);
-        if (!store) return List.of();
         String t = typed.trim().toLowerCase(Locale.ROOT);
         List<String> out = new ArrayList<>();
-        for (String w : List.of("all", "taken")) if (w.startsWith(t)) out.add(w);
+        if (store) for (String w : List.of("all", "taken")) if (w.startsWith(t)) out.add(w);
+        if (t.startsWith("#")) out.addAll(classesFor(t)); // 0.26.4: item classes, pinned above the items
         return out;
     }
 
-    int itemTotal() {
-        return itemSpecials.size() + itemList.size();
+    /** 0.26.4: the classes worth knowing first (the skill's seven). */
+    static final List<String> USUAL_CLASSES = List.of("#c:seeds", "#c:crops", "#c:foods", "#minecraft:logs", "#minecraft:planks", "#c:ores", "#c:ingots");
+    /** 0.26.4: at most this many class rows above the items. */
+    static final int CLASS_ROWS = 6;
+
+    /** 0.26.4: item classes that hold what's typed after the "#" (the usual ones first), at most {@link #CLASS_ROWS}. */
+    static List<String> classesFor(String typed) {
+        String q = typed.trim().toLowerCase(Locale.ROOT);
+        String body = q.startsWith("#") ? q.substring(1) : q;
+        List<String> out = new ArrayList<>();
+        for (String c : USUAL_CLASSES) if (c.contains(body) && local.maidbrain.world.ItemClass.size(c) > 0) out.add(c);
+        for (String c : local.maidbrain.world.ItemClass.names()) {
+            if (out.size() >= CLASS_ROWS) break;
+            if (!out.contains(c) && c.contains(body) && local.maidbrain.world.ItemClass.size(c) > 0) out.add(c);
+        }
+        return out.size() > CLASS_ROWS ? out.subList(0, CLASS_ROWS) : out;
     }
 
-    /** The list's height: the pinned rows, then the item rows shown. */
+    int itemTotal() {
+        return itemSpecials.size() + listN();
+    }
+
+    /** The list's height: the pinned rows, then the item (or task) rows shown. */
     int itemListH() {
-        return (itemSpecials.size() + Math.min(itemRows, itemList.size())) * ITEM_ROW;
+        return (itemSpecials.size() + Math.min(itemRows, listN())) * ITEM_ROW;
     }
 
     /** "all" or "taken": an item piece's words for Store. */
@@ -1318,6 +1385,7 @@ public final class RoutineScreen extends Screen {
             suggestions = List.of();
             itemList = List.of();
             itemSpecials = List.of();
+            taskList = List.of();
             if (settable(p)) {
                 String kind = kindOf(selected, p);
                 String v = switch (p.value) {
@@ -1326,7 +1394,8 @@ public final class RoutineScreen extends Screen {
                     default -> String.valueOf(p.value);
                 };
                 valueBox.setValue(v);
-                if (kind.equals("place") || kind.equals("task") || kind.equals("arg")) suggestions = suggest(kind, "");
+                if (kind.equals("place") || kind.equals("arg")) suggestions = suggest(kind, "");
+                if (kind.equals("task")) openTasks(v); // 0.26.4: her tasks with their icons
                 if (kind.equals("item") || kind.equals("items")) openItems(v);
             } else if (callStep(p)) { // 0.26.3
                 valueBox.setValue(p.value instanceof String c ? c : "");
@@ -1358,6 +1427,9 @@ public final class RoutineScreen extends Screen {
         stopB.active = s != null && s.onTask() || live != null && !live.name().isEmpty();
         copyB.active = has;
         deleteB.active = has;
+        shareB.active = jsonView || read != null; // 0.26.4: saved first, as for Run
+        sharedB.setMessage(Component.translatable(sharedView ? "maidbrain.routines.household_view" : "maidbrain.routines.shared_view"));
+        sharedB.setTooltip(Tooltip.create(Component.translatable(sharedView ? "maidbrain.routines.household_view.tooltip" : "maidbrain.routines.shared_view.tooltip")));
         exportB.active = jsonView || read != null;
         RoutinePayloads.Info info = info(loaded);
         historyB.active = info != null && info.versions() > 1; // 0.17.3
@@ -1400,10 +1472,11 @@ public final class RoutineScreen extends Screen {
             itemList = List.of();
             itemSpecials = List.of();
         }
+        if (!(isConst && kind.equals("task"))) taskList = List.of(); // 0.26.4
         itemRows = 0;
         if (itemTotal() > 0) { // 0.17.7: as many rows as fit above the side buttons (50 high) and the status line
-            itemRows = itemList.isEmpty() ? 0 : Math.max(2, Math.min(8, (statusY - 8 - 50 - y) / ITEM_ROW - itemSpecials.size()));
-            itemScroll = Math.max(0, Math.min(itemScroll, itemList.size() - itemRows));
+            itemRows = listN() == 0 ? 0 : Math.max(2, Math.min(8, (statusY - 8 - 50 - y) / ITEM_ROW - itemSpecials.size()));
+            itemScroll = Math.max(0, Math.min(itemScroll, listN() - itemRows));
             y += itemListH() + 4;
         }
         for (int i = 0; i < 4; i++) {
@@ -1419,7 +1492,7 @@ public final class RoutineScreen extends Screen {
         turnB.visible = p != null;
         turnB.setY(y + 30);
         if (valueBox.visible) valueBox.setHint(Component.translatable(calling ? "maidbrain.routines.call_hint" : taking ? "maidbrain.routines.takes_hint"
-                : "maidbrain.routines.kind." + kind).withStyle(st -> st.withColor(DIM)));
+                : itemKind ? "maidbrain.routines.item_hint" : "maidbrain.routines.kind." + kind).withStyle(st -> st.withColor(DIM)));
     }
 
     @Nullable
@@ -1446,7 +1519,13 @@ public final class RoutineScreen extends Screen {
             RoutinePayloads.State s = RoutineClient.state;
             if (s != null) {
                 int i = (int) ((my - ly - 12) / ROW) + listScroll;
-                if (i >= 0 && i < s.routines().size()) {
+                if (sharedView) { // 0.26.4: a shared routine into this world
+                    if (i >= 0 && i < s.shared().size()) {
+                        importingShared = true;
+                        PacketDistributor.sendToServer(new RoutinePayloads.Do(maid, "", Act.IMPORT_SHARED, s.shared().get(i)));
+                        return true;
+                    }
+                } else if (i >= 0 && i < s.routines().size()) {
                     open(s.routines().get(i).name());
                     return true;
                 }
@@ -1455,14 +1534,16 @@ public final class RoutineScreen extends Screen {
         // 0.17.7: the item list: a click sets the item (its id when another item shares its name)
         if (itemTotal() > 0 && mx >= rx && mx < rx + rw && my >= suggestTop && my < suggestTop + itemListH()) {
             int r = (int) ((my - suggestTop) / ITEM_ROW), i = itemScroll + r - itemSpecials.size();
-            if (r < itemSpecials.size() || i < itemList.size()) {
+            if (r < itemSpecials.size() || i < listN()) {
                 if (r < itemSpecials.size()) valueBox.setValue(itemSpecials.get(r));
+                else if (!taskList.isEmpty()) valueBox.setValue(taskList.get(i).name()); // 0.26.4
                 else {
                     local.maidbrain.world.ItemIndex.Entry e = itemList.get(i);
                     valueBox.setValue(local.maidbrain.world.ItemIndex.get().shared(e) ? e.id() : e.name());
                 }
                 itemList = List.of();
                 itemSpecials = List.of();
+                taskList = List.of();
                 updateWidgets();
             }
             return true;
@@ -1549,12 +1630,12 @@ public final class RoutineScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double sx, double sy) {
         if (mx >= lx && mx < lx + lw && my >= ly && my < ly + lh) {
             RoutinePayloads.State s = RoutineClient.state;
-            int rows = (lh - 12) / ROW, n = s == null ? 0 : s.routines().size();
+            int rows = (lh - 12) / ROW, n = s == null ? 0 : sharedView ? s.shared().size() : s.routines().size();
             listScroll = Math.max(0, Math.min(Math.max(0, n - rows), listScroll - (int) Math.signum(sy)));
             return true;
         }
         if (itemTotal() > 0 && mx >= rx && mx < rx + rw && my >= suggestTop && my < suggestTop + itemListH()) {
-            itemScroll = Math.max(0, Math.min(itemList.size() - itemRows, itemScroll - (int) Math.signum(sy) * 2));
+            itemScroll = Math.max(0, Math.min(listN() - itemRows, itemScroll - (int) Math.signum(sy) * 2));
             return true;
         }
         if (mx >= rx && mx < rx + rw && my >= paletteTop && my < paletteTop + paletteH) {
@@ -1676,9 +1757,30 @@ public final class RoutineScreen extends Screen {
     }
 
     void renderList(GuiGraphics g, int mx, int my) {
-        g.drawString(font, font.plainSubstrByWidth(Component.translatable("maidbrain.routines.household").getString(), lw), lx, ly, GREY, false);
+        g.drawString(font, font.plainSubstrByWidth(Component.translatable(sharedView ? "maidbrain.routines.shared" : "maidbrain.routines.household").getString(), lw),
+                lx, ly, GREY, false);
         RoutinePayloads.State s = RoutineClient.state;
         if (s == null) return;
+        if (sharedView) { // 0.26.4: the shared folder's routines; one this world has a routine of the same name for is dimmed
+            int rows = (lh - 12) / ROW;
+            for (int i = 0; i < rows && i + listScroll < s.shared().size(); i++) {
+                String n = s.shared().get(i + listScroll);
+                int y = ly + 12 + i * ROW;
+                boolean hover = mx >= lx && mx < lx + lw && my >= y && my < y + ROW;
+                if (hover) g.fill(lx - 1, y - 1, lx + lw + 1, y + ROW - 1, 0x20FFFFFF);
+                boolean here = info(n) != null;
+                g.drawString(font, font.plainSubstrByWidth(n, lw - (here ? 10 : 2)), lx, y, here ? GREY : TEXT, false);
+                if (here) g.drawString(font, "≡", lx + lw - 7, y, DIM, false);
+            }
+            if (s.shared().isEmpty()) {
+                int y = ly + 12;
+                for (net.minecraft.util.FormattedCharSequence l : font.split(Component.translatable("maidbrain.routines.shared_none"), lw)) {
+                    g.drawString(font, l, lx, y, DIM, false);
+                    y += 10;
+                }
+            }
+            return;
+        }
         int rows = (lh - 12) / ROW;
         for (int i = 0; i < rows && i + listScroll < s.routines().size(); i++) {
             RoutinePayloads.Info r = s.routines().get(i + listScroll);
@@ -1765,11 +1867,7 @@ public final class RoutineScreen extends Screen {
             case "bool" -> RoutineIcons.draw(g, Boolean.TRUE.equals(p.value) ? "True" : "False", x, y);
             case "place" -> RoutineIcons.draw(g, "Place", x, y);
             case "text" -> RoutineIcons.draw(g, "Text", x, y);
-            case "task" -> {
-                ItemStack icon = p.value instanceof String s ? taskIcon(s) : ItemStack.EMPTY;
-                if (icon.isEmpty()) RoutineIcons.draw(g, "Work as", x, y);
-                else g.renderItem(icon, x, y);
-            }
+            case "task" -> RoutineIcons.draw(g, "Work as", x, y); // 0.26.4 (the user's suggestion): one icon; the task in the tooltip and settings
             case "item", "items" -> {
                 // 0.17.7: one icon for every item (the item is in the tooltip and the settings); 0.17.8: how many is the
                 // number piece beside it, and a name no item has turns the border red like any other problem
@@ -1950,20 +2048,32 @@ public final class RoutineScreen extends Screen {
     void renderItemList(GuiGraphics g, int mx, int my) {
         if (itemTotal() == 0) return;
         local.maidbrain.world.ItemIndex idx = local.maidbrain.world.ItemIndex.get();
-        int pinned = itemSpecials.size(), shown = Math.min(itemRows, itemList.size());
+        int n = listN(), pinned = itemSpecials.size(), shown = Math.min(itemRows, n);
         g.fill(rx - 1, suggestTop - 1, rx + rw, suggestTop + itemListH(), 0x40000000);
         for (int r = 0; r < pinned + shown; r++) {
             int i = itemScroll + r - pinned;
-            if (r >= pinned && i >= itemList.size()) break;
+            if (r >= pinned && i >= n) break;
             int y = suggestTop + r * ITEM_ROW;
             boolean hover = mx >= rx && mx < rx + rw && my >= y && my < y + ITEM_ROW;
             if (hover) g.fill(rx - 1, y, rx + rw - 3, y + ITEM_ROW, 0x30FFFFFF);
             if (r < pinned) {
                 String w = itemSpecials.get(r);
                 RoutineIcons.draw(g, "Item", rx, y + 1);
-                g.drawString(font, w, rx + 18, y + 5, hover ? TEXT : GREY, false);
-                g.drawString(font, font.plainSubstrByWidth(" · " + Component.translatable("maidbrain.routines.special_" + w).getString(), rw - 22 - font.width(w)),
-                        rx + 18 + font.width(w), y + 5, DIM, false);
+                boolean cls = local.maidbrain.world.ItemClass.is(w); // 0.26.4: an item class, with how many items it holds
+                if (cls) small(g, "#", rx + 13, y + 2, TEXT);
+                String w2 = cls ? font.plainSubstrByWidth(w, rw - 60) : w;
+                g.drawString(font, w2, rx + 18, y + 5, hover ? TEXT : GREY, false);
+                String more = cls ? Component.translatable("maidbrain.routines.class_items", local.maidbrain.world.ItemClass.size(w)).getString()
+                        : Component.translatable("maidbrain.routines.special_" + w).getString();
+                g.drawString(font, font.plainSubstrByWidth(" · " + more, Math.max(0, rw - 22 - font.width(w2))), rx + 18 + font.width(w2), y + 5, DIM, false);
+                continue;
+            }
+            if (!taskList.isEmpty()) { // 0.26.4 (the user's suggestion): each task with its icon
+                RoutinePayloads.Task t = taskList.get(i);
+                ItemStack icon = taskIcon(t.name());
+                if (icon.isEmpty()) RoutineIcons.draw(g, "Work as", rx, y + 1);
+                else g.renderItem(icon, rx, y + 1);
+                g.drawString(font, font.plainSubstrByWidth(t.name(), rw - 22), rx + 18, y + 5, hover ? TEXT : GREY, false);
                 continue;
             }
             local.maidbrain.world.ItemIndex.Entry e = itemList.get(i);
@@ -1974,9 +2084,9 @@ public final class RoutineScreen extends Screen {
             g.drawString(font, name, rx + 18, y + 5, hover ? TEXT : GREY, false);
             if (!mod.isEmpty()) g.drawString(font, mod, rx + 18 + font.width(name), y + 5, DIM, false);
         }
-        if (itemList.size() > shown) { // where the shown rows are in the whole list
-            int h = shown * ITEM_ROW, bar = Math.max(6, h * shown / itemList.size()), y0 = suggestTop + pinned * ITEM_ROW;
-            int top = y0 + (h - bar) * itemScroll / Math.max(1, itemList.size() - shown);
+        if (n > shown) { // where the shown rows are in the whole list
+            int h = shown * ITEM_ROW, bar = Math.max(6, h * shown / n), y0 = suggestTop + pinned * ITEM_ROW;
+            int top = y0 + (h - bar) * itemScroll / Math.max(1, n - shown);
             g.fill(rx + rw - 2, y0, rx + rw - 1, y0 + h, 0x30FFFFFF);
             g.fill(rx + rw - 2, top, rx + rw - 1, top + bar, 0xA0FFFFFF);
         }
@@ -2054,6 +2164,12 @@ public final class RoutineScreen extends Screen {
         int[] c = cellAt(mx, my);
         if (c == null || dragged) {
             RoutinePayloads.State s = RoutineClient.state;
+            if (s != null && sharedView && mx >= lx && mx < lx + lw && my >= ly + 12 && my < ly + lh) { // 0.26.4
+                int i = (int) ((my - ly - 12) / ROW) + listScroll;
+                if (i >= 0 && i < s.shared().size()) g.renderComponentTooltip(font, List.of(Component.literal(s.shared().get(i)),
+                        Component.translatable("maidbrain.routines.shared_import").withStyle(st -> st.withColor(GREY))), mx, my);
+                return;
+            }
             if (s != null && mx >= lx && mx < lx + lw && my >= ly + 12 && my < ly + lh) {
                 int i = (int) ((my - ly - 12) / ROW) + listScroll;
                 if (i >= 0 && i < s.routines().size()) {

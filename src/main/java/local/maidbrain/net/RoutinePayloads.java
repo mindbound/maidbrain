@@ -63,7 +63,8 @@ public final class RoutinePayloads {
     }
 
     /** What the editor's buttons ask of the server (0.17.3: APPLY, with the version's number as arg, in place of RESTORE). */
-    public enum Act { RUN_ONCE, MAKE_TASK, STOP, DELETE, COPY, APPLY, IMPORT }
+    /** 0.26.4: SHARE (the routine and those it calls to the shared folder), IMPORT_SHARED (arg: a shared routine's name). */
+    public enum Act { RUN_ONCE, MAKE_TASK, STOP, DELETE, COPY, APPLY, IMPORT, SHARE, IMPORT_SHARED }
 
     /** A button: run it once, make it her routine, stop her, delete, copy, put an earlier version back, import JSON. */
     public record Do(UUID maid, String name, Act act, String arg) implements CustomPacketPayload {
@@ -102,8 +103,9 @@ public final class RoutinePayloads {
     public record Task(String id, String name) {}
 
     /** The household's routines and what the editor needs to check one: her grid, her routine, places, tasks. */
+    /** 0.26.4: {@code shared}, the names of the routines in the shared folder (config/maidbrain/routines). */
     public record State(UUID maid, int grid, String taskRoutine, boolean onTask, List<Info> routines, List<String> places,
-                        List<Task> tasks) implements CustomPacketPayload {
+                        List<Task> tasks, List<String> shared) implements CustomPacketPayload {
         public static final Type<State> TYPE = payloadType("routines_state");
         public static final StreamCodec<FriendlyByteBuf, State> CODEC = StreamCodec.of(
                 (b, s) -> {
@@ -130,6 +132,7 @@ public final class RoutinePayloads {
                         b.writeUtf(t.id, MAX_NAME);
                         b.writeUtf(t.name, MAX_NAME);
                     }
+                    writeStrings(b, s.shared); // 0.26.4
                 },
                 b -> {
                     UUID maid = b.readUUID();
@@ -155,7 +158,8 @@ public final class RoutinePayloads {
                     int m = Math.min(b.readVarInt(), MAX_LIST);
                     List<Task> tasks = new ArrayList<>();
                     for (int i = 0; i < m; i++) tasks.add(new Task(b.readUtf(MAX_NAME), b.readUtf(MAX_NAME)));
-                    return new State(maid, grid, task, on, rs, places, tasks);
+                    List<String> shared = readStrings(b); // 0.26.4
+                    return new State(maid, grid, task, on, rs, places, tasks, shared);
                 });
         @Override public Type<State> type() { return TYPE; }
     }

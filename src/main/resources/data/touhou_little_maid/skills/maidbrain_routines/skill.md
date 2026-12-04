@@ -65,7 +65,8 @@ notes a routine has when you change it; `from` says who wrote its steps and is s
 | Call | `{"do": "call", "routine": "Put away", "with": {"what": "#c:seeds", "where": "shed"}}` | run another of the household's routines here, as if its steps were written in its place; `with` gives what it takes (left out when it takes nothing) |
 | Return | `{"do": "return"}` | this routine ends here; if another called it, that one goes on after the Call |
 
-**Time is game time:** `hours` are game hours (a game hour is 50 seconds); fractions are fine: 0.5, 0.25.
+**Time is game time:** `hours` are game hours (a game hour is 50 seconds); fractions are fine: 0.5, 0.25. A Stay, Work
+as or Wait until lasts at least 20 ticks (0.02 hours), however little you give it.
 
 **ITEMS:** one kind of item per step: `{"item": "Bread", "count": 16}`, `{"item": "Wheat", "count": "all"}`, or (Store
 only) `"all"` (everything but your food and what's in your hands) or `"taken"` (what you took earlier in this run and

@@ -102,6 +102,13 @@ final class TestWorldHarvest extends TestWorldField {
     final int traceTicks = Integer.getInteger("maidbrain.testworld.trace", 0);
     /** 0.26.0: another routine to run in its place (a JSON file's path; its "routine" names it): for trying a variant, an until say. */
     final String routineFile = System.getProperty("maidbrain.testworld.routine", "").trim();
+    /**
+     * 0.26.4 (Planner's ask): a folder whose every {@code *.json} is saved too, under its own "routine" name (its file's
+     * name without one), right after the scene's routine: the routines that one calls.
+     */
+    final String alsoFolder = System.getProperty("maidbrain.testworld.also", "").trim();
+    /** The names the {@link #alsoFolder}'s routines were saved under. */
+    final java.util.List<String> alsoSaved = new java.util.ArrayList<>();
     long walkSeenAt = -1;
 
     String json = "";
@@ -144,6 +151,12 @@ final class TestWorldHarvest extends TestWorldField {
         o.addProperty("routine", routineFile.isEmpty() ? ROUTINE + " (the user's version 8, src/selftest/resources/maidbrainselftest/testworld/harvest-time.json)"
                 : ROUTINE + " from " + routineFile);
         if (!routineFile.isEmpty()) o.addProperty("routine_json", json);
+        if (!alsoFolder.isEmpty()) { // 0.26.4
+            o.addProperty("also", alsoFolder);
+            com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+            alsoSaved.forEach(a::add);
+            o.add("also_saved", a);
+        }
         JsonObject places = new JsonObject();
         places.addProperty("storage room", pos(STORAGE));
         places.addProperty("bunker", pos(BUNKER));
@@ -185,6 +198,7 @@ final class TestWorldHarvest extends TestWorldField {
         places.mark(MASTER, new Places.Place("bunker", "minecraft:overworld", BUNKER, "", "test world", 1));
         places.mark(MASTER, new Places.Place("Field", "minecraft:overworld", FIELD, "", "test world", 1));
         RoutineStore.get(level.getServer()).put(MASTER, ROUTINE, json, RoutineStore.YOU, 1);
+        saveAlso(level);
         // the seeds, and the bunker's barrels empty
         if (level.getBlockEntity(SEED_CHEST) instanceof Container c) {
             c.clearContent();
@@ -426,5 +440,23 @@ final class TestWorldHarvest extends TestWorldField {
         if (ItemStack.isSameItem(m.getMainHandItem(), kind)) n += m.getMainHandItem().getCount();
         if (ItemStack.isSameItem(m.getOffhandItem(), kind)) n += m.getOffhandItem().getCount();
         return n;
+    }
+
+    /** 0.26.4 (Planner's ask, {@code -Ptwalso}): every {@code *.json} in the folder saved under its own "routine" name. */
+    void saveAlso(ServerLevel level) {
+        if (alsoFolder.isEmpty()) return;
+        try (java.util.stream.Stream<Path> files = Files.list(Path.of(alsoFolder))) {
+            for (Path f : files.filter(x -> x.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".json")).sorted().toList()) {
+                String text = Files.readString(f, StandardCharsets.UTF_8);
+                local.maidbrain.routine.Program p = local.maidbrain.routine.ProgramJson.read(text).program();
+                String stem = f.getFileName().toString().replaceAll("(?i)\\.json$", "");
+                String name = p != null && p.name != null && !p.name.isBlank() ? p.name.trim() : stem;
+                RoutineStore.get(level.getServer()).put(MASTER, name, text, RoutineStore.YOU, 1);
+                alsoSaved.add(name);
+            }
+        } catch (IOException | RuntimeException ex) {
+            throw new IllegalStateException("-Ptwalso: " + alsoFolder + " doesn't load", ex);
+        }
+        SelfTest.LOG.info("[TESTWORLD] also saved: {}", alsoSaved);
     }
 }

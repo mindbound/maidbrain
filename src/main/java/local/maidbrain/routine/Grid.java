@@ -82,6 +82,20 @@ public final class Grid {
 
     public final Map<Long, Piece> cells = new LinkedHashMap<>();
 
+    /** 0.26.4: a crossing: a connector with a wire on every side, each going straight across. */
+    public static boolean crossing(@Nullable Piece p) {
+        if (p == null || !p.type.equals(CONNECTOR)) return false;
+        for (String s : p.sides) if (!WIRE.equals(s)) return false;
+        return true;
+    }
+
+    /** 0.26.4: where a wire that comes into a connector by side {@code in} goes out: across a crossing, else its other wire side (-1: none). */
+    public static int through(Piece q, int in) {
+        if (crossing(q)) return Layout.opposite(in);
+        for (int i = 0; i < 4; i++) if (i != in && WIRE.equals(q.sides[i])) return i;
+        return -1;
+    }
+
     public static long key(int x, int y) {
         return ((long) x << 32) ^ (y & 0xffffffffL);
     }
@@ -113,7 +127,8 @@ public final class Grid {
             g.put(p.startAt[0], p.startAt[1], s);
         }
         for (Connector c : p.connectors) {
-            Piece w = new Piece(CONNECTOR, CONNECTOR);
+            Piece w = g.at(c.at()[0], c.at()[1]); // 0.26.4: a second wire through the same cell: a crossing
+            if (w == null || !w.type.equals(CONNECTOR)) w = new Piece(CONNECTOR, CONNECTOR);
             w.sides[Spec.SIDES.indexOf(c.from())] = WIRE;
             w.sides[Spec.SIDES.indexOf(c.to())] = WIRE;
             g.put(c.at()[0], c.at()[1], w);
@@ -218,7 +233,19 @@ public final class Grid {
 
     private final class Reader {
         final Set<Piece> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        /** 0.26.4: a crossing's wires used (bit 1: up and down, bit 2: left and right), each once. */
+        final Map<Piece, Integer> crossed = new java.util.IdentityHashMap<>();
         final List<Problem> problems = new ArrayList<>();
+
+        boolean used(Piece q, int in) {
+            if (!crossing(q)) return seen.contains(q);
+            return (crossed.getOrDefault(q, 0) & (in % 2 == 0 ? 1 : 2)) != 0;
+        }
+
+        void use(Piece q, int in) {
+            seen.add(q);
+            if (crossing(q)) crossed.merge(q, in % 2 == 0 ? 1 : 2, (a, b) -> a | b);
+        }
         final List<Connector> connectors = new ArrayList<>();
 
         void problem(Piece p, String msg) {
@@ -234,13 +261,13 @@ public final class Grid {
                 if (q == null) return null;
                 int in = Layout.opposite(d);
                 if (q.type.equals(CONNECTOR)) {
-                    if (!WIRE.equals(q.sides[in]) || seen.contains(q)) {
+                    if (!WIRE.equals(q.sides[in]) || used(q, in)) {
                         if (!seen.contains(q)) problem(q, "this connector doesn't take a wire from that side");
                         return null;
                     }
-                    seen.add(q);
-                    int other = -1;
-                    for (int i = 0; i < 4; i++) if (i != in && WIRE.equals(q.sides[i])) other = i;
+                    use(q, in);
+                    int other = through(q, in);
+                    if (other < 0) return null;
                     connectors.add(new Connector(new int[]{nx, ny}, Spec.SIDES.get(in), Spec.SIDES.get(other)));
                     x = nx;
                     y = ny;
@@ -262,9 +289,8 @@ public final class Grid {
                 if (q == null) return null;
                 int in = Layout.opposite(d);
                 if (!q.type.equals(CONNECTOR)) return new End(nx, ny, in, q);
-                if (!WIRE.equals(q.sides[in]) || seen.contains(q) || !passed.add(q)) return null;
-                int other = -1;
-                for (int i = 0; i < 4; i++) if (i != in && WIRE.equals(q.sides[i])) other = i;
+                if (!WIRE.equals(q.sides[in]) || used(q, in) || !crossing(q) && !passed.add(q)) return null;
+                int other = through(q, in);
                 if (other < 0) return null;
                 x = nx;
                 y = ny;

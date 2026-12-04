@@ -75,6 +75,12 @@ public final class Program {
          */
         @Nullable
         public String calledHash;
+        /**
+         * 0.26.4 (Planner's ask): the called routine's own hash as saved (of its JSON as stored, as a run line's {@code hash}),
+         * the same whoever calls it and with what. Null in a routine as written.
+         */
+        @Nullable
+        public String calledRoutineHash;
 
         public Step(String kind) {
             this.kind = kind;
@@ -266,7 +272,9 @@ public final class Program {
 
     /** How many grid pieces it has: Start, steps, Else pieces, values, connectors. */
     public int pieces() {
-        int n = 1 + connectors.size();
+        java.util.Set<Long> wires = new java.util.HashSet<>(); // 0.26.4: a crossing is one piece with two connectors
+        for (Connector c : connectors) wires.add(((long) c.at()[0] << 32) ^ (c.at()[1] & 0xffffffffL));
+        int n = 1 + wires.size();
         for (Step s : allSteps()) {
             n++;
             if (s.blocks.containsKey("else")) n++;
@@ -314,7 +322,7 @@ public final class Program {
         return true;
     }
 
-    private static boolean sameValue(Value a, Value b) {
+    static boolean sameValue(Value a, Value b) {
         if (a instanceof Const && b instanceof Const) return true;
         if (a instanceof Arg && b instanceof Arg) return true; // 0.26.3
         if (a instanceof ItemValue x && b instanceof ItemValue y) return x.count == null ? y.count == null : y.count != null && sameValue(x.count, y.count);

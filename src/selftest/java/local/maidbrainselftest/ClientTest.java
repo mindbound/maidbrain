@@ -1756,8 +1756,68 @@ final class ClientTest {
                     check("routines (0.26.3): ... what would be saved has its takes", json != null && json.contains("\"takes\"") && json.contains("\"label\""), json);
                 }
                 case 4636 -> frameShot("54_routine_takes");
-                case 4640 -> mc.setScreen(null);
-                case 4660 -> {
+                // ---- 0.26.4: the editor's part 6 (the crossing, her tasks with their icons, item classes in the list) and sharing ----
+                case 4640 -> {
+                    Object s = mc.screen;
+                    @SuppressWarnings("unchecked") List<Object> palette = (List<Object>) staticField(Class.forName("local.maidbrain.client.RoutineScreen"), "PALETTE");
+                    List<String> names = new java.util.ArrayList<>();
+                    for (Object entry : palette) {
+                        Method nm = entry.getClass().getDeclaredMethod("name");
+                        nm.setAccessible(true);
+                        names.add((String) nm.invoke(entry));
+                    }
+                    check("routines (0.26.4): the palette has the Crossing", names.contains("Crossing"), names);
+                    setField(s, "takes", new java.util.ArrayList<>());
+                    local.maidbrain.routine.Grid g = (local.maidbrain.routine.Grid) field(s, "board");
+                    local.maidbrain.routine.Grid.Piece item = new local.maidbrain.routine.Grid.Piece(local.maidbrain.routine.Grid.VALUE, local.maidbrain.routine.Grid.ITEM);
+                    item.sides = local.maidbrain.routine.Spec.usualItemSides(false);
+                    item.value = "";
+                    g.put(4, 4, item);
+                    setField(s, "selected", local.maidbrain.routine.Grid.key(4, 4));
+                    call(s, "selectionChanged", new Class<?>[0]);
+                    ((net.minecraft.client.gui.components.EditBox) field(s, "valueBox")).setValue("#c:se");
+                    @SuppressWarnings("unchecked") List<String> pinned = (List<String>) field(s, "itemSpecials");
+                    check("routines (0.26.4): typing # in an item piece lists item classes above the items (#c:seeds among them)", pinned.contains("#c:seeds"), pinned);
+                }
+                case 4642 -> frameShot("55_routine_item_classes");
+                case 4644 -> {
+                    Object s = mc.screen;
+                    local.maidbrain.routine.Grid g = (local.maidbrain.routine.Grid) field(s, "board");
+                    local.maidbrain.routine.Grid.Piece work = new local.maidbrain.routine.Grid.Piece(local.maidbrain.routine.Grid.STEP, "work_as");
+                    work.sides = local.maidbrain.routine.Spec.usualSides("work_as");
+                    g.put(5, 2, work);
+                    local.maidbrain.routine.Grid.Piece task = new local.maidbrain.routine.Grid.Piece(local.maidbrain.routine.Grid.VALUE, "const");
+                    task.sides = new String[]{null, null, "out", null};
+                    task.value = "";
+                    g.put(5, 1, task);
+                    call(s, "changed", new Class<?>[]{boolean.class}, true);
+                    setField(s, "selected", local.maidbrain.routine.Grid.key(5, 1));
+                    call(s, "selectionChanged", new Class<?>[0]);
+                    @SuppressWarnings("unchecked") List<local.maidbrain.net.RoutinePayloads.Task> all = (List<local.maidbrain.net.RoutinePayloads.Task>) field(s, "taskList");
+                    var st = local.maidbrain.client.RoutineClient.state;
+                    check("routines (0.26.4): a task piece lists all her tasks, with their icons, in the item list's place (the user's suggestion)",
+                            st != null && !all.isEmpty() && all.size() == st.tasks().size(), all.size() + " of " + (st == null ? "-" : st.tasks().size()));
+                    ((net.minecraft.client.gui.components.EditBox) field(s, "valueBox")).setValue("far");
+                    @SuppressWarnings("unchecked") List<local.maidbrain.net.RoutinePayloads.Task> some = (List<local.maidbrain.net.RoutinePayloads.Task>) field(s, "taskList");
+                    check("routines (0.26.4): ... typing narrows it to the tasks whose names hold it", !some.isEmpty() && some.size() <= all.size()
+                            && some.stream().allMatch(t -> t.name().toLowerCase(java.util.Locale.ROOT).contains("far") || t.id().toLowerCase(java.util.Locale.ROOT).contains("far")),
+                            some.stream().map(local.maidbrain.net.RoutinePayloads.Task::name).toList());
+                    ((net.minecraft.client.gui.components.EditBox) field(s, "valueBox")).setValue("");
+                }
+                case 4646 -> frameShot("56_routine_task_list");
+                case 4648 -> {
+                    Object s = mc.screen;
+                    net.minecraft.client.gui.components.Button sharedB = (net.minecraft.client.gui.components.Button) field(s, "sharedB");
+                    net.minecraft.client.gui.components.Button shareB = (net.minecraft.client.gui.components.Button) field(s, "shareB");
+                    check("routines (0.26.4): Share and Shared… under the list", shareB.visible && sharedB.visible && sharedB.getMessage().getString().startsWith("Shared"),
+                            sharedB.getMessage().getString());
+                    sharedB.onPress();
+                    check("routines (0.26.4): ... Shared… shows the shared folder's routines in the list", (boolean) field(s, "sharedView")
+                            && sharedB.getMessage().getString().equals("Household"), sharedB.getMessage().getString());
+                }
+                case 4650 -> frameShot("57_routine_shared");
+                case 4660 -> mc.setScreen(null);
+                case 4680 -> {
                     SelfTest.LOG.info("[CLIENTTEST] DONE: {} passed, {} failed", pass, fail);
                     mc.stop();
                 }

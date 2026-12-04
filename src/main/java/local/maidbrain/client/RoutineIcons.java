@@ -16,7 +16,7 @@ public final class RoutineIcons {
     private RoutineIcons() {}
 
     public static final ResourceLocation ATLAS = MaidBrain.id("textures/gui/routine_icons.png");
-    static final int ATLAS_W = 256, ATLAS_H = 80; // 0.26.3: a fifth row (Return, Call, Arg)
+    static final int ATLAS_W = 256, ATLAS_H = 80; // 0.26.3: a fifth row (Return, Call, Arg; 0.26.4: Crossing)
 
     /** The glyphs, in the atlas's order (atlas_px.py prints this list). */
     static final String[] NAMES = {"Start", "If", "Else", "Repeat", "While", "Wait until", "Try", "Stop", "Return", "Go to", "Come to you", "Stay", "Work as", "Until",
@@ -24,7 +24,7 @@ public final class RoutineIcons {
             "Hours", "Arg", "True", "False", "Number", "in bag", "in containers", "hostiles in sight", "health", "food", "time", "raining", "season",
             "master near", "place exists", "favorability", "last step worked", "loop count", "last step why", "containers known", "looked in ago",
             "room at", "ripe at", "crops at", "crops seen ago", "+", "-", "×", "÷", "=", "≠", "<", "≤", ">", "≥", "and", "or", "not", "Connector",
-            "Connector (turn)"};
+            "Connector (turn)", "Crossing"};
     static final Map<String, Integer> INDEX = new HashMap<>();
 
     /** Operators as the routine's JSON writes them, to their glyphs. */

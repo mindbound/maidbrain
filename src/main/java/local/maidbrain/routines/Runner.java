@@ -630,6 +630,7 @@ public final class Runner {
         flat(call[0].blocks.getOrDefault("steps", List.of()), body);
         com.google.gson.JsonObject o = new com.google.gson.JsonObject();
         o.addProperty("routine", call[0].called());
+        if (call[0].calledRoutineHash != null) o.addProperty("hash", call[0].calledRoutineHash); // 0.26.4 (Planner's ask): as saved
         if (call[0].calledHash != null) o.addProperty("steps_hash", call[0].calledHash);
         o.addProperty("line", body.indexOf(step) + 1);
         return o;

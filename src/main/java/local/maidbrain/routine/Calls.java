@@ -133,7 +133,8 @@ public final class Calls {
             substitute(body, names);
             s.params.put("routine", new Const(f.name()));
             s.blocks.put("steps", body);
-            s.calledHash = hash8(ProgramJson.stepsOnly(callee));
+            s.calledHash = hash8(ProgramJson.stepsOnly(callee)); // of its steps with the names it was given written in
+            s.calledRoutineHash = hash8(f.json()); // 0.26.4: of the routine as saved, the same for every caller
             stack.add(f.name());
             fillSteps(body, rs, stack);
             stack.removeLast();
