@@ -231,3 +231,20 @@ it), and the harvest calling it twice.
 - The names `takes`, `with`, `arg`, `call`. (Core; the lead if he has a wish)
 - The order of kinds when a class holds more than was asked: most first (my choice). (Core, if another order
   is what the container steps would do anyway: then that, written down)
+
+## 8. As built
+
+**0.26.2 (Core, d7c7c61, 2026-12-04): item classes, section 1, as drafted.** Core's answers to section 7, agreed
+by the lead: arguments worked out once at the call; no `food` class for now (`#c:foods` covers it); the names as
+written; the kinds most first and then by id, and the container steps changed to do so (they took in slot order,
+which her memory does not keep); deleting or changing a routine others call warns and is allowed.
+- A bare `"#c:seeds"` as a step's items means all of the class, as a bare item's name means all of that item
+  (section 3's row "as `all`, `taken` are" was badly put; nothing is an error there).
+- A Take of a class is done in one round (no second round for loose matches).
+- A Hand over of a class gives one step for each kind and writes one entry for the class.
+- Checked in Planner's workspace with `planner/experiments/testworld/routines/by-class.json` (twelve harvests):
+  taken as it is, every run done, the lines as asked (`got` by real item). One thing found: a Take by class
+  opens every container she knows at the place, where a Take of the item opens only the one her memory names.
+
+**0.26.3 (Core, in work): calls, `takes`, `arg`, Return.** The editor's parts move to 0.26.4.
+

@@ -36,7 +36,7 @@ The second, as run (the third alike with its own terms and `-Ptwbutterflies=4`):
 
 `routines/` holds the routines Planner wrote for the scene (`-Ptwroutine=/absolute/path.json`, since 0.26.0):
 `guarded.json` (a Try round the Take and the Store, a look round when she knows no crops at the Field, Work as until
-nothing is ripe, notes) and `failures.json` (a failed Take inside a Try, before an If, and bare; a value that cannot
+nothing is ripe, notes), `by-class.json` (0.26.2: seeds and crops by their classes) and `failures.json` (a failed Take inside a Try, before an If, and bare; a value that cannot
 be worked out; each `else` stays a length that names the key it read). What they showed: `planner/step-models.md`,
 "0.26.0 in the test world".
 
@@ -53,6 +53,8 @@ unless said):
 Runs of 0.26.1 (2026-12-04, 00:13; the same place): `harvest-2026-12-04_00-13-12` (`failures.json`),
 `_00-13-51` (`guarded.json`, seed 3, `-Ptwtopup=1500`), `_00-14-42` (version 8, seed 1, `-Ptwtopup=1500`) and
 `_00-16-25` (the lead's version 9, six harvests).
+
+Run of 0.26.2 (2026-12-04, 10:25): `harvest-2026-12-04_10-25-22` (`by-class.json`, `-Ptwtopup=1500`).
 
 The harvest runs, as run:
 

@@ -740,6 +740,14 @@ Three asks of Planner's after 0.26.0, all in lines:
 - In the test world's truth: a `topup` line for each top-up of butterflies (`run`, `butterflies_before`,
   `butterflies_added`), with `-Ptwtopup=N`.
 
+### 0.26.2 (Core, 2026-12-04; commit d7c7c61; read and checked at 10:25)
+
+Item classes (`planner/routines-calls-and-classes-spec.md`, section 1). One change to a line, as asked there:
+- **A step moved by class has one `kinds` entry for the class:** `item` is the class (`"#c:seeds"`), `asked`,
+  `believed` and `age`, `found` (a Take) and `moved` are totals over its kinds, and **`got`** holds the real
+  items and how many of each (`{"minecraft:wheat_seeds": 16}`). A run's `items` stay by real item.
+- Seen in 35 steps of one run in the test world; `got` adds up to `moved` in each (the reader checks it).
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

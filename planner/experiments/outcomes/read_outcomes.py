@@ -26,6 +26,8 @@ How it reads, where the lines leave a choice:
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
+  - 0.26.2 (item classes): a `kinds` entry whose item is a class (`#c:seeds`) says in `got` which real items it
+    came to, and those add up to what was moved; `got` on anything but a class is counted wrong;
   - 0.26.0 (routines phase 3): a failed step that a Try or the piece after it took says `caught`, and a failed step
     with no `caught` in a run that is done is counted wrong; a Work as with an `until` says how it `ended` and
     whether it was `passed`; a run says `steps_hash` and, when her hands held anything, `hands`;
@@ -237,6 +239,17 @@ def check_step(o, ids, bad, want, edge=None):
             bad.append("moved %d of %s where %d were found" % (k["moved"], k.get("item"), k["found"]))
         if is_int(k.get("asked")) and k["asked"] > 0 and is_int(k.get("moved")) and k["moved"] > k["asked"]:
             bad.append("moved %d of %s where %d were asked" % (k["moved"], k.get("item"), k["asked"]))
+        # 0.26.2: a class of items (an item tag, written with a #) is one kind; `got` says the real items it came to
+        is_class = isinstance(k.get("item"), str) and k["item"].startswith("#")
+        if is_class or "got" in k:
+            want("got", is_counts, where=k, must=is_int(k.get("moved")) and k["moved"] > 0)
+            if not is_class:
+                bad.append("got on %s, which is no class" % k.get("item"))
+            elif isinstance(k.get("got"), dict) and is_int(k.get("moved")):
+                if any(isinstance(g, str) and g.startswith("#") for g in k["got"]):
+                    bad.append("a class inside got")
+                elif sum(v for v in k["got"].values() if is_int(v)) != k["moved"]:
+                    bad.append("got adds up to %d of %s where %d were moved" % (sum(k["got"].values()), k["item"], k["moved"]))
     if twice(o):
         bad.append("the same kind twice (the step's start was recorded twice: a kind's believed and the moved summed over kinds are not to be trusted)")
     if "boxes" in o or "opened" in o or "known" in o:
@@ -505,6 +518,17 @@ def reading(lines, show):
             key[0], key[1], key[2], len(rs), c["done"], c["failed"], c["cancelled"] + c["stopped"],
             "median %d" % statistics.median(active) if active else "none"))
     print("\nErrands: " + ", ".join("%s %d" % kv for kv in Counter(o.get("errand") for o in errands).most_common()))
+    classes = [(o, k) for o in lines if o.get("kind") == "step" for k in (o.get("kinds") or [])
+               if isinstance(k, dict) and isinstance(k.get("item"), str) and k["item"].startswith("#")]
+    if classes:
+        print("\nItem classes (0.26.2): %d steps moved by class" % len(classes))
+        for c in sorted(set(k["item"] for _, k in classes)):
+            mine = [(o, k) for o, k in classes if k["item"] == c]
+            got = Counter()
+            for _, k in mine:
+                got.update(k.get("got") or {})
+            print("  %-16s %s; came to %s" % (c, ", ".join("%s %d" % kv for kv in Counter(o["op"] for o, _ in mine).most_common()),
+                                            ", ".join("%d %s" % (n, i) for i, n in got.most_common()) or "nothing"))
     taken = [o for o in lines if o.get("kind") == "step" and "caught" in o]
     untils = [o for o in lines if o.get("kind") == "step" and o.get("op") == "work_as" and o.get("until")]
     if taken or untils:

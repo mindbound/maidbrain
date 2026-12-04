@@ -25,6 +25,10 @@ self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 
 2026-12-01 the 58 (0 wrong both times), on 2026-12-02 the 65 and in the evening the 85 (0 wrong both times;
 the first marks, `gain_at` and version line of play among them).
 
+Since 0.26.2 a step can move a class of items (an item tag, `#c:seeds`): its `kinds` entry names the class and
+says in `got` which real items it came to. The reader checks that `got` adds up to what was moved and prints what
+each class came to.
+
 Since 0.26.0 (routines phase 3) a failed step says what took its failure (`caught`), a Work as with an until says
 how it `ended` and whether it was `passed`, and a run says `steps_hash` and, when her hands held anything, `hands`.
 The reader checks these, counts a failed step with no `caught` in a run that is done as wrong, and prints a few

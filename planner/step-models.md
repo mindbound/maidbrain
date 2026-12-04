@@ -955,3 +955,41 @@ clean) and run in the test world first: six runs done, 606 to 652 ticks each, Wo
 on her at the end. For the models it changes what the lead's harvests show: the Work as step's length becomes
 something to predict (the first check after her last cut), and late crops are no longer seen in play.
 
+## 0.26.2 in the test world (2026-12-04, 10:25)
+
+Item classes, built by Core from section 1 of `planner/routines-calls-and-classes-spec.md` (d7c7c61). One run
+in the workspace: "Harvest by class" (`planner/experiments/testworld/routines/by-class.json`: takes 16 of
+`#c:seeds` when she carries fewer, works until nothing is ripe, stores all `#c:crops` at the bunker and all
+`#c:seeds` at the storage room), twelve harvests, the top-up 1,500 ticks in. The scene has one kind of each
+class (Wheat Seeds, Wheat), so this checks the class's path end to end, not the order of kinds; that Core
+tested itself (14 of `#c:seeds` from 12, 5 and 3: 12 then 2).
+
+**Said before the lines were read (10:25):**
+
+1. The routine is taken as it is, and every run is done.
+2. The Take's line has one `kinds` entry: `#c:seeds`, asked 16, moved 16, `got` 16 Wheat Seeds; 17 or 18 ticks
+   at the chest with one opened, as for the item.
+3. Each Store has one entry for its class with `got` by real item; the run's `items` are by real item.
+4. She takes every run (she stores all her seeds, so she always carries fewer than 16).
+5. Runs of 600 to 700 ticks, Work as ended by its until or passed, as version 9's.
+6. The reader finds nothing wrong.
+
+**Scored (10:26):**
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | Taken as it is, every run done | twelve of twelve | held |
+| 2 | The Take: one entry, `#c:seeds`, 16 asked and moved, `got` 16 Wheat Seeds; one chest, 17 or 18 ticks | the entry as said; **two chests opened, 48 or 49 ticks, every run** | half: the line held, the time missed |
+| 3 | Each Store one entry with `got`; the run's `items` by real item | so | held |
+| 4 | She takes every run | twelve Takes | held |
+| 5 | Runs of 600 to 700 ticks; Work as by its until, or passed | 592 to 810, and 238 where the Work as was passed; eleven by the until, one passed | half |
+| 6 | The reader finds nothing wrong | none | held |
+
+- **Classes work end to end:** taken, counted, stored and written as said; the 53 Wheat her lines gained are
+  the 53 the truth found in the bunker, and she ended with nothing on her.
+- **A Take by class opens every container she knows at the place** (two of two, 48 or 49 ticks, twelve of
+  twelve) where the Take of the item opens the one her memory names (one, 17 or 18). Her memory was read: the
+  line says she believed 64 there. Thirty ticks a run, and more at a place with more boxes. Asked of Core
+  whether it is meant.
+- The reader knows `got` and checks that it adds up to what was moved.
+

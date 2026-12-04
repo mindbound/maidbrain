@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-04, 09:11 (the lead decided: a called routine gets an early way out, and as a piece of its own; the 0.26.2 spec now has Return, which ends the routine it stands in, beside Stop, which ends the run as today).
+Last updated: 2026-12-04, 10:26 (0.26.2, item classes, read and checked in the test world: built as the spec says; one thing found, a Take by class opens every container she knows; Core's answers to the spec's open points are in).
+Before that: 2026-12-04, 09:11 (the lead decided: a called routine gets an early way out, and as a piece of its own; the 0.26.2 spec now has Return, which ends the routine it stands in, beside Stop, which ends the run as today).
 Before that: 2026-12-04, 00:19 (0.26.1 read and checked: the three asks are built; Harvest Time with an until made for the lead as version 9; the 0.26.2 spec drafted: `planner/routines-calls-and-classes-spec.md`).
 Before that: 2026-12-03, 19:06 (0.26.0 read and checked in the test world: the spec is built as written and works; with an until she brings in about the same Wheat in a little over half the time; three small things asked of Core).
 Before that: 2026-12-03, 16:51 (why `gain` under-read with a full bag: what she picks up past her backpack's slots goes to her hands, which the log does not count; the lead's Harvest Time with all seeds stored, checked in the test world and handed to him).
@@ -914,6 +915,15 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
         Planner; two pieces, since each then means one thing wherever it stands and nothing that exists
         changes). The checker warns where a call reaches a Stop.** Five points open (its section 7), one of them the lead's: whether deleting or changing a
         routine others call is refused or allowed with a warning.
+      - **Core's answers to the spec (09:21, agreed by the lead):** arguments worked out once at the call; no
+        `food` class for now; the names as written; kinds most first, then by id (the container steps changed
+        to it); deleting or changing a routine others call warns and is allowed. Classes are 0.26.2, calls and
+        Return 0.26.3, the editor's parts 0.26.4.
+      - **0.26.2 (Core, d7c7c61, 10:19): item classes.** Checked at 10:25 with a routine of Planner's
+        (`by-class.json`), guesses first: taken as it is, twelve runs done, the lines as asked (`got` by real
+        item; the reader checks it). **Found: a Take by class opens every container she knows at the place (two
+        chests, 48 or 49 ticks) where a Take of the item opens the one her memory names (17 or 18).** Asked of
+        Core whether it is meant.
       - **Planner's workspace:** the mod and its test code compile there with the jars staged from
         `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
@@ -1177,7 +1187,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796368260000 on 2026-12-04).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796372820000 on 2026-12-04).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
