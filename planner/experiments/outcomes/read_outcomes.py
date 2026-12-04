@@ -26,6 +26,8 @@ How it reads, where the lines leave a choice:
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
+  - 0.26.4: `call` also says `hash`, the called routine's own hash as saved, the same whoever calls it and with
+    what; from that version on every `call` has it, and one routine has one all through a run;
   - 0.26.3 (calls): a step inside a called routine says `call` (the routine, the hash of its steps as called, the
     step's line in it), and the `def` of a routine that calls others carries `expanded`, the routine as it ran
     with every call filled in, each with its `called_hash`;
@@ -48,6 +50,7 @@ A log of real play holds coordinates of the lead's base: such a file stays out o
 import argparse
 import glob
 import json
+import re
 import os
 import statistics
 import sys
@@ -222,6 +225,8 @@ def check_step(o, ids, bad, want, edge=None):
         if not (isinstance(c, dict) and isinstance(c.get("routine"), str) and c["routine"]
                 and isinstance(c.get("steps_hash"), str) and c["steps_hash"] and is_int(c.get("line")) and c["line"] > 0):
             bad.append("call is %r" % (c,))
+        elif "hash" in c and not (isinstance(c["hash"], str) and c["hash"]):  # 0.26.4: the called routine's own hash, as saved
+            bad.append("call.hash is %r" % (c["hash"],))
     if "caught" in o:  # 0.26.0: a failed step of a routine that a Try or the piece after it took
         want("caught", lambda v: v in CAUGHT)
         if o.get("outcome") != "failed":
@@ -567,9 +572,11 @@ def reading(lines, show):
         print("\nCalls (0.26.3): %d steps inside called routines" % len(called))
         for name in sorted(set(o["call"].get("routine") for o in called)):
             mine = [o for o in called if o["call"].get("routine") == name]
-            print("  %-16s %3d steps (%s); called in %d ways (by the hash of its steps as called)%s" % (
+            saved = set(o["call"]["hash"] for o in mine if o["call"].get("hash"))
+            print("  %-16s %3d steps (%s); called in %d ways (by the hash of its steps as called)%s%s" % (
                 name, len(mine), ", ".join("%s %d" % kv for kv in Counter(o.get("op") for o in mine).most_common()),
                 len(set(o["call"].get("steps_hash") for o in mine)),
+                "; saved %s (by its own hash, 0.26.4)" % ("one way" if len(saved) == 1 else "%d ways" % len(saved)) if saved else "",
                 "; failed %d" % sum(1 for o in mine if o.get("outcome") == "failed") if any(o.get("outcome") == "failed" for o in mine) else ""))
     taken = [o for o in lines if o.get("kind") == "step" and "caught" in o]
     untils = [o for o in lines if o.get("kind") == "step" and o.get("op") == "work_as" and o.get("until")]
@@ -680,12 +687,23 @@ def main():
     seen = defaultdict(set)
     done_runs = {(o["_file"], o["id"]) for o in lines if o.get("kind") == "run" and o.get("outcome") == "done" and isinstance(o.get("id"), str)}
     since_0260 = {o["_file"] for o in lines if o.get("kind") == "run" and "steps_hash" in o}
+    mod = {}  # the mod's version that wrote the lines from here on, by file (its `version` lines)
+    own = {}  # (file, run, called routine) -> its own hash: one routine is saved one way while a run goes
     for o in lines:
+        if o.get("kind") == "version" and isinstance(o.get("mod"), str):
+            mod[o["_file"]] = tuple(int(x) for x in re.findall(r"\d+", o["mod"])[:3])
         bad = check(o, all_ids[o["_file"]] if o.get("kind") == "feedback" else by_file[o["_file"]], edge.get(o["_file"]))
         # 0.26.0: a routine's run goes on past a failed step only when something took the failure, and the line says what
         if (o.get("kind") == "step" and o.get("outcome") == "failed" and "caught" not in o and o["_file"] in since_0260
                 and (o["_file"], o.get("in")) in done_runs):
             bad.append("failed with nothing to take it, in a run that is done")
+        # 0.26.4: a step inside a call says the called routine's own hash, the same all through a run
+        if o.get("kind") == "step" and isinstance(o.get("call"), dict):
+            h = o["call"].get("hash")
+            if h is None and mod.get(o["_file"], (0,)) >= (0, 26, 4):
+                bad.append("call with no hash of the called routine as saved")
+            elif isinstance(h, str) and own.setdefault((o["_file"], o.get("in"), o["call"].get("routine")), h) != h:
+                bad.append("call.hash %s, and %s earlier in this run for the same routine" % (h, own[(o["_file"], o.get("in"), o["call"].get("routine"))]))
         if o.get("kind") not in ("def", "version") and isinstance(o.get("id"), str):
             if o["id"] in seen[o["_file"]]:
                 bad.append("the id is in the file twice")

@@ -1071,3 +1071,51 @@ fails; the `else` stays 30); a stay of 40; Give up (stays 10, then a Stop); and 
 Both held (12:19): `limit`, "with its calls filled in it has 277 pieces; a routine may have 200"; and `bad_call`,
 "takes values: it can only be called from another routine". The reader finds nothing wrong in either.
 
+## 0.26.4 in the test world (2026-12-04, 15:44)
+
+Core's 0.26.4 (cab9403) has the editor's last parts, sharing between worlds, and Planner's three asks: the scene's
+`-Ptwalso`, `call.hash` (the called routine's own hash as saved), and the skill's line on 20 ticks. The same
+routines as at 12:11, now with the scene's own setting. Said before the runs, from the commit and the code:
+
+1. `-Ptwalso` loads the five called routines with no patch of Planner's; the manifest says `also` and
+   `also_saved` with five names; twelve runs done, and the lines as at 12:11 (stays of 50, 30, 40 and 20; the
+   class Take one box, 17 to 19 ticks, from the second run; the failed Take taken by the Try).
+2. Every step inside a call has `call.hash`: five values for the five routines; the two calls of Put away share
+   one `hash` and keep two `steps_hash`.
+3. The run's `steps_hash` is no longer 1f4db38b for the same routines: the filled-in steps now carry each
+   call's `called_routine_hash`, and the run's hash is taken over them.
+4. With one called routine saved again with only `notes` added (its steps the same): its `call.hash` changes,
+   as it should; its `call.steps_hash` stays; **and the run's `steps_hash` changes too, which it should not**
+   (it is the hash of what ran, made in 0.26.0 so that notes and layout do not split a routine's history).
+5. The reader as committed finds nothing wrong (it lets a key it does not know in `call` pass).
+
+**Scored (15:48):** all five held.
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | `-Ptwalso` loads the five; the manifest says so; the lines as at 12:11 | so (the manifest has them under `settings`) | held |
+| 2 | `call.hash` on every step inside a call; Put away one `hash`, two `steps_hash` | 84 of 84; five hashes | held |
+| 3 | The run's `steps_hash` is no longer 1f4db38b | 996c2fca | held |
+| 4 | Notes added to Put away: its `hash` changes, its `steps_hash` stays, the run's `steps_hash` changes | 6acda227 to 70779f5b; the same two; 996c2fca to 9a3cc4ae | held |
+| 5 | The reader as committed finds nothing wrong | none | held |
+
+- **The three asks are built as asked.**
+- **Found: a run's `steps_hash` now moves with a called routine's notes and layout.** 0.26.4 writes each
+  filled call's `called_routine_hash` (the called routine as saved, layout and notes in) into the filled-in
+  steps, and the run's `steps_hash` is taken over those. So a note added to Put away, or one of its pieces
+  moved on the grid, gives every routine that calls it a new `steps_hash` and a new `def`, though what runs is
+  the same. The hash was made in 0.26.0 to be "the same while only its notes or its layout change"
+  (`Outcomes`, where the run's line is written). It also made the same routines' hash differ between 0.26.3
+  and 0.26.4.
+- **Checked with the mod's own classes** (`planner/experiments/testworld/StepsHashAgain.java`): worked out
+  again from each `def`'s `expanded` with the called routines' own hashes left out, the three runs (0.26.3;
+  0.26.4; 0.26.4 with the note) all give 1f4db38b. So leaving that one field out of what the hash is taken
+  over mends it, and keeps `call.hash` on the lines.
+- No line of play is touched: the game has 0.25.3, and no routine there calls another.
+- The reader knows `call.hash`: from 0.26.4 on every `call` has it, and one routine has one all through a
+  run. Both checks were tried on lines broken by hand and fire.
+
+### Asked of Core with it (15:49)
+
+Leave `called_routine_hash` out of what a run's `steps_hash` (and the `def`'s) is taken over.
+

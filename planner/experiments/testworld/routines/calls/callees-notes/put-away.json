@@ -1,0 +1,59 @@
+{
+ "routine": "Put away",
+ "takes": [
+  {
+   "name": "what",
+   "type": "item"
+  },
+  {
+   "name": "where",
+   "type": "place"
+  }
+ ],
+ "notes": {
+  "achieves": "nothing of that kind left on her"
+ },
+ "steps": [
+  {
+   "do": "if",
+   "when": {
+    "=": [
+     {
+      "in_bag": {
+       "arg": "what"
+      }
+     },
+     0
+    ]
+   },
+   "then": [
+    {
+     "do": "return"
+    }
+   ]
+  },
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "store",
+     "items": {
+      "item": {
+       "arg": "what"
+      },
+      "count": "all"
+     },
+     "place": {
+      "arg": "where"
+     }
+    }
+   ],
+   "else": [
+    {
+     "do": "stay",
+     "hours": 0.02
+    }
+   ]
+  }
+ ]
+}

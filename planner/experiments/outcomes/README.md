@@ -25,6 +25,9 @@ self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 
 2026-12-01 the 58 (0 wrong both times), on 2026-12-02 the 65 and in the evening the 85 (0 wrong both times;
 the first marks, `gain_at` and version line of play among them).
 
+Since 0.26.4 a step inside a called routine also says the routine's own hash as saved (`call.hash`). The reader
+wants it on every such step from that version on, and one hash for one routine all through a run.
+
 Since 0.26.3 a routine can call others. A step inside a called routine says `call`, and the `def` of a routine that
 calls carries `expanded`, the routine as it ran. The reader checks both and counts the steps under each called
 routine.

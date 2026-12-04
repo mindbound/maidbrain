@@ -67,6 +67,13 @@ without butterflies: both Put aways return), `_12-12-42` (`gone.json`), `_12-13-
 `_12-17-54` (`too-large.json` with `long/`: three calls of 45 stays, 277 pieces filled in), `_12-18-49`
 (`callees/put-away.json` run by itself).
 
+Runs of 0.26.4 (2026-12-04, 15:45): `-Ptwalso` is the scene's own setting now (Core built it as asked; the patch to
+the scratch copy is gone). `harvest-2026-12-04_15-45-43` (`with-calls.json` and `callees/`, 12 harvests) and
+`_15-46-24` (the same with `callees-notes/`, where Put away has `notes` added and nothing else changed).
+`StepsHashAgain.java` works a run's `steps_hash` out again from its `def` line with the mod's own classes, once as
+the mod does and once with the called routines' own hashes left out (how to compile and run is at its top): the
+check behind the find that a run's `steps_hash` moves with a called routine's notes.
+
 The harvest runs, as run:
 
     gradle --no-daemon runTestworld -Pscene=harvest -Ptwharvests=12 -Ptwgap=3000 -Ptwafter=500 -Ptwbutterflies=2

@@ -261,6 +261,10 @@ move to 0.26.4.
   the names it was given filled in, not of the routine as saved. Two calls of one routine with other names have
   two hashes.
 - The class Take's fault found with 0.26.2 was a bug and is fixed: a class is done when it has its count.
+- **0.26.4 (cab9403):** `call.hash` on the lines and `called_routine_hash` in the filled-in JSON are the called
+  routine's own hash as saved, the same for every caller and argument. The README says what the other hash is
+  of. **One find (15:48):** the run's `steps_hash` is taken over the filled-in steps with `called_routine_hash`
+  in them, so it moves when a called routine's notes or layout change; asked of Core to leave that field out.
 - Checked in Planner's workspace with the routines in `planner/experiments/testworld/routines/calls/` (twelve
   harvests and five short runs; `planner/step-models.md`, "0.26.3 in the test world"): all as built, the four
   ways a run fails before its first step among them (`routine_gone`, `bad_call` twice, `limit`).

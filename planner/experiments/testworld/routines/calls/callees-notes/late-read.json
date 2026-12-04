@@ -1,0 +1,6 @@
+{"routine": "Late read",
+ "takes": [{"name": "n", "type": "number"}],
+ "steps": [
+  {"do": "store", "items": {"item": "#c:seeds", "count": "all"}, "place": "storage room"},
+  {"do": "if", "when": {">=": [{"arg": "n"}, 16]},
+   "then": [{"do": "stay", "hours": 0.05}], "else": [{"do": "stay", "hours": 0.07}]}]}

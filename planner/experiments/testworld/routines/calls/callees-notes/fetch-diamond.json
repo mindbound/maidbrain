@@ -1,0 +1,2 @@
+{"routine": "Fetch diamond",
+ "steps": [{"do": "take", "items": {"item": "Diamond", "count": 1}, "place": "storage room"}]}

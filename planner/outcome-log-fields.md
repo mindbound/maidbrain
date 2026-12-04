@@ -765,6 +765,23 @@ Seen in the test world: 84 steps inside five called routines, the keys `routine_
 with no step, a failed step inside a call taken by a Try round the call (`caught: "try"`). A Return and a Stop
 leave no line. Not in a line: the called routine's own hash, the same whoever calls (asked, if cheap).
 
+### 0.26.4 (Core, 2026-12-04; commit cab9403; read and checked at 15:45)
+
+| Field | On | Says |
+|---|---|---|
+| `call.hash` | a step inside a called routine | the called routine's own hash as saved (of its JSON as stored, as a run's `hash` is): the same whoever calls it and with what, and it changes with its notes and layout as a run's `hash` does |
+| `called_routine_hash` | a filled call in a `def`'s `expanded` | the same hash, beside `called_hash` |
+
+To count a called routine's steps across its callers: by `call.hash` for the routine exactly as saved, by
+`call.steps_hash` for the same steps with the same names given, by `call.routine` and `call.line` loosely.
+
+**Not right yet (found 15:48, asked of Core):** a run's `steps_hash` is taken over the filled-in steps with
+`called_routine_hash` in them, so for a routine that calls others it changes when a called routine's notes or
+layout change, and it differs between 0.26.3 and 0.26.4 for the same routines. Until that is mended, runs of a
+routine with calls are grouped by working the hash out again without that field
+(`planner/experiments/testworld/StepsHashAgain.java`), not by the line's `steps_hash`. A routine that calls
+nothing is not touched.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by
