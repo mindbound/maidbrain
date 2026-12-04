@@ -1119,3 +1119,40 @@ routines as at 12:11, now with the scene's own setting. Said before the runs, fr
 
 Leave `called_routine_hash` out of what a run's `steps_hash` (and the `def`'s) is taken over.
 
+## 0.26.5 in the test world (2026-12-04, 16:51)
+
+Core's 0.26.5 (72714bb) leaves each filled call's `called_routine_hash` out of what a run's `steps_hash` is taken
+over, and makes an imported shared routine the next version of the one of its name (the lead's choice). Three
+runs of four harvests each, with butterflies so that Put away has steps on the lines: the called routines as
+they are, with notes added to Put away, and with Put away laid out on the grid (`callees-laid-out/`, made with
+the mod's own `Layout.fit`; its steps the same). Said before the runs:
+
+1. The run's `steps_hash`, and its `def`'s, is 1f4db38b in all three, as on 0.26.3.
+2. Put away's `call.hash` is 6acda227 as it is, 70779f5b with the notes (both as on 0.26.4), and a third value
+   laid out; the other four routines keep theirs.
+3. `call.steps_hash` is the same in all three (the two of Put away: 9b17a09b, 8eaf9dda).
+4. `call.hash` is still on every step inside a call, and `called_routine_hash` still in `expanded`.
+5. `StepsHashAgain`: the line's hash, the hash worked out again, and the one with the called routines' own
+   hashes left out are one value in every run.
+6. The reader finds nothing wrong; the lines otherwise as before (stays of 50, 30, 40, 20; the Take one box
+   from the second run; the failed Take taken by the Try).
+
+**Scored (16:54):** all six held.
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | The run's `steps_hash` and its `def`'s: 1f4db38b in all three | so | held |
+| 2 | Put away's `call.hash`: 6acda227, 70779f5b with the notes, a third laid out; the others keep theirs | 6acda227, 70779f5b, 90e5f74f; so | held |
+| 3 | `call.steps_hash` the same in all three | so | held |
+| 4 | `call.hash` on every step inside a call; `called_routine_hash` in `expanded` | 28 of 28 in each; so | held |
+| 5 | `StepsHashAgain`: one value in every run | 1f4db38b three times | held |
+| 6 | The reader finds nothing wrong; the lines as before | so | held |
+
+- **The find of 15:48 is mended.** A run's `steps_hash` is of what ran again: the same on 0.26.3 and 0.26.5,
+  and the same whether a called routine has notes or cells or neither. `call.hash` moves with both, as a
+  run's `hash` does.
+- **Only lines written by 0.26.4 by a routine that calls others carry the other hash.** There are none in play
+  (the game has 0.25.3). `StepsHashAgain` built against 0.26.5 gives such a run the mended hash from its
+  `def` line (the 15:45 run: the line says 996c2fca, worked out again 1f4db38b).
+- Nothing asked of Core this time.
+

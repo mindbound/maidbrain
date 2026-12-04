@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-04, 15:49 (0.26.4 read and checked: Planner's three asks are built as asked; one find, a run's `steps_hash` now moves with a called routine's notes and layout, asked of Core).
+Last updated: 2026-12-04, 16:54 (0.26.5 checked: the `steps_hash` find is mended, the hash is of what ran again; a shared routine imported under a name the world has is now its next version).
+Before that: 2026-12-04, 15:49 (0.26.4 read and checked: Planner's three asks are built as asked; one find, a run's `steps_hash` now moves with a called routine's notes and layout, asked of Core).
 Before that: 2026-12-04, 12:20 (0.26.3, calls and Return, read and checked in the test world: built as the spec says, fourteen of fourteen said things held; the class Take's fault was a bug and is fixed).
 Before that: 2026-12-04, 10:26 (0.26.2, item classes, read and checked in the test world: built as the spec says; one thing found, a Take by class opens every container she knows; Core's answers to the spec's open points are in).
 Before that: 2026-12-04, 09:11 (the lead decided: a called routine gets an early way out, and as a piece of its own; the 0.26.2 spec now has Return, which ends the routine it stands in, beside Stop, which ends the run as today).
@@ -945,11 +946,15 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
         note added to a called routine gives its callers' runs a new `steps_hash`; left out, the hash is the
         same in 0.26.3, in 0.26.4 and with the note (`planner/experiments/testworld/StepsHashAgain.java`).
         No line of play is touched. The reader knows `call.hash`.
+      - **0.26.5 (Core, 72714bb, 16:29): the find mended.** Checked at 16:52, guesses first; all six held.
+        Three runs (the called routines as they are, Put away with notes, Put away laid out on the grid): the
+        run's `steps_hash` is 1f4db38b in each, as on 0.26.3; Put away's `call.hash` differs in each, as it
+        should. Only lines a 0.26.4 game wrote for a routine with calls carry the other hash; none in play.
       - **Sharing (0.26.4) as a way to hand the lead a routine:** a `.json` in the game's
         `config/maidbrain/routines` shows under Shared... in the editor and a click imports it, checked as a
-        save is. Where the world has a routine of that name it comes in beside it as "Name (2)", not as its
-        next version; pasting into the JSON view stays the way to continue a routine's history. Planner
-        does not write into the instance: the lead copies the file there.
+        save is. Where the world has a routine of that name it becomes that routine's next version from
+        0.26.5 on (the lead's choice; its History keeps the one before; 0.26.4 put it beside it as
+        "Name (2)"). Planner does not write into the instance: the lead copies the file there.
       - **Planner's workspace:** the mod and its test code compile there with the jars staged from
         `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
@@ -1213,7 +1218,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796392140000 on 2026-12-04).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796396070000 on 2026-12-04).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

@@ -74,6 +74,11 @@ the scratch copy is gone). `harvest-2026-12-04_15-45-43` (`with-calls.json` and 
 the mod does and once with the called routines' own hashes left out (how to compile and run is at its top): the
 check behind the find that a run's `steps_hash` moves with a called routine's notes.
 
+Runs of 0.26.5 (2026-12-04, 16:52; the find mended), four harvests each with two butterflies:
+`harvest-2026-12-04_16-52-09` (`callees/`), `_16-52-50` (`callees-notes/`) and `_16-53-30` (`callees-laid-out/`,
+where Put away has a grid layout from the mod's own `Layout.fit` and nothing else changed). The run's `steps_hash`
+is 1f4db38b in all three, as on 0.26.3; Put away's `call.hash` is different in each.
+
 The harvest runs, as run:
 
     gradle --no-daemon runTestworld -Pscene=harvest -Ptwharvests=12 -Ptwgap=3000 -Ptwafter=500 -Ptwbutterflies=2

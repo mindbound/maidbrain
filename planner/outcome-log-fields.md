@@ -775,12 +775,14 @@ leave no line. Not in a line: the called routine's own hash, the same whoever ca
 To count a called routine's steps across its callers: by `call.hash` for the routine exactly as saved, by
 `call.steps_hash` for the same steps with the same names given, by `call.routine` and `call.line` loosely.
 
-**Not right yet (found 15:48, asked of Core):** a run's `steps_hash` is taken over the filled-in steps with
-`called_routine_hash` in them, so for a routine that calls others it changes when a called routine's notes or
-layout change, and it differs between 0.26.3 and 0.26.4 for the same routines. Until that is mended, runs of a
-routine with calls are grouped by working the hash out again without that field
-(`planner/experiments/testworld/StepsHashAgain.java`), not by the line's `steps_hash`. A routine that calls
-nothing is not touched.
+**A fault in 0.26.4 only (found 15:48, mended in 0.26.5, 72714bb, checked 16:54):** in 0.26.4 a run's
+`steps_hash` was taken over the filled-in steps with `called_routine_hash` in them, so for a routine that calls
+others it changed when a called routine's notes or layout changed, and it differed from 0.26.3's for the same
+routines. From 0.26.5 on the field is left out: the hash is of what ran, the same as on 0.26.3, whatever the
+called routines' notes and cells. Lines a 0.26.4 game wrote for a routine with calls keep the other hash; such
+a run is grouped by the hash worked out again from its `def` line
+(`planner/experiments/testworld/StepsHashAgain.java`, built against 0.26.5 or later). There are none in play. A
+routine that calls nothing was never touched.
 
 ### A first reading, and what it is worth
 

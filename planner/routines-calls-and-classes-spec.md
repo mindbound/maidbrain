@@ -265,6 +265,9 @@ move to 0.26.4.
   routine's own hash as saved, the same for every caller and argument. The README says what the other hash is
   of. **One find (15:48):** the run's `steps_hash` is taken over the filled-in steps with `called_routine_hash`
   in them, so it moves when a called routine's notes or layout change; asked of Core to leave that field out.
+- **0.26.5 (72714bb):** left out. A run's `steps_hash` is the same as on 0.26.3, with a called routine's notes
+  or cells changed or not (checked 16:54, three runs). A shared routine imported under a name the world has is
+  that routine's next version (the lead's choice).
 - Checked in Planner's workspace with the routines in `planner/experiments/testworld/routines/calls/` (twelve
   harvests and five short runs; `planner/step-models.md`, "0.26.3 in the test world"): all as built, the four
   ways a run fails before its first step among them (`routine_gone`, `bad_call` twice, `limit`).

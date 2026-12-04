@@ -1,0 +1,13 @@
+{"routine": "Put away",
+ "takes": [{"name": "what", "type": "item"}, {"name": "where", "type": "place"}], "start_at": [0, 3],
+ "connectors": [{"at": [2, 4], "from": "left", "to": "right"},
+                {"at": [1, 5], "from": "up", "to": "down"}], "steps": [
+  {"do": "if",
+   "when": {"=": [{"in_bag": {"item": {"arg": "what"}, "at": [1, 0]}, "at": [1, 1]},
+                  {"value": 0, "at": [2, 2], "sides": {"left": "out"}}], "at": [1, 2]},
+   "then": [{"do": "return", "at": [2, 3], "sides": {"left": "in"}}], "at": [1, 3]},
+  {"do": "try", "steps": [
+    {"do": "store", "items": {"item": {"arg": "what"}, "count": "all", "at": [3, 3]},
+     "place": {"arg": "where", "at": [3, 5], "sides": {"up": "out"}}, "at": [3, 4]}],
+   "else": [{"do": "stay", "hours": {"value": 0.02, "at": [2, 5]}, "at": [2, 6]}], "at": [1, 4],
+   "sides": {"up": "in", "right": "body", "down": "next"}, "else_at": [1, 6]}]}
