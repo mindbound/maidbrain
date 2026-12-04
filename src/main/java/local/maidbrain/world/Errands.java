@@ -433,6 +433,17 @@ public final class Errands {
     }
 
     /** 0.21.2: how many of an item (by id) are in her bag and backpacks, as a Store sees them (not her hands). */
+    /** 0.26.2: the kinds of an item class in her bag and backpacks (not her hands: a Store moves from her bag), by id. */
+    public static Map<String, Integer> inBagClass(EntityMaid maid, String cls) {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        net.neoforged.neoforge.items.IItemHandler bag = maid.getAvailableBackpackInv();
+        for (int i = 0; i < bag.getSlots(); i++) {
+            net.minecraft.world.item.ItemStack st = bag.getStackInSlot(i);
+            if (!st.isEmpty() && ItemClass.holds(cls, st)) out.merge(MaidItems.id(st), st.getCount(), Integer::sum);
+        }
+        return out;
+    }
+
     public static int inBag(EntityMaid maid, String id) {
         return ContainerSteps.inBag(maid, id);
     }
@@ -854,7 +865,9 @@ public final class Errands {
                     return;
                 }
                 MaidItems.Given given = MaidItems.giveTo(maid, player, s.item(), s.label(), s.count());
-                local.maidbrain.outcomes.Outcomes.gave(maid, s.item(), s.count(), given.count()); // 0.24.0
+                Errand.Item cls = s.items().isEmpty() || !ItemClass.is(s.items().getFirst().query()) ? null : s.items().getFirst(); // 0.26.2: of a class
+                if (cls != null) local.maidbrain.outcomes.Outcomes.gave(maid, cls.query(), cls.count(), s.item(), given.count());
+                else local.maidbrain.outcomes.Outcomes.gave(maid, s.item(), s.count(), given.count()); // 0.24.0
                 if (given.count() > 0) {
                     e.given.add(given.describe());
                     Errand.takeOff(e.carried, s.item(), given.count()); // 0.21.1: handed over: no longer "taken" for a later Store

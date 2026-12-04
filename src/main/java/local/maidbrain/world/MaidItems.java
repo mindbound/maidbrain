@@ -240,6 +240,24 @@ public final class MaidItems {
         return String.join(" ", out);
     }
 
+    /** 0.26.2: how many of an item class she carries, all its kinds (as in_bag counts: bag, backpacks and hands). */
+    public static int countClass(EntityMaid maid, String cls) {
+        int n = 0;
+        for (Held h : held(maid)) if (ItemClass.holds(cls, h.stack())) n += h.stack().getCount();
+        return n;
+    }
+
+    /** 0.26.2: the kinds of an item class she carries (bag, backpacks and hands), by id, with their names. */
+    public static Map<String, Integer> classKinds(EntityMaid maid, String cls, @org.jetbrains.annotations.Nullable Map<String, String> names) {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (Held h : held(maid)) {
+            if (!ItemClass.holds(cls, h.stack())) continue;
+            out.merge(id(h.stack()), h.stack().getCount(), Integer::sum);
+            if (names != null) names.putIfAbsent(id(h.stack()), h.stack().getHoverName().getString());
+        }
+        return out;
+    }
+
     /** How many she carries of what's shown under this name (as the in_bag sensor counts: bag, backpacks and hands). 0.17.6. */
     public static int countByName(EntityMaid maid, String name) {
         int n = 0;

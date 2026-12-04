@@ -73,6 +73,12 @@ item is its name as shown or its id, and an item's exact name means that item on
 "Bread", "count": {"-": [16, {"in_bag": "Bread"}]}}` tops you up to 16; when it comes to less than 1 the step is skipped
 (nothing to move, and the run goes on). For several kinds, one step each (a list of kinds is read that way too).
 
+**Item classes:** `#` and an item tag's id stands for every item in that tag, as one kind: `{"item": "#c:seeds",
+"count": 16}` is 16 seeds of any kinds, `{"item": "#c:crops", "count": "all"}` every crop you carry, `{"in_bag":
+"#c:foods"}` all your food items. Where there's more than asked, the kind there's most of goes first. Useful ones in
+this pack: `#c:seeds`, `#c:crops`, `#c:foods`, `#minecraft:logs`, `#minecraft:planks`, `#c:ores`, `#c:ingots`. Not in
+room_at (kinds stack differently).
+
 **Places** are your household's places (place_list), and those an earlier Mark place in the routine names; **tasks** your TLM tasks by name ("Farm", "Fishing").
 
 ### Values

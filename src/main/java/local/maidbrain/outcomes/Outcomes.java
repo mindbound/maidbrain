@@ -829,6 +829,14 @@ public final class Outcomes {
         if (moved > 0) a.given.merge(id, moved, Integer::sum);
     }
 
+    /** 0.26.2: a hand-over of an item class's kind: one entry for the class (asked: the class's count), what moved by id. */
+    public static void gave(EntityMaid maid, String cls, int clsAsked, String id, int moved) {
+        Act a = act(maid);
+        if (a == null) return;
+        if (a.kinds.stream().noneMatch(k -> k.query.equals(cls))) a.kinds.add(new Kind(cls, "", clsAsked));
+        if (moved > 0) a.given.merge(id, moved, Integer::sum);
+    }
+
     /** Items she took, put away or handed over in this action (by id). */
     public static void moved(EntityMaid maid, String what, String id, int n) {
         Act a = act(maid);
@@ -837,6 +845,39 @@ public final class Outcomes {
     }
 
     // --- Work as ------------------------------------------------------------------------------------------------------
+
+    /**
+     * 0.26.2 (Planner's ask, calls-and-classes spec, section 5): a kind asked for as an item class: {@code item} the class,
+     * {@code asked}, and over its kinds {@code believed}, {@code found} (a Take) and {@code moved} as totals; {@code got},
+     * the real items moved and how many of each.
+     */
+    static JsonObject classKind(Act a, Kind k) {
+        JsonObject kj = new JsonObject();
+        kj.addProperty("item", k.query);
+        kj.addProperty("asked", k.asked);
+        if (a.op.equals("take")) {
+            if (a.believed != null) {
+                int b = 0;
+                for (Map.Entry<String, Integer> en : a.believed.entrySet()) if (local.maidbrain.world.ItemClass.holds(k.query, en.getKey())) b += en.getValue();
+                kj.addProperty("believed", b);
+                kj.addProperty("age", a.believedAge);
+            }
+            int f = 0;
+            for (Map.Entry<String, Integer> en : a.found.entrySet()) if (local.maidbrain.world.ItemClass.holds(k.query, en.getKey())) f += en.getValue();
+            kj.addProperty("found", f);
+        }
+        Map<String, Integer> movedBy = a.op.equals("take") ? a.taken : a.op.equals("store") ? a.stored : a.given;
+        JsonObject got = new JsonObject();
+        int moved = 0;
+        for (Map.Entry<String, Integer> en : new java.util.TreeMap<>(movedBy).entrySet()) {
+            if (!local.maidbrain.world.ItemClass.holds(k.query, en.getKey()) || en.getValue() <= 0) continue;
+            got.addProperty(en.getKey(), en.getValue());
+            moved += en.getValue();
+        }
+        kj.addProperty("moved", moved);
+        kj.add("got", got);
+        return kj;
+    }
 
     /** A Work as line's context as it begins: the crops she remembers within reach of where she works, the season, the weather. */
     private static void workContext(EntityMaid maid, Work w, @Nullable BlockPos at, long now) {
@@ -1063,6 +1104,10 @@ public final class Outcomes {
             if (!a.kinds.isEmpty()) {
                 JsonArray ks = new JsonArray();
                 for (Kind k : a.kinds) {
+                    if (local.maidbrain.world.ItemClass.is(k.query) && k.id.isEmpty()) { // 0.26.2: a class: totals over its kinds, and what she got
+                        ks.add(classKind(a, k));
+                        continue;
+                    }
                     JsonObject kj = new JsonObject();
                     kj.addProperty("item", k.id);
                     if (k.id.isEmpty() && !k.query.isEmpty()) kj.addProperty("query", k.query);

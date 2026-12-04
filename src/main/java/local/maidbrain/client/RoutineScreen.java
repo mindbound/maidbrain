@@ -652,6 +652,16 @@ public final class RoutineScreen extends Screen {
             }
 
             @Override
+            public int itemClass(String name) {
+                return local.maidbrain.world.ItemClass.size(name); // 0.26.2: item tags reach the client with the world
+            }
+
+            @Override
+            public List<String> itemClasses() {
+                return local.maidbrain.world.ItemClass.names();
+            }
+
+            @Override
             public String task(String name) {
                 RoutinePayloads.Task t = taskFor(name);
                 return t == null ? null : t.name();
@@ -1125,6 +1135,14 @@ public final class RoutineScreen extends Screen {
                 if (s != null) for (RoutinePayloads.Task t : s.tasks()) if (t.name().toLowerCase(Locale.ROOT).contains(q) && !t.name().equalsIgnoreCase(typed.trim())) out.add(t.name());
             }
             case "item", "items" -> { // 0.17.7: names from the index (the grid's item list shows these with icons)
+                if (typed.trim().startsWith("#")) { // 0.26.2: item classes, by their tag's id
+                    String tq = typed.trim().toLowerCase(Locale.ROOT);
+                    for (String c : local.maidbrain.world.ItemClass.names()) {
+                        if (c.contains(tq.length() > 1 ? tq.substring(1) : "") && !c.equals(tq)) out.add(c);
+                        if (out.size() >= 5) break;
+                    }
+                    break;
+                }
                 if (q.length() < 2 || itemFor(typed) != null && itemName(itemFor(typed)).equalsIgnoreCase(typed.trim())) break;
                 for (local.maidbrain.world.ItemIndex.Entry e : local.maidbrain.world.ItemIndex.get().search(q)) {
                     out.add(e.name());
@@ -1617,6 +1635,12 @@ public final class RoutineScreen extends Screen {
                 // 0.17.7: one icon for every item (the item is in the tooltip and the settings); 0.17.8: how many is the
                 // number piece beside it, and a name no item has turns the border red like any other problem
                 RoutineIcons.draw(g, "Item", x, y);
+                if (p.value instanceof String s && local.maidbrain.world.ItemClass.is(s)) { // 0.26.2: an item class
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    small(g, "#", x + 13, y + 1, TEXT);
+                    g.pose().popPose();
+                }
                 if (p.value instanceof String s && specialWord(s)) {
                     g.pose().pushPose();
                     g.pose().translate(0, 0, 200);

@@ -126,6 +126,14 @@ public final class ContainerMemory {
         return false;
     }
 
+    /** 0.26.2: whether, when she last looked, this container held any kind of an item class. */
+    public static boolean heldClass(EntityMaid maid, String dim, BlockPos pos, String cls) {
+        for (Seen s : all(maid)) {
+            if (s.dim().equals(dim) && s.pos().equals(pos)) return s.kinds().stream().anyMatch(k -> ItemClass.holds(cls, k.id()));
+        }
+        return false;
+    }
+
     /** All kinds at a place, summed over its containers she remembers (most first). */
     public static List<Kind> totals(List<Seen> seen) {
         Map<String, Kind> sum = new LinkedHashMap<>();

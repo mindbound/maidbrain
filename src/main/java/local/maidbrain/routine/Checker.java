@@ -51,6 +51,21 @@ public final class Checker {
 
         /** Her grid's size (cells a side), 0 when not known. */
         int grid();
+
+        /** 0.26.2: how many items an item class ({@code #c:seeds}) holds now, or -1 when there's no such item tag. */
+        default int itemClass(String name) {
+            return -1;
+        }
+
+        /** 0.26.2: every item class there is ({@code #c:seeds}), for the nearest when one isn't there. */
+        default List<String> itemClasses() {
+            return List.of();
+        }
+    }
+
+    /** 0.26.2: an item class: {@code #} and an item tag's id, where an item's name goes. */
+    public static boolean isClass(@Nullable String name) {
+        return name != null && name.trim().startsWith("#");
     }
 
     /** A place name as places match it (as Places.key): case, spaces and a leading "the", "our", "my", "your" don't count. */
@@ -308,6 +323,9 @@ public final class Checker {
                 Path p = fn.max() == 1 ? ap : ap.index(i);
                 got.add(value(args.get(i), want2, p, depth + 1));
                 if (v instanceof Sensor sn && !sn.name.equals("place_exists")) sensorArg(args.get(i), want2, p); // 0.21.6: its place needn't exist yet
+                if (v instanceof Sensor sn && sn.name.equals("room_at") && want2 == Type.ITEM && classIn(args.get(i))) { // 0.26.2
+                    error(p, "room_at counts room for one item, not a class (its kinds stack differently, so room for a class has no one answer)", args.get(i));
+                }
             }
             if ((name.equals("=") || name.equals("!=")) && got.size() == 2 && got.get(0) != null && got.get(1) != null && got.get(0) != got.get(1)) {
                 error(path, name + " compares " + got.get(0).says + " with " + got.get(1).says, v);
@@ -370,6 +388,11 @@ public final class Checker {
             };
         }
 
+        /** 0.26.2: whether an item value is a class written here. */
+        static boolean classIn(Value v) {
+            return v instanceof ItemValue iv && isClass(iv.item) || v instanceof Const c && c.value instanceof String t && isClass(t);
+        }
+
         void sensorArg(Value v, Type want, Path path) {
             if (lookup == null) return;
             if (v instanceof ItemValue iv) {
@@ -416,8 +439,25 @@ public final class Checker {
         }
 
         void itemName(String name, Path path, Object node) {
+            if (isClass(name)) { // 0.26.2: an item class
+                int n = lookup.itemClass(name.trim());
+                if (n < 0) {
+                    String msg = "no such item tag: \"" + name.trim() + "\"" + close(name.trim(), lookup.itemClasses());
+                    if (soft[0]) warn(path, msg, node);
+                    else error(path, msg, node);
+                } else if (n == 0) {
+                    warn(path, "nothing is in " + name.trim() + " now", node);
+                }
+                return;
+            }
             if (!lookup.item(name) && soft[0]) warn(path, "no item is called \"" + name + "\"", node);
             else if (!lookup.item(name)) error(path, "no item is called \"" + name + "\"", node);
+        }
+
+        /** " (close: a, b)" or "": a few names near this one (0.26.2: item tags are too many to list). */
+        static String close(String name, List<String> known) {
+            List<String> c = Names.close(name, known, 5);
+            return c.isEmpty() ? "" : " (close: " + String.join(", ", c) + ")";
         }
 
         /** ": a, b, c" when there are few; else the close ones, or "". */

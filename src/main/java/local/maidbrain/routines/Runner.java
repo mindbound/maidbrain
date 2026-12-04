@@ -27,7 +27,9 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.function.Supplier;
 
@@ -649,6 +651,10 @@ public final class Runner {
                     int done = i < r.doneCounts.length ? r.doneCounts[i] : 0;
                     int count = st.count() > 0 ? st.count() - done : 0;
                     if (st.count() > 0 && count <= 0) continue;
+                    if (local.maidbrain.world.ItemClass.is(st.item())) { // 0.26.2: a class: its kinds are chosen in the containers
+                        items.add(new Errand.Item(st.item().trim(), "", "", count));
+                        continue;
+                    }
                     net.minecraft.world.item.Item it = MaidItems.resolveAny(st.item());
                     items.add(it == null ? new Errand.Item(st.item(), "", "", count)
                             : new Errand.Item(st.item(), net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it).toString(), it.getDescription().getString(), count));
@@ -679,6 +685,21 @@ public final class Runner {
                     // name happened to fit (Wheat: her Wheat Seeds).
                     Errand.Item was = its.stacks().size() == 1 && !r.actionStored.isEmpty() ? r.actionStored.getFirst() : null;
                     for (Program.Stack st : its.stacks()) {
+                        if (local.maidbrain.world.ItemClass.is(st.item())) { // 0.26.2: a class: its kinds are chosen from her bag as the step starts
+                            String cls = st.item().trim();
+                            int done = 0;
+                            for (Errand.Item x : r.actionStored) if (local.maidbrain.world.ItemClass.holds(cls, x.id())) done += x.count();
+                            int have = 0;
+                            for (int n : Errands.inBagClass(maid, cls).values()) have += n;
+                            if (st.count() > 0 && done >= st.count()) continue; // picked up after a pause with its count met
+                            if (have <= 0) {
+                                missing.add(cls);
+                                if (st.count() > 0) noneOfAll = false;
+                                continue;
+                            }
+                            items.add(new Errand.Item(cls, "", "", st.count() <= 0 ? 0 : st.count()));
+                            continue;
+                        }
                         if (was != null) {
                             int done = Errand.count(r.actionStored, was.id()), have = Errands.inBag(maid, was.id());
                             if ((st.count() > 0 && done >= st.count()) || have <= 0) continue; // its count is met, or none of it is left with her
@@ -707,6 +728,18 @@ public final class Runner {
                 for (int i = 0; i < stacks.size(); i++) {
                     Program.Stack st = stacks.get(i);
                     int done = i < r.doneCounts.length ? r.doneCounts[i] : 0;
+                    if (local.maidbrain.world.ItemClass.is(st.item())) { // 0.26.2: a class: the kinds she carries, the most first
+                        String cls = st.item().trim();
+                        Map<String, String> names = new HashMap<>();
+                        Map<String, Integer> have = MaidItems.classKinds(maid, cls, names);
+                        Map<String, Integer> pick = local.maidbrain.world.ItemClass.pick(have, st.count() > 0 ? st.count() - done : 0);
+                        if (pick.isEmpty()) missing.add(cls);
+                        for (Map.Entry<String, Integer> en : pick.entrySet()) {
+                            gives.add(new Errand.Step(Errand.Type.GIVE, null, null, names.get(en.getKey()), en.getKey(), en.getValue(), 0,
+                                    List.of(new Errand.Item(cls, en.getKey(), names.get(en.getKey()), st.count() > 0 ? st.count() : 0))));
+                        }
+                        continue;
+                    }
                     if (!(MaidItems.find(maid, st.item()) instanceof MaidItems.Found f)) {
                         missing.add(st.item());
                         continue;

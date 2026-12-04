@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.1-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.2-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -681,6 +681,31 @@ Planner's draft (`planner/routines-phase3-spec.md`).
   that never changes.
 - **The editor**: Try, Until and the six sensors and `last step why` in the palette, with icons of their own (nine new
   ones in the atlas, which is full now at 64).
+
+### Item classes (0.26.2)
+
+Phase 3's part 4, from Planner's spec (`planner/routines-calls-and-classes-spec.md`, section 1). An item class is `#`
+and an item tag's id, written where an item's name goes: a Take's, Store's or Hand over's item, and the item of
+`in_bag` and `in_containers` (not `room_at`: kinds stack differently, so room for a class has no one answer).
+
+- It counts as one kind (one class a step), and counts are of the class as a whole: `{"item": "#c:seeds", "count":
+  16}` is 16 seeds of any kinds, `"count": "all"` all of them. What the tag holds is read when the step runs.
+- When there is more than was asked, she takes the kind there is most of first, then by item id: in each container as
+  she visits them (a Take), or over her bag (a Store; a Hand over over what she carries). A Take of a class is done in
+  one round (no second round to pick between loose matches, as a name like "iron" has).
+- `in_bag` of a class is all its kinds she carries (bag, backpacks and hands); `in_containers`, all its kinds in her
+  memory of the containers there.
+- Getting fewer than asked is done, as for one kind; none fails with the usual keys (`nothing_found`, `bag_full`,
+  `no_room`, `carries_none`, `nothing_left`).
+- The checker: no such item tag is an error with the nearest ones; a tag with nothing in it now, a warning; a class in
+  `room_at`, an error.
+- The editor: an item piece holding a class shows a small `#`; typing `#` in its settings offers the item tags. (The
+  grid's item list doesn't list tags yet: the editor's part.)
+- Classes worth knowing in this pack (the skill names them): `#c:seeds`, `#c:crops`, `#c:foods`, `#minecraft:logs`,
+  `#minecraft:planks`, `#c:ores`, `#c:ingots`.
+- Outcome log: a step moved by class has one `kinds` entry with the class as its `item`, `asked`, and over its kinds
+  `believed`, `found` (a Take) and `moved` as totals, and `got`, the real items moved and how many of each. A run's
+  `items` stay by real item.
 
 ## Doors
 
@@ -1790,7 +1815,7 @@ PC can't build.
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
   result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.26.0): 158 of 158**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.2): 159 of 159**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -1798,6 +1823,13 @@ PC can't build.
 
 ## Versions
 
+- **0.26.2** (2026-12-04, the user at 09:21: "warn-and-allow", the rest of the spec's open points as Core answered,
+  one release or two left to Core: two, so calls are 0.26.3): **item classes**, phase 3's part 4 (see *Item classes*):
+  `#` and an item tag's id where an item's name goes (Take, Store, Hand over, `in_bag`, `in_containers`), one kind a
+  step, counts over the class, the kind there is most of first; the checker knows tags (none: an error with the
+  nearest; empty: a warning; in `room_at`: an error); the step line's `kinds` entry names the class with `got` by
+  real item (Planner's ask). The skill names seven classes that are in this pack. Full self-test 1180 of 1180; client test
+  159 of 159 (one new check: the editor's checks know item tags).
 - **0.26.1** (2026-12-03, the user: "let's do those three now"; Planner's three asks after its run of 0.26.0): a run
   that failed says what failed in its line's `why`: the why of the step whose failure ended it, as that step's own line
   has it, or `bad_value` or `limit` with the sentence (it said `routine` and a sentence). A Work as whose until held as

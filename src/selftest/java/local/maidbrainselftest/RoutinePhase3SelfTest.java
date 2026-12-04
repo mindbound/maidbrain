@@ -126,6 +126,8 @@ final class RoutinePhase3SelfTest {
         public boolean containersKnown(String place) { return true; }
         public boolean seenAt(String item, String place) { return true; }
         public int grid() { return 9; }
+        public int itemClass(String name) { return name.equals("#c:seeds") ? 5 : name.equals("#c:empty") ? 0 : -1; } // 0.26.2
+        public List<String> itemClasses() { return List.of("#c:seeds", "#c:crops", "#c:empty"); }
     };
 
     /** Planner's example (section 9): the lead's Harvest Time, guarded. */
@@ -328,6 +330,26 @@ final class RoutinePhase3SelfTest {
         check("0.26.1 interp: the rounds' limit: limit",
                 failedKey(read("""
                         {"routine": "k", "steps": [{"do": "repeat", "times": 100, "steps": [{"do": "note", "text": "round"}]}]}"""), env, line -> null).equals("limit"), "");
+        classesChecked();
+    }
+
+    /** 0.26.2: the checker on item classes (made-up tags: #c:seeds with 5 items, #c:empty with none). */
+    static void classesChecked() {
+        List<Problem> ok = Checker.check(read("""
+                {"routine": "c", "steps": [{"do": "take", "items": {"item": "#c:seeds", "count": 8}, "place": "storage room"},
+                  {"do": "if", "when": {"<": [{"in_bag": "#c:seeds"}, 16]}, "then": [{"do": "store", "items": {"item": "#c:seeds", "count": "all"}, "place": "bunker"}]}]}"""), LOOKUP);
+        check("0.26.2 checker: a class where an item's name goes (Take, Store, in_bag): no problems", ok.isEmpty(), ok);
+        List<Problem> typo = Checker.check(read("""
+                {"routine": "c", "steps": [{"do": "take", "items": {"item": "#c:sedes", "count": 8}, "place": "storage room"}]}"""), LOOKUP);
+        check("0.26.2 checker: no such item tag: an error, with the nearest", typo.stream().anyMatch(q -> q.error() && q.message().contains("no such item tag")
+                && q.message().contains("#c:seeds")), typo);
+        List<Problem> empty = Checker.check(read("""
+                {"routine": "c", "steps": [{"do": "take", "items": {"item": "#c:empty", "count": 8}, "place": "storage room"}]}"""), LOOKUP);
+        check("0.26.2 checker: a tag with nothing in it: a warning only", empty.stream().noneMatch(Problem::error)
+                && empty.stream().anyMatch(q -> q.message().contains("nothing is in #c:empty")), empty);
+        List<Problem> room = Checker.check(read("""
+                {"routine": "c", "steps": [{"do": "if", "when": {">": [{"room_at": ["#c:seeds", "bunker"]}, 0]}, "then": [{"do": "look_around"}]}]}"""), LOOKUP);
+        check("0.26.2 checker: a class in room_at: an error", room.stream().anyMatch(q -> q.error() && q.message().contains("room_at")), room);
     }
 
     /** 0.26.1: the key a run fails with on the made-up world ("" when it doesn't fail). */
@@ -406,6 +428,15 @@ final class RoutinePhase3SelfTest {
     }
 
     static final ItemStack[] bagWas = new ItemStack[64];
+    static final int[] seedsWas = new int[4];
+    static java.util.Map<String, Integer> givePick = java.util.Map.of();
+
+    /** How many of an item Aya carries (bag, backpacks, hands). */
+    static int held(net.minecraft.world.item.Item item) {
+        int n = 0;
+        for (var h : local.maidbrain.world.MaidItems.held(RoutineSelfTest.aya)) if (h.stack().is(item)) n += h.stack().getCount();
+        return n;
+    }
     static double untilHour;
 
     static void steps(ErrandSelfTest.Script u) {
@@ -520,6 +551,93 @@ final class RoutinePhase3SelfTest {
                 if (said.isBlank() || said.contains("maidbrain.")) bare.add(k + ": " + said);
             }
             check("routines (0.26.1): ... every key a routine step or run fails with has words", bare.isEmpty(), bare);
+        });
+
+        u.then("routines (0.26.2): the classes the skill names are there, and hold items", 5, () -> {
+            List<String> bad = new ArrayList<>();
+            for (String c : List.of("#c:seeds", "#c:crops", "#c:foods", "#minecraft:logs", "#minecraft:planks", "#c:ores", "#c:ingots")) {
+                if (local.maidbrain.world.ItemClass.size(c) <= 0) bad.add(c + " " + local.maidbrain.world.ItemClass.size(c));
+            }
+            check("routines (0.26.2): ... all seven", bad.isEmpty(), bad);
+            check("routines (0.26.2): ... and the server's checker knows a class (and not a made-up one)", local.maidbrain.world.ItemClass.size("#c:seeds") > 0
+                    && local.maidbrain.world.ItemClass.size("#c:no_such_tag") < 0 && local.maidbrain.world.ItemClass.holds("#c:seeds", new ItemStack(Items.WHEAT_SEEDS))
+                    && !local.maidbrain.world.ItemClass.holds("#c:seeds", new ItemStack(Items.WHEAT)), "");
+        }, () -> true, () -> {});
+
+        u.then("routines (0.26.2): a Take of a class: the kind there is most of first, then the next; the line says what she got", 900, () -> {
+            RoutineSelfTest.begin();
+            since = level.getGameTime();
+            net.minecraft.core.BlockPos chest = RoutineSelfTest.shed.offset(1, 0, 1);
+            RoutineSelfTest.fill(chest, Items.STICK, 0);
+            var c = RoutineSelfTest.chest(chest);
+            c.setItem(0, new ItemStack(Items.BEETROOT_SEEDS, 5));
+            c.setItem(1, new ItemStack(Items.WHEAT_SEEDS, 12));
+            c.setItem(2, new ItemStack(Items.MELON_SEEDS, 3));
+            c.setItem(3, new ItemStack(Items.STICK, 5));
+            seedsWas[0] = held(Items.WHEAT_SEEDS);
+            seedsWas[1] = held(Items.BEETROOT_SEEDS);
+            seedsWas[2] = held(Items.MELON_SEEDS);
+            run("rt class take", """
+                    {"steps": [{"do": "take", "items": {"item": "#c:seeds", "count": 14}, "place": "rt shed"}]}""");
+        }, () -> Errands.get(RoutineSelfTest.aya) == null && (!RoutineSelfTest.since("errand_done").isEmpty() || !RoutineSelfTest.since("errand_failed").isEmpty()), () -> {
+            int w = held(Items.WHEAT_SEEDS) - seedsWas[0], b = held(Items.BEETROOT_SEEDS) - seedsWas[1], m = held(Items.MELON_SEEDS) - seedsWas[2];
+            check("routines (0.26.2): ... 14 in all: the 12 Wheat Seeds, then 2 Beetroot Seeds (most first), no Melon Seeds", w == 12 && b == 2 && m == 0, w + " " + b + " " + m);
+            JsonObject t = step(outcomeLines(), "take");
+            JsonObject k = t == null || !t.has("kinds") ? null : t.getAsJsonArray("kinds").get(0).getAsJsonObject();
+            check("routines (0.26.2): ... its kinds entry: the class, asked 14, moved 14, found 20, got by real item", k != null && str(k, "item").equals("#c:seeds")
+                    && k.get("asked").getAsInt() == 14 && k.get("moved").getAsInt() == 14 && k.get("found").getAsInt() == 20
+                    && k.getAsJsonObject("got").get("minecraft:wheat_seeds").getAsInt() == 12 && k.getAsJsonObject("got").get("minecraft:beetroot_seeds").getAsInt() == 2
+                    && k.getAsJsonObject("got").size() == 2, t);
+            Interp.Env env = GameWorld.env(RoutineSelfTest.aya);
+            check("routines (0.26.2): ... in_bag of the class is all its kinds she carries", env.inBag("#c:seeds") == local.maidbrain.world.MaidItems.countClass(RoutineSelfTest.aya, "#c:seeds")
+                    && env.inBag("#c:seeds") >= 14, env.inBag("#c:seeds"));
+            check("routines (0.26.2): ... in_containers of the class at the shed, from her look: the 6 seeds left", env.inContainers("#c:seeds", "rt shed") == 6,
+                    env.inContainers("#c:seeds", "rt shed"));
+        });
+
+        u.then("routines (0.26.2): a Store of all of a class: every kind of it in her bag goes, one line for the class", 900, () -> {
+            RoutineSelfTest.begin();
+            since = level.getGameTime();
+            seedsWas[3] = Errands.inBagClass(RoutineSelfTest.aya, "#c:seeds").values().stream().mapToInt(Integer::intValue).sum();
+            run("rt class store", """
+                    {"steps": [{"do": "store", "items": {"item": "#c:seeds", "count": "all"}, "place": "rt shed"}]}""");
+        }, () -> Errands.get(RoutineSelfTest.aya) == null && (!RoutineSelfTest.since("errand_done").isEmpty() || !RoutineSelfTest.since("errand_failed").isEmpty()), () -> {
+            int left = Errands.inBagClass(RoutineSelfTest.aya, "#c:seeds").values().stream().mapToInt(Integer::intValue).sum();
+            JsonObject t = step(outcomeLines(), "store");
+            JsonObject k = t == null || !t.has("kinds") ? null : t.getAsJsonArray("kinds").get(0).getAsJsonObject();
+            int got = 0;
+            if (k != null && k.has("got")) for (var en : k.getAsJsonObject("got").entrySet()) got += en.getValue().getAsInt();
+            check("routines (0.26.2): ... none of the class left in her bag, all of it in the line's one entry (moved = what she had, got summed)",
+                    seedsWas[3] > 0 && left == 0 && t != null && t.getAsJsonArray("kinds").size() == 1 && k != null && str(k, "item").equals("#c:seeds")
+                            && k.get("moved").getAsInt() == seedsWas[3] && got == seedsWas[3], seedsWas[3] + " " + left + " " + t);
+            net.minecraft.core.BlockPos chest = RoutineSelfTest.shed.offset(1, 0, 1);
+            RoutineSelfTest.fill(chest, Items.STICK, 0);
+            RoutineSelfTest.chest(chest).setItem(0, new ItemStack(Items.STICK, 5));
+        });
+
+        u.then("routines (0.26.2): a Hand over of a class: the kinds she carries, the most first", 3000, () -> {
+            RoutineSelfTest.begin();
+            since = level.getGameTime();
+            RoutineSelfTest.aya.getMaidInv().setStackInSlot(3, new ItemStack(Items.WHEAT_SEEDS, 6));
+            RoutineSelfTest.aya.getMaidInv().setStackInSlot(4, new ItemStack(Items.BEETROOT_SEEDS, 4));
+            givePick = local.maidbrain.world.ItemClass.pick(local.maidbrain.world.MaidItems.classKinds(RoutineSelfTest.aya, "#c:seeds", null), 8);
+            SelfTest.p.getInventory().clearContent();
+            SelfTest.p.moveTo(RoutineSelfTest.shed.getX() - 3.5, RoutineSelfTest.shed.getY(), RoutineSelfTest.shed.getZ() + 0.5, 0, 0);
+            run("rt class give", """
+                    {"steps": [{"do": "hand_over", "items": {"item": "#c:seeds", "count": 8}}]}""");
+        }, () -> Errands.get(RoutineSelfTest.aya) == null && (!RoutineSelfTest.since("errand_done").isEmpty() || !RoutineSelfTest.since("errand_failed").isEmpty()), () -> {
+            java.util.Map<String, Integer> got = new java.util.TreeMap<>();
+            for (ItemStack st : SelfTest.p.getInventory().items) if (!st.isEmpty()) got.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString(), st.getCount(), Integer::sum);
+            check("routines (0.26.2): ... her master got 8 seeds, the kinds she had most of first (6 Wheat Seeds and 2 Beetroot Seeds)",
+                    givePick.equals(java.util.Map.of("minecraft:wheat_seeds", 6, "minecraft:beetroot_seeds", 2)) && got.equals(new java.util.TreeMap<>(givePick)), givePick + " " + got);
+            JsonObject t = step(outcomeLines(), "hand_over");
+            JsonObject k = t == null || !t.has("kinds") ? null : t.getAsJsonArray("kinds").get(0).getAsJsonObject();
+            check("routines (0.26.2): ... one kinds entry for the class: asked 8, moved 8, got by real item", t != null && t.getAsJsonArray("kinds").size() == 1 && k != null
+                    && str(k, "item").equals("#c:seeds") && k.get("asked").getAsInt() == 8 && k.get("moved").getAsInt() == 8 && k.getAsJsonObject("got").size() == 2, t);
+            SelfTest.p.getInventory().clearContent();
+            SelfTest.p.moveTo(ErrandSelfTest.base.getX() - 3 + 0.5, ErrandSelfTest.base.getY(), ErrandSelfTest.base.getZ() - 3 + 0.5, 0, 0);
+            RoutineSelfTest.aya.getMaidInv().setStackInSlot(3, ItemStack.EMPTY);
+            RoutineSelfTest.aya.getMaidInv().setStackInSlot(4, ItemStack.EMPTY);
         });
 
         u.then("routines (0.26.0): Work as until that comes true while she works: the step ends then, done", 1500, () -> {

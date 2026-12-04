@@ -1134,6 +1134,9 @@ final class ClientTest {
                 case 3230 -> call(mc.screen, "showJson", new Class<?>[]{boolean.class}, true);
                 case 3240 -> frameShot("33_routine_json");
                 case 3245 -> {
+                    local.maidbrain.routine.Checker.Lookup lk = (local.maidbrain.routine.Checker.Lookup) call(mc.screen, "lookup", new Class<?>[0]);
+                    check("routines (0.26.2): the editor's checks know item classes (the tags reach the client)", lk.itemClass("#c:seeds") > 0 && lk.itemClass("#c:no_such_tag") < 0
+                            && lk.itemClasses().contains("#c:seeds"), lk.itemClass("#c:seeds"));
                     String json = ((net.minecraft.client.gui.components.MultiLineEditBox) field(mc.screen, "jsonBox")).getValue();
                     check("routines: the JSON view shows it without its cells", json.contains("\"do\": \"repeat\"") && !json.contains("\"at\""), json);
                     call(mc.screen, "showJson", new Class<?>[]{boolean.class}, false);

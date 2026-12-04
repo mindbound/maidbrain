@@ -127,6 +127,16 @@ public final class GameWorld {
         }
 
         @Override
+        public int itemClass(String name) {
+            return local.maidbrain.world.ItemClass.size(name); // 0.26.2
+        }
+
+        @Override
+        public List<String> itemClasses() {
+            return local.maidbrain.world.ItemClass.names();
+        }
+
+        @Override
         @Nullable
         public String task(String name) {
             IMaidTask t = GameWorld.task(maid, name);
@@ -171,6 +181,11 @@ public final class GameWorld {
 
     /** How many of an item she remembers in the containers at a place: the kinds that fit the name best, added up. */
     static int countAt(EntityMaid maid, Places.Place p, String item) {
+        if (local.maidbrain.world.ItemClass.is(item)) { // 0.26.2: a class: all its kinds, from her memory of each container
+            int sum = 0;
+            for (ContainerMemory.Kind k : ContainerMemory.totals(ContainerMemory.at(maid, p))) if (local.maidbrain.world.ItemClass.holds(item, k.id())) sum += k.count();
+            return sum;
+        }
         String q = MaidItems.norm(item);
         int best = 0, sum = 0;
         for (ContainerMemory.Kind k : ContainerMemory.totals(ContainerMemory.at(maid, p))) {
@@ -189,6 +204,7 @@ public final class GameWorld {
     private record Env(EntityMaid maid) implements Interp.Env {
         @Override
         public double inBag(String item) {
+            if (local.maidbrain.world.ItemClass.is(item)) return MaidItems.countClass(maid, item); // 0.26.2: all its kinds she carries
             return MaidItems.find(maid, item) instanceof MaidItems.Found f ? f.kind().count() : 0;
         }
 

@@ -62,6 +62,11 @@ final class ContainerSteps {
             count = it.count();
         }
 
+        /** 0.26.2: an item class: its kinds are taken as she finds them, the most first; it never settles on one id. */
+        boolean isClass() {
+            return ItemClass.is(query);
+        }
+
         int remaining() {
             return count <= 0 ? Integer.MAX_VALUE : count - got;
         }
@@ -233,7 +238,7 @@ final class ContainerSteps {
                     for (Errand.Item t : e.actionTaken) {
                         if (!t.query().equals(w.query)) continue;
                         w.got += t.count();
-                        if (w.id.isEmpty()) {
+                        if (w.id.isEmpty() && !w.isClass()) {
                             w.id = t.id();
                             w.name = t.name();
                         }
@@ -241,9 +246,14 @@ final class ContainerSteps {
                     vs.wants.add(w);
                 }
                 Set<String> ids = new HashSet<>();
-                for (Want w : vs.wants) if (!w.id.isEmpty()) ids.add(w.id);
+                List<String> classes = new ArrayList<>();
+                for (Want w : vs.wants) {
+                    if (w.isClass()) classes.add(w.query);
+                    else if (!w.id.isEmpty()) ids.add(w.id);
+                }
                 List<BlockPos> first = new ArrayList<>(), rest = new ArrayList<>();
-                for (BlockPos p : all) (ids.stream().anyMatch(id -> ContainerMemory.held(maid, s.dim(), p, id)) ? first : rest).add(p);
+                for (BlockPos p : all) (ids.stream().anyMatch(id -> ContainerMemory.held(maid, s.dim(), p, id))
+                        || classes.stream().anyMatch(c -> ContainerMemory.heldClass(maid, s.dim(), p, c)) ? first : rest).add(p);
                 List<BlockPos> order = new ArrayList<>(nearestFirst(maid.blockPosition(), first));
                 order.addAll(nearestFirst(order.isEmpty() ? maid.blockPosition() : order.getLast(), rest));
                 vs.order = order;
@@ -276,6 +286,25 @@ final class ContainerSteps {
                         // kind, also when two entries name the same kind (a put_away of "2 sticks and 3 sticks").
                         Map<String, Integer> doneLeft = new HashMap<>();
                         for (Errand.Item it : s.items()) {
+                            if (ItemClass.is(it.query()) && it.id().isEmpty()) { // 0.26.2: a class: the kinds in her bag, the most first
+                                Map<String, Integer> have = Errands.inBagClass(maid, it.query());
+                                int done = 0;
+                                for (Errand.Item x : e.actionStored) if (ItemClass.holds(it.query(), x.id())) done += x.count();
+                                int want = it.count() <= 0 ? 0 : Math.max(0, it.count() - done);
+                                if (it.count() > 0 && want == 0) continue;
+                                Map<String, String> names = new HashMap<>();
+                                IItemHandler bag = maid.getAvailableBackpackInv();
+                                for (int i = 0; i < bag.getSlots(); i++) {
+                                    ItemStack st = bag.getStackInSlot(i);
+                                    if (!st.isEmpty()) names.putIfAbsent(MaidItems.id(st), st.getHoverName().getString());
+                                }
+                                Map<String, Integer> pick = ItemClass.pick(have, want);
+                                for (Map.Entry<String, Integer> en : pick.entrySet()) {
+                                    vs.left.computeIfAbsent(en.getKey(), k -> new Left(names.getOrDefault(k, k), 0)).count += en.getValue();
+                                }
+                                if (pick.isEmpty() && done <= 0) e.notes.add("you had no " + it.query() + " left to put away");
+                                continue;
+                            }
                             int have = inBag(maid, it.id());
                             int done = Errand.count(e.actionStored, it.id());
                             int free = doneLeft.getOrDefault(it.id(), done);
@@ -329,6 +358,18 @@ final class ContainerSteps {
     private static void take(EntityMaid maid, Errand e, Visit vs, BlockPos c, IItemHandler h) {
         for (Want w : vs.wants) {
             if (w.settled) continue;
+            if (w.isClass()) { // 0.26.2: the class's kinds here, the kind there is most of first, then by id
+                Map<String, Integer> here = new HashMap<>();
+                for (int i = 0; i < h.getSlots(); i++) {
+                    ItemStack st = h.getStackInSlot(i);
+                    if (ItemClass.holds(w.query, st)) here.merge(MaidItems.id(st), st.getCount(), Integer::sum);
+                }
+                for (String id : ItemClass.order(here)) {
+                    if (w.remaining() <= 0) break;
+                    takeFrom(maid, e, w, h, id); // one kind that doesn't fit leaves bagFull set; another may still fit
+                }
+                continue;
+            }
             if (w.id.isEmpty()) {
                 for (int i = 0; i < h.getSlots(); i++) {
                     ItemStack st = h.getStackInSlot(i);
@@ -348,16 +389,16 @@ final class ContainerSteps {
                     }
                 }
             }
-            if (!w.id.isEmpty() && w.remaining() > 0) takeFrom(maid, e, w, h);
+            if (!w.id.isEmpty() && w.remaining() > 0) takeFrom(maid, e, w, h, w.id);
         }
     }
 
-    /** Takes as much of the want's item as it needs and her bag holds. */
-    private static void takeFrom(EntityMaid maid, Errand e, Want w, IItemHandler h) {
+    /** Takes as much of the item (by id: the want's, or 0.26.2 one of its class's kinds) as it needs and her bag holds. */
+    private static void takeFrom(EntityMaid maid, Errand e, Want w, IItemHandler h, String id) {
         IItemHandler bag = maid.getAvailableBackpackInv();
         for (int i = 0; i < h.getSlots() && w.remaining() > 0; i++) {
             ItemStack st = h.getStackInSlot(i);
-            if (st.isEmpty() || !MaidItems.id(st).equals(w.id)) continue;
+            if (st.isEmpty() || !MaidItems.id(st).equals(id)) continue;
             ItemStack sim = h.extractItem(i, Math.min(w.remaining(), st.getCount()), true);
             if (sim.isEmpty()) continue;
             int fit = sim.getCount() - ItemHandlerHelper.insertItemStacked(bag, sim.copy(), true).getCount();
@@ -371,10 +412,11 @@ final class ContainerSteps {
             if (!rest.isEmpty()) h.insertItem(i, rest, false); // shouldn't happen: it fit a moment ago
             int n = got.getCount() - rest.getCount();
             if (n <= 0) continue;
-            local.maidbrain.outcomes.Outcomes.moved(maid, "taken", w.id, n); // 0.24.0
+            local.maidbrain.outcomes.Outcomes.moved(maid, "taken", id, n); // 0.24.0
             w.got += n;
-            if (w.name.isEmpty()) w.name = got.getHoverName().getString();
-            addTaken(e, w.query, w.id, w.name, n);
+            String nm = got.getHoverName().getString();
+            if (w.name.isEmpty() && !w.isClass()) w.name = nm;
+            addTaken(e, w.query, id, w.isClass() ? nm : w.name, n);
         }
     }
 
@@ -443,7 +485,7 @@ final class ContainerSteps {
         if (s.type() == Errand.Type.TAKE) {
             Set<BlockPos> again = new HashSet<>();
             for (Want w : vs.wants) {
-                if (w.settled || !w.id.isEmpty()) continue;
+                if (w.settled || !w.id.isEmpty() || w.isClass()) continue; // 0.26.2: a class is taken as found, in one round
                 if (!w.candidateNames.isEmpty() && MaidItems.namesAnItem(w.query)) { // 0.21.3: an item's exact name: not another item
                     w.settled = true;
                     List<String> which = new ArrayList<>();
