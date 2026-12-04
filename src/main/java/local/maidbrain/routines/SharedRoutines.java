@@ -132,9 +132,10 @@ public final class SharedRoutines {
     }
 
     /**
-     * A shared routine into her household (a free name, as an import), after the routines it calls that the household
-     * doesn't have (under their own names, so its calls find them), each once what it calls in turn is there; those it
-     * has are left as they are (a call that no longer fits them is the checker's error, said with the rest).
+     * A shared routine into her household, after the routines it calls that the household doesn't have (under their own
+     * names, so its calls find them), each once what it calls in turn is there; those it has are left as they are (a
+     * call that no longer fits them is the checker's error, said with the rest). 0.26.5 (the user's choice): a routine
+     * of its name here gets it as its next version (its History keeps the one before); it was "Name (2)" beside it.
      */
     public static Done importShared(com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid maid, String name) {
         RoutineStore s = RoutineTools.store(maid);
@@ -169,15 +170,20 @@ public final class SharedRoutines {
             if (!progress) break;
         }
         for (Calls.Found f : pending) notes.add("\"" + f.name() + "\" (which it calls) couldn't be brought in: what it calls isn't here");
-        String as = s.freeName(owner, sh.name());
+        RoutineStore.Entry here = s.find(owner, sh.name());
+        String as = here != null ? here.name() : sh.name();
+        int was = here == null ? 0 : here.now().n();
         RoutineTools.Saved saved = RoutineTools.save(maid, as, sh.json(), RoutineStore.YOU);
         problems.addAll(saved.problems());
-        StringBuilder text = new StringBuilder(saved.saved() ? "Imported \"" + sh.name() + "\" from the shared folder" + (as.equals(sh.name()) ? "" : " as \"" + as + "\"")
-                : "Not imported: " + saved.text());
+        RoutineStore.Entry now = s.find(owner, as);
+        int n = now == null ? 0 : now.now().n();
+        String how = here == null ? "" : n == was ? ": the same as the one here, so nothing changed"
+                : " as the next version of the one here (version " + n + "; its History has the one before)";
+        StringBuilder text = new StringBuilder(saved.saved() ? "Imported \"" + as + "\" from the shared folder" + how : "Not imported: " + saved.text());
         if (!brought.isEmpty()) text.append(saved.saved() ? ", with " : ". Brought in: ").append(quoted(brought)).append(saved.saved() ? " (which it calls)" : "");
         if (!kept.isEmpty()) text.append(". Already here, left as they are: ").append(quoted(kept));
         text.append(".");
-        for (String n : notes) text.append("\n").append(n);
+        for (String note : notes) text.append("\n").append(note);
         return new Done(saved.saved(), text.toString(), saved.saved() ? as : "", problems);
     }
 

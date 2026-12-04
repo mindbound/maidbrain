@@ -57,6 +57,25 @@ final class RoutineEditorSelfTest {
     static void pure() {
         crossing();
         keep();
+        stepsHash();
+    }
+
+    /** 0.26.5 (Planner's find in 0.26.4): a run's steps hash isn't moved by a called routine's notes or layout. */
+    static void stepsHash() {
+        java.util.Map<String, String> plain = RoutineCallsSelfTest.household("Put away", RoutineCallsSelfTest.PUT_AWAY);
+        Program noted = read(RoutineCallsSelfTest.PUT_AWAY);
+        noted.notes = new Program.Notes();
+        noted.notes.achieves = "what it puts away is away";
+        Layout.fit(noted, 9);
+        java.util.Map<String, String> changed = RoutineCallsSelfTest.household("Put away", ProgramJson.write(noted));
+        local.maidbrain.routine.Calls.Filled a = local.maidbrain.routine.Calls.fill(read(RoutineCallsSelfTest.TIDY), RoutineCallsSelfTest.routines(plain));
+        local.maidbrain.routine.Calls.Filled b = local.maidbrain.routine.Calls.fill(read(RoutineCallsSelfTest.TIDY), RoutineCallsSelfTest.routines(changed));
+        Program.Step ca = a.program().steps.getFirst(), cb = b.program().steps.getFirst();
+        check("0.26.5 steps hash: a called routine given notes and cells: its own hash (call.hash) moves, its steps' (called_hash) and the run's steps hash don't",
+                a.ok() && b.ok() && !ca.calledRoutineHash.equals(cb.calledRoutineHash) && ca.calledHash.equals(cb.calledHash)
+                        && ProgramJson.stepsOnly(a.program()).equals(ProgramJson.stepsOnly(b.program()))
+                        && ProgramJson.write(b.program()).contains("\"called_routine_hash\""),
+                ca.calledRoutineHash + "/" + cb.calledRoutineHash + " " + ca.calledHash + "/" + cb.calledHash);
     }
 
     /** A wire across another in one cell. */
@@ -197,14 +216,17 @@ final class RoutineEditorSelfTest {
             check("routines (0.26.4): ... sharing again replaces the files, and says so", again.ok() && again.text().contains("replaced the shared"), again.text());
 
             st.delete(owner, "rt look again");
+            int was = st.find(owner, "rt calls twice").now().n();
             SharedRoutines.Done in = SharedRoutines.importShared(aya, "rt calls twice");
             RoutineStore.Entry look = st.find(owner, "rt look again");
-            check("routines (0.26.4): ... importing it: a free name for it (this world has one of its name), the routine it calls brought in under its own name",
-                    in.ok() && !in.name().equals("rt calls twice") && st.find(owner, in.name()) != null && look != null
+            check("routines (0.26.5): ... importing it: the next version of the one of its name here (the user's choice), the routine it calls brought in under its own name",
+                    in.ok() && in.name().equals("rt calls twice") && st.find(owner, "rt calls twice").now().n() == was + 1
+                            && st.find(owner, "rt calls twice").versions().size() >= 2 && look != null && in.text().contains("as the next version of the one here")
                             && in.text().contains("with \"rt look again\" (which it calls)"), in.text() + " " + in.problems());
             SharedRoutines.Done in2 = SharedRoutines.importShared(aya, "rt calls twice");
-            check("routines (0.26.4): ... importing it again: the one it calls is here now, left as it is", in2.ok() && in2.text().contains("Already here, left as they are: \"rt look again\""),
-                    in2.text());
+            check("routines (0.26.5): ... importing it again: the same, so no new version; the one it calls is here now, left as it is", in2.ok()
+                    && st.find(owner, "rt calls twice").now().n() == was + 1 && in2.text().contains("the same as the one here")
+                    && in2.text().contains("Already here, left as they are: \"rt look again\""), in2.text());
 
             try {
                 Files.writeString(SharedRoutines.folder().resolve("rt by hand.json"), "{\"steps\": [{\"do\": \"look_around\"}]}", StandardCharsets.UTF_8);

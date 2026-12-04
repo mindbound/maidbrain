@@ -417,7 +417,7 @@
   "maidbrain.routines.household_view.tooltip": "Show this household's routines again",
   "maidbrain.routines.shared": "Shared routines",
   "maidbrain.routines.shared_none": "None yet: Share writes one here, and any routine's .json put in config/maidbrain/routines shows here too.",
-  "maidbrain.routines.shared_import": "Click: import it into this world, with the routines it calls that this world doesn't have (≡: this world has one of this name)",
+  "maidbrain.routines.shared_import": "Click: import it into this world, with the routines it calls that this world doesn't have (≡: this world has one of this name; the import is its next version, and its History keeps the one before)",
   "maidbrain.routines.history.tooltip": "Earlier versions (%s kept): compare them with this one, and put one back",
   "maidbrain.routines.history.title": "History · %s",
   "maidbrain.routines.history.row": "Version %s · %s · day %s",

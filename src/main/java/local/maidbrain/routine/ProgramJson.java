@@ -878,6 +878,8 @@ public final class ProgramJson {
         Program copy = read(write(p)).program();
         if (copy == null) return "";
         copy.clearLayout();
+        // 0.26.5 (Planner's find in 0.26.4): a filled-in call's routine as saved (notes and layout in) isn't its steps
+        for (Program.Step s : copy.allSteps()) s.calledRoutineHash = null;
         return compact(stepsJson(copy.steps));
     }
 

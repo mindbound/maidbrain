@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.4-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.5-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -754,7 +754,8 @@ Phase 3's part 5, from Planner's spec (`planner/routines-calls-and-classes-spec.
   steps with the names it was given written in, so two calls of Put away with different places have two; 0.26.4
   adds `call.hash`, the called routine's own hash as saved (of its JSON, as a run line's `hash`), the same for every
   caller and argument. A run's `steps_hash` is of what ran (the filled-in routine), and its `def` line has `expanded`
-  (the filled-in JSON) and its `steps_hash`.
+  (the filled-in JSON) and its `steps_hash`; neither moves with a called routine's notes or cells (0.26.5: in 0.26.4
+  they did, as the filled-in calls' `called_routine_hash` was inside what they were taken over; Planner's find).
 - New reasons with words: `routine_gone`, `bad_call`.
 
 ### The editor's last parts, and sharing between worlds (0.26.4)
@@ -780,7 +781,9 @@ Phase 3's parts 6 and 7.
     they have now); a file of the same routine is replaced, and it says so.
   - **Shared…** shows the folder's routines in the list (one this world has a routine of the same name for is
     marked ≡); a click imports it: the routines it calls that this world doesn't have come in first under their own
-    names, those it has are left as they are; the routine itself gets a free name, as the clipboard Import gives.
+    names, those it has are left as they are; the routine itself comes in under its name, and where this world has
+    one of that name it becomes that one's next version (0.26.5, your choice; its History keeps the one before; the
+    same again changes nothing). In 0.26.4 it came in beside it as "Name (2)".
   - Any routine's `.json` put in the folder by hand works too (named by its `routine`, else by its file's name).
   - An import is checked as a save is: a routine that names a place or item this world doesn't have isn't imported,
     and the status line says why (add the place, or import it from the clipboard into the JSON view and change it).
@@ -1896,7 +1899,7 @@ PC can't build.
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
   result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.26.4): 174 of 174**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.5): 174 of 174**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -1904,6 +1907,12 @@ PC can't build.
 
 ## Versions
 
+- **0.26.5** (2026-12-04, the user: "0.26.5 now" and "next version"; from Planner's run of 0.26.4): a run's `steps_hash`
+  (and its `def`'s) no longer moves when a routine it calls changes only its notes or cells: the filled-in calls'
+  `called_routine_hash` (the new `call.hash`) had got into what it's taken over; runs with calls hash as in 0.26.3
+  again. Importing a shared routine whose name this world has makes it that routine's next version (your choice; its
+  History keeps the one before), where 0.26.4 put it beside it as "Name (2)"; the editor shows it at once. Full
+  self-test 1269 of 1269; client test 174 of 174.
 - **0.26.4** (2026-12-04, the user: "Let's go for it"; sharing with the routines it calls, the user's choice): **the
   editor's last parts and sharing between worlds**, phase 3's parts 6 and 7 (see *The editor's last parts*): a
   Crossing connector; your layout kept when steps are added or removed in the JSON view; a task piece under the Work as

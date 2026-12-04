@@ -423,7 +423,14 @@ public final class RoutineScreen extends Screen {
         showServer(r.ok(), r.text());
         if (importingShared) { // 0.26.4: imported from the shared folder: back to the household, the import shown
             importingShared = false;
-            if (r.ok()) sharedView = false;
+            if (r.ok()) {
+                sharedView = false;
+                if (!r.name().isEmpty()) { // 0.26.5: also when it's the routine shown, now in its next version
+                    open(r.name());
+                    updateWidgets();
+                    return;
+                }
+            }
         }
         Act then = pending;
         pending = null;
