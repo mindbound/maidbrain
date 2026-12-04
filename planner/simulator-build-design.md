@@ -1,0 +1,286 @@
+# The simulator (Design A): build design, slice 1
+
+Planner, 2026-12-04, 23:00. A draft for the lead's review. Nothing in it is built. The lead's go to start the
+simulator now, without waiting for game data, was given on 2026-12-04 at 22:56; the order of the two slices and the
+gate before the game are in `PLANNER.md` ("Where it sits in the roadmap").
+
+Read against the code at 0.26.5 (48d4964): `routine/Interp`, `routine/Calls`, `routines/Runner`,
+`routines/GameWorld`, `outcomes/Outcomes`, and the test world's files.
+
+## 1. What it is
+
+The simulator plays a routine out in her head before she runs it. It starts from what she believes, runs the
+routine's own interpreter, and says what is likely to happen: whether the run ends well, how long it takes, what
+is moved, and where it would fail and why. Many tries with different luck give chances and ranges, not one story.
+
+**Slice 1 is the simulator on a desk.** It runs outside the game, on files: a routine, what she believed as a run
+began, and her outcome log. Its answers are scored against what then happened in the test world, and later in
+play. Nothing a player sees changes.
+
+**Slice 2 puts it into the game,** with Core, after the play data and only if slice 1 holds: her beliefs read from
+her memory, the verdict in `routine_draft`'s answer and in the Mind tab. It is sketched in section 13 and not
+designed here.
+
+**What slice 1 has to show** is the subproject's kill criterion for a simulator: predicted length off by no more
+than 50% in the middle, and a Brier score for "the run ends well" of no more than 0.15, once the numbers behind
+them have 50 samples or more.
+
+## 2. What it stands on
+
+Everything the simulator needs from the mod is pure Java already, with no game classes:
+
+| Piece of the mod | What it gives the simulator |
+|---|---|
+| `Calls.fill(root, routines)` | The routine with every call filled in, or `routine_gone`, `bad_call`, `limit` |
+| `Interp.next(program, state, env)` | The next thing the run wants: an action, a report, a place step, a step passed over, done, or failed |
+| `Interp.Env` | The sensors as one interface: 17 questions, the six belief sensors among them |
+| `Interp.actionEnded(state, worked, why, key)` | How an action's result goes back in, with the failure key that Try and `last_step_why` read |
+| `Runner.tick` and `Runner.build` | The model for the loop: which errand steps an action becomes, what fails before it starts, the 20-tick checks of Wait until and of Work as's until, `max(20, round(hours x 1000))` for a timed step |
+| The outcome log | The numbers (how long, how often, how wrong her memory was) and the shape of a line |
+| The test world | Her lines with the truth beside them, as many runs as wanted |
+
+So the interpreter is not copied or restated. The simulator supplies two things: an `Env` that answers from a
+belief state, and what happens when an action is carried out.
+
+## 3. The pieces
+
+| Piece | What it is | Written by hand? |
+|---|---|---|
+| `Beliefs` | What she believes as the run begins: where she is, her bag, and for each place the routine names her memory of its containers and crops | No: read from a line (slice 1) or from her memory (slice 2) |
+| `SimEnv` | `Interp.Env` over the beliefs as they stand at the simulated tick | Yes; it restates our own sensors |
+| `SimRun` | The loop of `Runner.tick`, pure: fill the calls, ask the interpreter, carry out, report back, until done or failed | Yes; it restates our own runner |
+| A step model per action kind | What carrying out one action does: how long, what changes, how it can fail | The structure yes; every number no |
+| `Record` | The learned numbers with the evidence behind them, built by reading her outcome log | No: learned |
+| The world as it may be | One guess per try at what is really there, drawn from her beliefs and from how her beliefs have gone wrong before | No: drawn |
+| Imagined lines | A try's steps and its end, in the outcome log's own shape, marked as imagined | The shape is the log's |
+| `Verdict` | The tries summed up: chance of ending well, length, what is moved, where it fails, and which numbers stand on little | Yes; it is arithmetic |
+| `Score` | Verdicts set against what happened | Yes; it is arithmetic |
+
+One try is one seed. The same routine, beliefs, record and seed give the same try, so a result can be run again
+and looked into.
+
+## 4. One try, step by step
+
+1. Fill the calls in. A failure here is the try's end, with its key, as in the game.
+2. Draw the world as it may be: for each container and field she has a memory of, what is really there now
+   (section 7).
+3. Ask the interpreter for the next thing.
+   - A report or a note takes no time. A place step changes the places she knows.
+   - A step passed over is written down and the loop goes on.
+   - An action goes to its step model. The model says how many ticks pass, what she now carries, where she
+     now stands, what she now believes (a Take is also a look), and whether it worked. If not, with which key.
+   - The result goes back with `actionEnded`, so a Try or a `last_step_why` after it behaves as in the game.
+4. Time moves by the action's ticks plus what our runner spends between actions (learned from her log). The
+   hour of the day moves with it; a Wait until is asked again every 20 ticks, as in the game.
+5. Done or failed ends the try. The language is total, so every try ends within 256 actions.
+
+## 5. The belief state
+
+| Part | Holds | In slice 1 it comes from |
+|---|---|---|
+| Her | Where she stands and the place she is at, her bag by item with her hands, free slots, health, food, favorability | The begin line (section 11) |
+| The moment | Tick, hour of the day, day, season, term, weather as she perceives it, her master near or not, hostiles in sight | The begin line |
+| Each place the routine names | Whether the household has it, where it is, containers she remembers, how long since she looked, and for each item the routine names how many she believes are there and how many more would fit | The begin line |
+| Each such place with crops | Her count by growth stage, ripe and total, and its age, as a Work as line writes `crops` | The begin line |
+| Names | What each item name or class in the routine means in the game's ids, and her tasks by name | The begin line |
+| The household's routines | For filling calls in | The `def` line's `expanded`, or the files |
+
+Slice 1 holds some of this still while a try runs: weather, season, her master's whereabouts, hostiles. A
+verdict says so when the routine reads one of them, and counts it as a reason for doubt.
+
+## 6. The step models
+
+Each model restates what our executor does for that step. What the world does (how a field grows, what a task
+yields) is never a formula of ours: it is a number in the record, or drawn.
+
+| Step | Ticks | What changes | Can fail with | The numbers come from |
+|---|---|---|---|---|
+| go_to | The walk | Where she stands | `no_way`, `too_long`, `other_dim`, `place_gone` | Walks on record by route; a route never walked from walks of like distance |
+| take | The walk, then each container she opens | Her bag, the containers, her memory of them | `nothing_found`, `bag_full`, `no_containers`, the walk's keys | Ticks a container by place; how many she opens from her memory's order (those she believes hold it first, nearest first); what is found from the world as it may be |
+| store | The walk, then each container | Her bag, the containers, her memory | `no_room`, `carries_none` (before it starts), the walk's keys | As take; room from the world as it may be |
+| look_in | The walk, then every container there | Her memory of the place | `no_containers`, the walk's keys | As take |
+| look_around | The look | Her memory of what is in sight | none | Its length on record; what it refreshes: the place she stands at (slice 1) |
+| stay | `max(20, round(hours x 1000))` | Nothing | none | The runner's own rule |
+| wait_until | Until the condition holds, asked every 20 ticks, at most the hours | Nothing | none | The condition on `SimEnv` as time moves |
+| work_as | The hours, or less when until holds or was held at the start | Her bag, the field, her memory of it | `work_task_gone`, `work_cant`, `work_off` | Gain by item and length from Work as lines of that task and place, with what she believed as it began and the time worked |
+| come_to_master, hand_over | The walk to where she believes he is | Where she stands, her bag | `master_gone`, `no_way_master`, `master_not_near`, `nothing_left` | Few lines so far: modelled coarsely and marked thin |
+| mark and forget place | None | The places she knows | none | The runner's own rule |
+
+**Where a model would slip out of what may be written by hand** (`PLANNER.md`, "What may be written by hand"),
+and the rule that keeps it in:
+
+- A formula for a crop growing. The field's change between her looks is counted from her own lines: her count by
+  stage as one harvest ends, her count as the next begins, the ticks between, the term.
+- A table from task to item. The gain is what Work as lines of that task at that place gained.
+- A list of what is a seed or a food. Names come resolved in the begin line, as the game resolved them.
+- A special case for one kind of container. One plain inventory; what the real ones do differently shows as the
+  difference between what she believed and what she found, which the record counts.
+
+## 7. What she believes and what is there
+
+The sensors answer from what she believes. What an action finds is what is there. They differ, and that
+difference is the main thing the simulator has to be honest about.
+
+Each try draws what is there from her belief and from her record of being wrong:
+
+- **A container's count.** She believes n, seen some time ago. The record says how often a belief of that age
+  at that place was wrong when she next looked (`believed` against `found` on Take lines) and by how much. Each
+  try draws: unchanged, or changed by a drawn amount.
+- **A field.** She believes a count by stage, seen some time ago. The record says how fast each stage moved on
+  at that place in that term, and how often a crop turned ripe outright. Each try draws the field forward to
+  now, and goes on drawing while she works.
+- **Room in a container.** As a count, from `free_believed` against `free` on Store lines.
+
+A look sets her belief to what the try drew. So a routine that looks before it takes is worth more in the
+verdict than one that does not, by exactly as much as her memory tends to be wrong.
+
+Where her record of being wrong is short, the draw is wide and the verdict says so. In the test world nobody
+else touches the chests, so that part will come out near "always right" there and has to be read with that in
+mind; in play the lead's own use of a chest made her memory wrong twice.
+
+## 8. The record
+
+The record is rebuilt from her outcome log by reading it from the start. It keeps nothing the lines do not hold,
+so two readings of one file give one record.
+
+| Quantity | Read from | Kept by, narrowest first |
+|---|---|---|
+| A walk's ticks | `walk.actual` | The route (from place, to place); the distance; any walk |
+| A walk failing | A walking step's outcome and key | The route; any walk |
+| Ticks a container | A container step's ticks less its walk, with `opened` | The place and how many opened; any container |
+| Between actions | The gap from one step's end to the next step's start | The kind of step; any |
+| A belief gone wrong | `believed` against `found`, with its age | The place and item; the place; any |
+| A field moving on | `crops_end` of one Work as, `crops` of the next, the ticks, the term | The place and term; the place; any |
+| A Work as's gain and length | `gain`, `worked`, `crops` as it began, `until`, `ended` | The task, place and term; the task and place; the task |
+| A look around's length | The step's ticks | Any |
+
+**How levels are mixed.** Each level gives a prediction. A level's weight is how well it has predicted this
+context's own past values, each before it was seen. A level with nothing of its own predicts what the level above
+it predicts. This is the post-mortem's "counts at several levels mixed by their record" and takes the place of a
+fixed "about 10 samples". Counts of yes and no start from the Krichevsky-Trofimov half each. The worked example
+is `planner/experiments/nal/mixture_example.py`.
+
+**Thin.** A number is marked thin when most of its weight sits on a level wider than its own: the verdict then
+rests on the general case. The mark goes into the verdict with the number.
+
+**Lines from different versions.** Some fields changed meaning with a release (`walk.expected` did, twice). The
+record reads the `version` lines and takes a field only from the versions where it means the same.
+
+## 9. What comes out
+
+**Imagined lines.** Each try writes its steps and its end in the outcome log's shape (`kind` step and run, `op`,
+`line`, `call`, `ticks`, `kinds`, `outcome`, `why`), with `imagined` and the try's seed. The reader checks their
+shape as it checks hers. They go to a file of their own and never into her outcome log: only the executor
+writes that.
+
+**The verdict,** over 200 tries by default:
+
+| Field | Says |
+|---|---|
+| `done` | In how many of the tries the run ended well |
+| `ticks` | Its length: the middle, and the range that holds 8 tries in 10 |
+| `moved` | By item and place: the middle and the range |
+| `fails` | Where it fails: the routine's line (and the called routine's), the key, in how many tries |
+| `thin` | The numbers that stand on little, each with what it stood on |
+| `held` | What was held still that the routine reads (weather, her master, hostiles) |
+
+In words, as her language model or the Mind tab would later get it:
+
+> Harvest Time: ends well in 19 of 20. About 11 minutes (9 to 14). Leaves 18 to 26 Wheat in the bunker. When it
+> fails, it is the Take at line 3, nothing found: she last looked into that chest three days ago. Thin: the walk
+> from the Field to the bunker (2 on record).
+
+## 10. How it is scored
+
+**The rule against peeking.** A run's verdict is made from its begin line and from a record built only from
+lines before that begin. The scoring walks forward through a file run by run.
+
+| Measure | Of what | Kill line |
+|---|---|---|
+| Length | The verdict's middle against the run's `ticks`, as a share of the run's | Off by more than 50% in the middle |
+| Ending well | Brier score of `done` against the run's outcome | Above 0.15 |
+| Ranges | How many runs fall inside the 8-in-10 range | None agreed; it should be near 8 in 10 |
+| Where it fails | The failing line and key against the verdict's `fails` | None agreed |
+| What is moved | By item, inside the range or not, and by how much | None agreed |
+| By step | Each step's ticks and outcome against its model | None agreed; this is the conformance check |
+
+**Three sets of runs, kept apart in every report:**
+
+1. The test-world folders read so far (about thirty). The models' shape is chosen knowing them, so their score
+   says only that the code works.
+2. New test-world runs: other seeds, other terms of the year, and routines of Planner's that use the step kinds
+   the harvest does not (look_in, look_around, wait_until, stay, mark and forget place) and that fail some of the
+   time, so that the Brier score has both outcomes to judge.
+3. The stretch of play on 0.26.x. This is the score that counts, and the reason the begin line (section 11)
+   should be in the game before that stretch.
+
+Before each scoring the numbers expected are written down with a time, as for every reading so far.
+
+Not covered until play: come_to_master and hand_over (the test world has no master beside her), and a chest
+somebody else uses.
+
+## 11. Where the code lives, and what is asked of Core
+
+**The code,** for slice 1: `planner/sim/`, with its sources under `planner/sim/src/local/maidbrain/sim/`, pure
+Java 21, using only the mod's `routine` package and Gson. A small script compiles it against the mod's built
+classes, as `StepsHashAgain.java` is compiled. It is not in `src`, so it touches neither the mod's build nor the
+jar. When slice 2 starts, the folder moves to `src/main/java/local/maidbrain/sim/` unchanged: the package name is
+already right.
+
+**One ask of Core: a begin line.** As a run begins, with its calls filled in and before its first step, one line
+in the outcome log, `kind` `begin`, `in` the run's id. It is the belief state of section 5 as her memory has it
+at that tick. Slice 2 needs the same reading in memory, so the work is not thrown away.
+
+| Field | Holds | |
+|---|---|---|
+| `at`, `place` | Where she stands; the household place she is at, as a step's `walk.from` | needed |
+| `bag`, `hands`, `free` | By item id, as the run line writes them; free slots | needed |
+| `tod`, `day`, `season`, `term`, `weather` | As a Work as line writes them | needed |
+| `hp`, `food`, `favorability`, `master_near`, `hostiles` | The other sensors' values | wanted |
+| `places` | One entry for each place the filled-in routine names | needed |
+| `places.<name>.exists`, `.at`, `.dim` | As `place_exists`; where it is | needed |
+| `places.<name>.known`, `.looked_in_ago` | As the sensors of those names | needed |
+| `places.<name>.in`, `.room` | By item id, for the items the routine names: as `in_containers` and `room_at` | needed |
+| `places.<name>.crops` | As a Work as line's `crops`, when she remembers crops there | needed |
+| `places.<name>.boxes` | Each container she remembers there: `at`, `age`, and by named item id how many | wanted: it decides how many she opens |
+| `names` | Each item name and class in the routine, to the ids it means now; her tasks by name | needed |
+
+The fields are Core's to shape, as the outcome log's were. Only routines get the line; plain errands can wait.
+
+**Why it has a date.** A run of play without it can be scored only by guessing what she believed. It should be in
+the game before the stretch of play that is to test the simulator.
+
+## 12. The order of work
+
+| | Done when | Checked by |
+|---|---|---|
+| M0 | This design is agreed, and the begin line is in a release | The lead; a first begin line read by eye |
+| M1 It runs | `SimRun`, `SimEnv`, `Beliefs` and every step model exist with stand-in numbers; Harvest Time and the routine with calls run to their end | Given the truth as her beliefs, a try takes the steps her real run took, in order; its lines pass the reader |
+| M2 It learns | The record is built from her lines, levels mixed by their record | The record's numbers against draft 1 of the step models on the lines of play; this is draft 2 |
+| M3 It is scored | `Score` over the three sets of section 10 | The kill lines; the ranges; a table by step kind |
+| M4 The verdict | The verdict in words and as JSON | Read by the lead; then the decision on slice 2 |
+
+## 13. Slice 2, in brief
+
+Not designed here. Its parts: her beliefs read from her memory as a snapshot that does not change under the
+simulator; walks never walked asked of her own pathfinder; the tries run off the server thread; the verdict in
+`routine_draft`'s and `routine_run`'s answers and in the Mind tab as imagined, never in the outcome log; a
+setting to switch it off. With Core, after the play data, and only if slice 1 holds.
+
+## 14. What it will not do
+
+- Foresee what others do. A chest someone else uses is a wide draw until stages 2 and 3 of "What others do
+  around her" give her a memory of it.
+- Know a field's yield beyond her own lines. One field, one crop, a few terms so far.
+- Judge a goal. It says what a routine does. Whether that is what was wanted is Design B's `achieves`.
+- Weigh a routine against another. Also Design B.
+
+## 15. For the lead
+
+Two decisions:
+
+1. **The begin line before the stretch of play** (Core, as 0.26.6)? Recommended: yes.
+2. **The code outside `src` for slice 1?** Recommended: yes.
+
+Chosen by Planner unless told otherwise: 200 tries a verdict; ranges that hold 8 in 10; chances said as counts
+("19 of 20"); the levels of section 8.

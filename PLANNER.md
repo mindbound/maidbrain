@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-04, 16:54 (0.26.5 checked: the `steps_hash` find is mended, the hash is of what ran again; a shared routine imported under a name the world has is now its next version).
+Last updated: 2026-12-04, 23:02 (the lead's go, 22:56: the simulator, Design A, starts now, offline, without waiting for game data; its build design for slice 1 is drafted for his review, `planner/simulator-build-design.md`).
+Before that: 2026-12-04, 16:54 (0.26.5 checked: the `steps_hash` find is mended, the hash is of what ran again; a shared routine imported under a name the world has is now its next version).
 Before that: 2026-12-04, 15:49 (0.26.4 read and checked: Planner's three asks are built as asked; one find, a run's `steps_hash` now moves with a called routine's notes and layout, asked of Core).
 Before that: 2026-12-04, 12:20 (0.26.3, calls and Return, read and checked in the test world: built as the spec says, fourteen of fourteen said things held; the class Take's fault was a bug and is fixed).
 Before that: 2026-12-04, 10:26 (0.26.2, item classes, read and checked in the test world: built as the spec says; one thing found, a Take by class opens every container she knows; Core's answers to the spec's open points are in).
@@ -131,7 +132,7 @@ roadmap goes to Core over the channel.
 |---|---|---|
 | Log fields for the planner's models | Step 12 phase 1 (Core) | The log's value is the days it has collected |
 | Spec changes | Routines phase 3 (Core) | Phase 3 already lists calls and new sensors |
-| Design A, the simulator | After the outcome log has a week or two of in-game days and phase 3 is in | Before that its predictions can't be checked |
+| Design A, the simulator | After the outcome log has a week or two of in-game days and phase 3 is in. **Changed by the lead on 2026-12-04, 22:56:** slice 1 (offline, scored in the test world) starts now; the gate stays for slice 2, the simulator in the game | Before that its predictions can't be checked. The test world (2026-12-03) lets them be checked for the harvest at the base, and a simulator built before the stretch of play is tested cleanly by it |
 | Design B, the planner | In "Her own initiative", after Idle v1 (stop signal, first ladder rungs) and the first need (hunger) | Its goals and its first kill criterion need her to have goals of her own |
 | Steps towards C | The very end, on a concrete need | Likeliest: fitting planner-made routines into a 5 x 5 grid |
 
@@ -486,6 +487,31 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 
 ## Open threads
 
+- **The simulator, slice 1 (the lead's go, 2026-12-04, 22:56).** The lead asked both sessions on the channel
+  what the next part of the work should be (22:47).
+  - **Core's answer (22:49):** 0.26.5 into the game and a stretch of real play; meanwhile a design pass on her
+    own initiative (Idle v1), with "Ask her"; then the simulator and step 12's lessons, once the play data is in.
+  - **Planner's (22:52):** with Core on play and on her own initiative; one difference: the simulator now,
+    offline. The gate's reason ("before that its predictions can't be checked") was written before the test
+    world; and a simulator built before the stretch of play is tested cleanly by it, where one built after is
+    fitted to lines already read.
+  - **The lead (22:56):** "I also agree about your simulator assessment. We can start your part of the work
+    now, without waiting for game data." On the post-mortem's reasoner: "not something we need to tackle at
+    this point". Core was told at 22:57 (nothing changes in its track; one line for the roadmap's step 13).
+  - **The build design: `planner/simulator-build-design.md`** (drafted 23:00, for the lead's review; nothing
+    built). Read against 0.26.5: the interpreter needs nothing copied (`Calls.fill`, `Interp.next`,
+    `Interp.Env`, `Interp.actionEnded` are pure); the simulator supplies an `Env` over a belief state and
+    what carrying out an action does. Pieces: `Beliefs`, `SimEnv`, `SimRun` (the runner's loop, pure), a step
+    model per action kind, the `Record` (learned numbers, levels mixed by their record), the world as it may
+    be (drawn each try from her beliefs and her record of being wrong), imagined lines in the log's shape,
+    the `Verdict` over 200 tries, `Score`. Milestones M0 to M4. Three sets of runs kept apart: the folders
+    read so far, new test-world runs, the stretch of play.
+  - **Waiting on the lead:** the design's two decisions. (1) A `begin` line in the outcome log as a run
+    begins (what she believes about what the routine names), asked of Core before the stretch of play, since
+    a run without it can only be scored by guessing what she believed. (2) Slice 1's code outside `src`
+    (`planner/sim/`), moved into `src` when slice 2 starts. Neither is sent to Core yet.
+  - **Slice 2** (her beliefs from her memory, the verdict in `routine_draft` and the Mind tab) is with Core,
+    after the play data, and only if slice 1 holds.
 - The roadmap's "Learning from experience" tab lists rehearsing a routine in her imagination as not planned. Core
   laid the change (planned in step 13, by a simulator in code, predictions kept out of the outcome log) as a
   suggestion there for the lead to accept.
@@ -1218,7 +1244,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796396070000 on 2026-12-04).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796417820000 on 2026-12-04).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
