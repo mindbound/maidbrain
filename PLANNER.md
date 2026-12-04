@@ -4,7 +4,9 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-03, 19:06 (0.26.0 read and checked in the test world: the spec is built as written and works; with an until she brings in about the same Wheat in a little over half the time; three small things asked of Core).
+Last updated: 2026-12-04, 09:11 (the lead decided: a called routine gets an early way out, and as a piece of its own; the 0.26.2 spec now has Return, which ends the routine it stands in, beside Stop, which ends the run as today).
+Before that: 2026-12-04, 00:19 (0.26.1 read and checked: the three asks are built; Harvest Time with an until made for the lead as version 9; the 0.26.2 spec drafted: `planner/routines-calls-and-classes-spec.md`).
+Before that: 2026-12-03, 19:06 (0.26.0 read and checked in the test world: the spec is built as written and works; with an until she brings in about the same Wheat in a little over half the time; three small things asked of Core).
 Before that: 2026-12-03, 16:51 (why `gain` under-read with a full bag: what she picks up past her backpack's slots goes to her hands, which the log does not count; the lead's Harvest Time with all seeds stored, checked in the test world and handed to him).
 Before that: 2026-12-03, 16:03 (Core's scene `harvest` read and 36 more harvests run: her picture of the field is right, Wheat is her count plus the late ripe crops she gets to; four things found for Core; the 0.26.0 spec drafted: `planner/routines-phase3-spec.md`).
 Before that: 2026-12-03, 15:17 (the test world runs in Planner's workspace, at the lead's word; two runs of its own: the field by itself through all 24 solar terms, and butterflies in the cold terms).
@@ -145,7 +147,8 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   crops remembered at a place, room for an item at a place, containers known at a place); item classes ("any food").
   Keep the language total: no unbounded loops, no recursion, no general variables. Planner drafts the JSON and the
   checker rules when phase 3 starts. **Drafted 2026-12-03 for 0.26.0 (the try block, the why sensor, notes, the
-  belief sensors, Work as's `until`): `planner/routines-phase3-spec.md`.** Calls and item classes are 0.26.1's.
+  belief sensors, Work as's `until`): `planner/routines-phase3-spec.md`.** **Drafted 2026-12-04 for 0.26.2
+  (item classes and calls): `planner/routines-calls-and-classes-spec.md`.**
 
 ## Design B in brief (from the research round; to be redone as a build design when its time comes)
 
@@ -891,6 +894,26 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
           so crops ripen under her hands more often there than in play.
         - **Asked of Core (19:07):** the failing step's key on a failed run's line; `crops` on a Work as line
           that was passed; the butterflies' top-up at another time, as a setting.
+      - **0.26.1 (Core, 930b76b, 23:52; the lead: "do all three now").** A failed run's why is the failed
+        step's own (else `bad_value` or `limit`); a passed Work as carries `crops`, season, term and weather;
+        `-Ptwtopup=N` tops the butterflies up N ticks into each run, with a `topup` line in the truth. Checked
+        in the workspace at 00:13 (three runs, guesses first; all as built). With the top-up after she has left
+        the Field a crop ripens under her hands in 4 of 12 harvests, not 11 of 12. Core took the correction on
+        "she hadn't seen the Field"; the lead leaves the keycard door's 6 ticks as they are. Parts 4 and 5 are
+        now 0.26.2, parts 6 and 7 0.26.3.
+      - **Harvest Time, version 9 (the lead left the choice to Planner, 00:11): made, with the until.**
+        `claude-tmp\planner\harvest-time-v9.json`, laid out by the game's own code and run in the test world.
+        Needs 0.26.0 or later in his game.
+      - **The 0.26.2 spec (Core waits for it): `planner/routines-calls-and-classes-spec.md`, drafted 00:19.**
+        Item classes are item tags written `#c:seeds` where an item's name goes, one class a step, counts of the
+        class as a whole. A routine `takes` up to two named, typed values; `{"arg": name}` reads one; a `call`
+        runs the routine's steps in place, with names given as names and values worked out once as the call is
+        reached. No recursion, and the limits count on the routine with its calls filled in. **Return, a new piece, ends
+        the routine it stands in; Stop ends the run from anywhere, as today (the lead, 2026-12-04: at 09:06 he
+        chose an early way out of a called routine, at 09:10 he left "a second piece or a setting on Stop" to
+        Planner; two pieces, since each then means one thing wherever it stands and nothing that exists
+        changes). The checker warns where a call reaches a Stop.** Five points open (its section 7), one of them the lead's: whether deleting or changing a
+        routine others call is refused or allowed with a warning.
       - **Planner's workspace:** the mod and its test code compile there with the jars staged from
         `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
@@ -1154,7 +1177,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796317620000 on 2026-12-03).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796368260000 on 2026-12-04).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

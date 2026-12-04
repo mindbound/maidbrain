@@ -729,6 +729,17 @@ there the gain equal to the truth in 14 of 14. A value that cannot be worked out
 (no action began); the `else` that follows reads `bad_value`. Not in a line yet: what she remembered when a Work
 as was passed (asked).
 
+### 0.26.1 (Core, 2026-12-03; commit 930b76b; read and checked on 2026-12-04 at 00:13)
+
+Three asks of Planner's after 0.26.0, all in lines:
+- **A failed run's `why` is the failed step's own,** key and args, when a step's failure ended it (seen: three
+  runs, `nothing_found` with the step's args). Otherwise `bad_value` or `limit`, each with a sentence as its one
+  arg; `routine` and a sentence only where none applies.
+- **A Work as that was passed carries `crops`,** `season`, `term` and `weather`, as a begun one does (seen: 24
+  crops, none ripe, her look 20 ticks old).
+- In the test world's truth: a `topup` line for each top-up of butterflies (`run`, `butterflies_before`,
+  `butterflies_added`), with `-Ptwtopup=N`.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

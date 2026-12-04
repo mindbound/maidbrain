@@ -50,6 +50,10 @@ unless said):
 | `harvest-2026-12-03_18-59-23` | version 7 (keeps its seeds) | 6 butterflies, 14 harvests: her backpack fills, `hands` |
 | `harvest-2026-12-03_18-58-26` | `failures.json` | no butterflies, 3 runs 1,500 apart |
 
+Runs of 0.26.1 (2026-12-04, 00:13; the same place): `harvest-2026-12-04_00-13-12` (`failures.json`),
+`_00-13-51` (`guarded.json`, seed 3, `-Ptwtopup=1500`), `_00-14-42` (version 8, seed 1, `-Ptwtopup=1500`) and
+`_00-16-25` (the lead's version 9, six harvests).
+
 The harvest runs, as run:
 
     gradle --no-daemon runTestworld -Pscene=harvest -Ptwharvests=12 -Ptwgap=3000 -Ptwafter=500 -Ptwbutterflies=2

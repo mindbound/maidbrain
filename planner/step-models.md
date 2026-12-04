@@ -912,3 +912,46 @@ bare. Each `else` stays a length that names the key it matched (20, 30, 40, 60 t
 2. A Work as that was passed has no `crops`, so the line does not say what she remembered when the until held.
 3. The butterflies' top-up at another time than the run's start, as a setting.
 
+## 0.26.1 in the test world (2026-12-04, 00:13)
+
+Core built the three asks the same night (930b76b): a failed run's why is the failed step's own; a Work as
+that was passed carries `crops` (and season, term, weather); `-Ptwtopup=N` tops the butterflies up N ticks into
+each run. Three runs in the workspace.
+
+**Said before the lines were read (00:13):**
+
+1. `failures.json`: the failed run's why is `nothing_found` with the args of its last step's line.
+2. `guarded.json`, seed 3, the top-up 1,500 ticks in: a Work as that is passed says `crops` with 24 in all and
+   none ripe, and season, term and weather.
+3. Version 8, seed 1, the top-up 1,500 ticks in (she has left the Field by then): Wheat is over her count in
+   at most 3 of 12 harvests, against 11 of 12 with the top-up as the run begins. The truth has a `topup` line
+   for every run but the last (11).
+4. The reader finds nothing wrong.
+
+**Scored (00:19):**
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | The failed run's why is its last step's | `nothing_found` with the same args, three of three | held |
+| 2 | A passed Work as says `crops`: 24, none ripe | 24 in all, none ripe, her look 20 ticks old, the stages; autumn, END_OF_HEAT, dry | held |
+| 3 | With the top-up 1,500 ticks in, Wheat over her count in at most 3 of 12; 11 `topup` lines | 4 of 12 (with the until: 1 of 11); 11 lines | half: one more than said |
+| 4 | The reader finds nothing wrong | none | held |
+
+- **The scene can now be set nearer play:** with the butterflies coming after she has left, a crop ripens
+  under her hands in a third of version 8's harvests (it was 11 of 12 with the top-up as the run begins; play:
+  one in six). The counts of late crops above were taken with the top-up at the start and are high for play by
+  about that much.
+- **A passed Work as says what she remembered,** so a pass can be judged from her line alone: in the one seen,
+  the field as it had started, nothing ripe, looked at 20 ticks before.
+
+### Harvest Time with an until, for the lead (00:19)
+
+The lead left it to Planner whether his routine should have the until (00:11: "if you think it's worth
+having"). It is: about the same Wheat for a little over half the time, and lines of `until` from play, which
+the models have none of. Version 9 is version 8 with the Work as ending when she remembers nothing ripe at the
+Field: `claude-tmp\planner\harvest-time-v9.json`. It needs 0.26.0 or later (the lead's game had 0.25.3 at
+00:11). Laid out by the game's own layout code (`Layout.fit` at her grid of 9: 9 wide, 6 high, read back
+clean) and run in the test world first: six runs done, 606 to 652 ticks each, Work as 40 to 100 ticks, nothing
+on her at the end. For the models it changes what the lead's harvests show: the Work as step's length becomes
+something to predict (the first check after her last cut), and late crops are no longer seen in play.
+
