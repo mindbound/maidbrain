@@ -748,6 +748,23 @@ Item classes (`planner/routines-calls-and-classes-spec.md`, section 1). One chan
   items and how many of each (`{"minecraft:wheat_seeds": 16}`). A run's `items` stay by real item.
 - Seen in 35 steps of one run in the test world; `got` adds up to `moved` in each (the reader checks it).
 
+### 0.26.3 (Core, 2026-12-04; commit 3263fa3; read and checked at 12:10)
+
+Calls (`planner/routines-calls-and-classes-spec.md`, section 2). What it adds to a line, as asked in that spec's
+section 5:
+
+| Field | On | Says |
+|---|---|---|
+| `call` | a step inside a called routine | `{routine, steps_hash, line}`: the innermost called routine's name, the hash of its steps as called (with the names it was given filled in, so two calls with other names differ), and the step's line in it |
+| `line` | a step | as before, and counted in the routine with its calls filled in |
+| `steps_hash` | a run | of the routine as it ran, every call filled in |
+| `expanded` | a `def` | the routine's JSON with every call filled in; each filled call carries its `steps` and a `called_hash`. The `def` also says that `steps_hash`. A called routine's change writes a new `def` |
+| `why.key` | a run that could not begin | `routine_gone` (a called routine is not there), `bad_call` (a call no longer fits, or a round, or a routine that takes values run by itself), `limit` (too large filled in) |
+
+Seen in the test world: 84 steps inside five called routines, the keys `routine_gone` and `bad_call` on runs
+with no step, a failed step inside a call taken by a Try round the call (`caught: "try"`). A Return and a Stop
+leave no line. Not in a line: the called routine's own hash, the same whoever calls (asked, if cheap).
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

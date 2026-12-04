@@ -993,3 +993,81 @@ tested itself (14 of `#c:seeds` from 12, 5 and 3: 12 then 2).
   whether it is meant.
 - The reader knows `got` and checks that it adds up to what was moved.
 
+## 0.26.3 in the test world (2026-12-04, 12:10)
+
+Calls, what a routine takes, arguments and Return, built by Core from section 2 of
+`planner/routines-calls-and-classes-spec.md` (3263fa3), with the class Take's bug fixed. Three runs in the
+workspace, with routines of Planner's (`planner/experiments/testworld/routines/calls/`). The scene saves one
+routine; for the routines it calls, Planner's scratch copy of the scene was patched to save every routine in a
+folder as well (twelve lines, not in git; asked of Core as a setting).
+
+"Harvest with calls" calls, in this order: Seeds up (takes a number: 16 of `#c:seeds` when she carries fewer);
+Late read (takes a number given as her seeds at the call, stores her seeds, then stays 50 ticks if the number
+is still 16 and 70 if it is read anew); after the walk and the Work as, Put away twice (crops to the bunker,
+seeds to the storage room; it returns at once when she carries none); Fetch diamond inside a Try (a Take that
+fails; the `else` stays 30); a stay of 40; Give up (stays 10, then a Stop); and a stay of 90 that must not run.
+
+**Said before the lines were read (12:10):**
+
+1. Every routine loads, the run begins (the Stop a call reaches is a warning only), and every run is done.
+2. A step inside a call says `call` with the called routine's name, a hash and a line; a step of the routine
+   that was run does not.
+3. The Take of 16 `#c:seeds` in Seeds up opens one chest and takes 17 or 18 ticks there, from the second run
+   on (the fix).
+4. Late read: the stay is 50 ticks every time (her seeds as the call was reached), never 70.
+5. Put away, crops: a Store when she gained Wheat; when she gained none, no line and no failure, and the run
+   goes on (the Return).
+6. Put away, seeds: a Store with `got`.
+7. Fetch diamond: the Take failed, `nothing_found`, `caught: "try"`, `call` Fetch diamond; then the stays of
+   30 and 40.
+8. Give up: the stay of 10 with `call` Give up, then the run ends, done; no stay of 90 in any run.
+9. The run line has a `steps_hash`, and the `def` line an `expanded` JSON with the calls filled in.
+10. The reader finds nothing wrong.
+11. A routine that calls one that is not there: no step, the run failed with `routine_gone`.
+12. A routine whose call goes round (A calls B calls A): the run failed with `bad_call`.
+
+**Scored (12:15):**
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | All load, the run begins, every run done | twelve of twelve | held |
+| 2 | Steps inside a call say `call`; the run routine's own do not | so: the name, a hash, the line in the called routine | held |
+| 3 | The class Take opens one chest, 17 or 18 ticks, from the second run | one opened, 17 to 19, eleven of eleven | held: the fix works |
+| 4 | Late read stays 50, never 70 | 50, twelve of twelve | held: worked out once, at the call |
+| 5 | Put away with nothing to put away: no line, no failure, the run goes on | every harvest had Wheat here; in a fourth run without butterflies both Put aways returned at once and the run went on | held, on the extra run |
+| 6 | Put away, seeds: a Store with `got` | so | held |
+| 7 | Fetch diamond: failed, `nothing_found`, `caught: "try"`, `call`; then 30 and 40 | so, twelve of twelve | held |
+| 8 | Give up: its stay with `call`, then the run done; never the stay of 90 | so; the stay of 0.01 hours took 20 ticks, not 10 (a floor, below) | held but for the stay's length |
+| 9 | `steps_hash` on the run, `expanded` on the `def` | so; each filled call has its steps and a `called_hash` | held |
+| 10 | The reader finds nothing wrong | none | held |
+| 11 | A call to a routine that is not there: no step, `routine_gone` | so | held |
+| 12 | A round of calls: `bad_call` | so, and its words name the round | held |
+
+- **Calls, arguments and Return are built as the spec says and work in the world.** A failure inside a call
+  went to the Try round the call; a Return left the called routine and the caller went on; a Stop in a called
+  routine ended the run, done; a number was read once, as its call was reached.
+- **The hash in `call` is of the called routine's steps with its names filled in,** so the two calls of Put
+  away (crops to the bunker, seeds to the storage room) have two hashes. That names exactly what ran, which is
+  the finer thing; the called routine's own hash, the same whoever calls and with what, is not in the line.
+  Asked of Core as a small addition, for counting a called routine's steps across its callers.
+- **A stay asked for 10 ticks took 20** (20, 30 and 40 took 20, 30 and 40). It is a floor in the code: a timed
+  step (Stay, Wait until, Work as) lasts `max(20, round(hours x 1000))` ticks (`Runner`, where the step is
+  built). The skill does not say so. For the simulator: the same formula.
+- The reader knows `call` and the filled-in `def`.
+
+### Asked of Core with it (12:19)
+
+1. The scene saving the routines a routine calls, as a setting (Planner's scratch patch: every JSON in a
+   folder, `-Ptwalso`).
+2. The called routine's own steps hash beside the one in `call`, if cheap.
+3. A word in the skill that a timed step lasts at least 20 ticks (found in the code after the run; small).
+
+### Two more, said at 12:17 before their runs
+
+13. `too-large.json` (three calls of a routine of 45 stays, each under the limit by itself): no step, the run
+    failed, `limit`.
+14. `callees/put-away.json` run by itself (it takes two values): no step, the run failed, `bad_call`.
+
+Both held (12:19): `limit`, "with its calls filled in it has 277 pieces; a routine may have 200"; and `bad_call`,
+"takes values: it can only be called from another routine". The reader finds nothing wrong in either.
+

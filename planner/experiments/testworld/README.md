@@ -56,6 +56,17 @@ Runs of 0.26.1 (2026-12-04, 00:13; the same place): `harvest-2026-12-04_00-13-12
 
 Run of 0.26.2 (2026-12-04, 10:25): `harvest-2026-12-04_10-25-22` (`by-class.json`, `-Ptwtopup=1500`).
 
+Runs of 0.26.3 (2026-12-04, 12:11; calls): `routines/calls/` holds `with-calls.json` (the harvest calling five
+routines: a number argument, an argument read once, Put away with a Return, a failing Take inside a Try round its
+call, a Stop in a called routine) with the routines it calls in `callees/`, `gone.json` (calls a routine that is not
+there) and `calls-round.json` with `round/` (A calls B calls A). The scene saves only the routine it runs, so these
+were run with a patch to Planner's scratch copy of `TestWorldHarvest` that also saves every JSON in a folder
+(`-Ptwalso=/absolute/folder`; twelve lines after the scene's own `put`, and `'also'` in `build.gradle`'s list).
+Asked of Core as a setting. Runs: `harvest-2026-12-04_12-11-44` (with calls, 12 harvests), `_12-15-05` (the same
+without butterflies: both Put aways return), `_12-12-42` (`gone.json`), `_12-13-37` (`calls-round.json`),
+`_12-17-54` (`too-large.json` with `long/`: three calls of 45 stays, 277 pieces filled in), `_12-18-49`
+(`callees/put-away.json` run by itself).
+
 The harvest runs, as run:
 
     gradle --no-daemon runTestworld -Pscene=harvest -Ptwharvests=12 -Ptwgap=3000 -Ptwafter=500 -Ptwbutterflies=2

@@ -246,5 +246,22 @@ which her memory does not keep); deleting or changing a routine others call warn
   taken as it is, every run done, the lines as asked (`got` by real item). One thing found: a Take by class
   opens every container she knows at the place, where a Take of the item opens only the one her memory names.
 
-**0.26.3 (Core, in work): calls, `takes`, `arg`, Return.** The editor's parts move to 0.26.4.
+**0.26.3 (Core, 3263fa3, 2026-12-04): calls, `takes`, `arg`, Return, section 2, as drafted.** The editor's parts
+move to 0.26.4.
+- As a run begins every call is filled in with the called routine's steps, and the run holds that; a number,
+  true-or-false or text argument is held in the call's frame, worked out once as the call is reached.
+- A routine that takes values is only called; started by itself it fails with `bad_call`. A missing called
+  routine fails the run with `routine_gone`; a call that no longer fits, or a round, with `bad_call`; too large
+  with its calls filled in, with `limit`.
+- The checker as section 3, with one more warning: in a routine that takes values, a value never read.
+- The log: `call` on a step inside a call (`routine`, `steps_hash`, `line`); the run's `steps_hash` is of what
+  ran; the `def` line has `expanded`, each filled call with its steps and a `called_hash`. `routine_read` gives
+  the filled-in routine with `filled_in: true`.
+- **One difference from section 5:** the hash in `call` (and `called_hash`) is of the called routine's steps with
+  the names it was given filled in, not of the routine as saved. Two calls of one routine with other names have
+  two hashes.
+- The class Take's fault found with 0.26.2 was a bug and is fixed: a class is done when it has its count.
+- Checked in Planner's workspace with the routines in `planner/experiments/testworld/routines/calls/` (twelve
+  harvests and five short runs; `planner/step-models.md`, "0.26.3 in the test world"): all as built, the four
+  ways a run fails before its first step among them (`routine_gone`, `bad_call` twice, `limit`).
 

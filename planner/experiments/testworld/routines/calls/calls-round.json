@@ -1,0 +1,2 @@
+{"routine": "Calls a round",
+ "steps": [{"do": "stay", "hours": 0.01}, {"do": "call", "routine": "Round A"}]}

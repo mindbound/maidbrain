@@ -1,0 +1,5 @@
+{"routine": "Seeds up",
+ "takes": [{"name": "n", "type": "number"}],
+ "steps": [
+  {"do": "if", "when": {"<": [{"in_bag": "#c:seeds"}, {"arg": "n"}]},
+   "then": [{"do": "take", "items": {"item": "#c:seeds", "count": {"arg": "n"}}, "place": "storage room"}]}]}

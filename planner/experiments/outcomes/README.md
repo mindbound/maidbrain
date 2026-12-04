@@ -25,6 +25,10 @@ self-test run (0 wrong; `master` on one step, `path.tlm` on two), on 2026-11-30 
 2026-12-01 the 58 (0 wrong both times), on 2026-12-02 the 65 and in the evening the 85 (0 wrong both times;
 the first marks, `gain_at` and version line of play among them).
 
+Since 0.26.3 a routine can call others. A step inside a called routine says `call`, and the `def` of a routine that
+calls carries `expanded`, the routine as it ran. The reader checks both and counts the steps under each called
+routine.
+
 Since 0.26.2 a step can move a class of items (an item tag, `#c:seeds`): its `kinds` entry names the class and
 says in `got` which real items it came to. The reader checks that `got` adds up to what was moved and prints what
 each class came to.

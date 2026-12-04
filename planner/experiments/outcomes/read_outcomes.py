@@ -26,6 +26,9 @@ How it reads, where the lines leave a choice:
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
+  - 0.26.3 (calls): a step inside a called routine says `call` (the routine, the hash of its steps as called, the
+    step's line in it), and the `def` of a routine that calls others carries `expanded`, the routine as it ran
+    with every call filled in, each with its `called_hash`;
   - 0.26.2 (item classes): a `kinds` entry whose item is a class (`#c:seeds`) says in `got` which real items it
     came to, and those add up to what was moved; `got` on anything but a class is counted wrong;
   - 0.26.0 (routines phase 3): a failed step that a Try or the piece after it took says `caught`, and a failed step
@@ -51,6 +54,17 @@ import sys
 from collections import Counter, defaultdict
 
 CAUGHT = ("try", "if", "while", "wait_until")
+
+
+def filled_calls(steps):
+    """Every call in a routine's steps, at any depth (0.26.3: in a def line's `expanded` each carries its steps)."""
+    for s in steps if isinstance(steps, list) else []:
+        if not isinstance(s, dict):
+            continue
+        if s.get("do") == "call":
+            yield s
+        for part in ("steps", "then", "else"):
+            yield from filled_calls(s.get(part))
 OPS = {"go_to", "come_to_master", "stay", "work_as", "take", "store", "look_in", "look_around", "hand_over", "wait_until",
        "return", "accompany", "lead", "follow", "recover", "flee", "sit"}
 OUTCOMES = {"done", "failed", "cancelled", "stopped"}
@@ -123,6 +137,20 @@ def check(o, ids, edge=None):
     if kind == "def":
         for name in ("routine", "hash", "json"):
             want(name, lambda v: isinstance(v, str))
+        # 0.26.3: of a routine that calls others, also the routine as it ran, every call filled in, and its hash
+        want("steps_hash", lambda v: isinstance(v, str) and v, must=False)
+        if "expanded" in o:
+            try:
+                e = json.loads(o["expanded"]) if isinstance(o["expanded"], str) else o["expanded"]
+                calls = list(filled_calls(e.get("steps")))
+                if not calls:
+                    bad.append("expanded with no call in it")
+                elif any(not isinstance(c.get("steps"), list) or not isinstance(c.get("called_hash"), str) for c in calls):
+                    bad.append("a call in expanded without its steps or its called_hash")
+            except (ValueError, AttributeError):
+                bad.append("expanded is no routine")
+            if "steps_hash" not in o:
+                bad.append("expanded with no steps_hash")
         return bad
     if kind == "version":  # 0.24.8: which version of the mod wrote the lines after it
         want("mod", lambda v: isinstance(v, str) and v)
@@ -189,6 +217,11 @@ def check_step(o, ids, bad, want, edge=None):
             bad.append("in %s: no such errand or run in the file" % o["in"])
     want("at", is_pos)
     want("line", lambda v: is_int(v) and v > 0, must=False)
+    if "call" in o:  # 0.26.3: a step inside a called routine says which, the hash of its steps as called, and its line there
+        c = o["call"]
+        if not (isinstance(c, dict) and isinstance(c.get("routine"), str) and c["routine"]
+                and isinstance(c.get("steps_hash"), str) and c["steps_hash"] and is_int(c.get("line")) and c["line"] > 0):
+            bad.append("call is %r" % (c,))
     if "caught" in o:  # 0.26.0: a failed step of a routine that a Try or the piece after it took
         want("caught", lambda v: v in CAUGHT)
         if o.get("outcome") != "failed":
@@ -529,6 +562,15 @@ def reading(lines, show):
                 got.update(k.get("got") or {})
             print("  %-16s %s; came to %s" % (c, ", ".join("%s %d" % kv for kv in Counter(o["op"] for o, _ in mine).most_common()),
                                             ", ".join("%d %s" % (n, i) for i, n in got.most_common()) or "nothing"))
+    called = [o for o in lines if o.get("kind") == "step" and isinstance(o.get("call"), dict)]
+    if called:
+        print("\nCalls (0.26.3): %d steps inside called routines" % len(called))
+        for name in sorted(set(o["call"].get("routine") for o in called)):
+            mine = [o for o in called if o["call"].get("routine") == name]
+            print("  %-16s %3d steps (%s); called in %d ways (by the hash of its steps as called)%s" % (
+                name, len(mine), ", ".join("%s %d" % kv for kv in Counter(o.get("op") for o in mine).most_common()),
+                len(set(o["call"].get("steps_hash") for o in mine)),
+                "; failed %d" % sum(1 for o in mine if o.get("outcome") == "failed") if any(o.get("outcome") == "failed" for o in mine) else ""))
     taken = [o for o in lines if o.get("kind") == "step" and "caught" in o]
     untils = [o for o in lines if o.get("kind") == "step" and o.get("op") == "work_as" and o.get("until")]
     if taken or untils:

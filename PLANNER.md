@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-04, 10:26 (0.26.2, item classes, read and checked in the test world: built as the spec says; one thing found, a Take by class opens every container she knows; Core's answers to the spec's open points are in).
+Last updated: 2026-12-04, 12:20 (0.26.3, calls and Return, read and checked in the test world: built as the spec says, fourteen of fourteen said things held; the class Take's fault was a bug and is fixed).
+Before that: 2026-12-04, 10:26 (0.26.2, item classes, read and checked in the test world: built as the spec says; one thing found, a Take by class opens every container she knows; Core's answers to the spec's open points are in).
 Before that: 2026-12-04, 09:11 (the lead decided: a called routine gets an early way out, and as a piece of its own; the 0.26.2 spec now has Return, which ends the routine it stands in, beside Stop, which ends the run as today).
 Before that: 2026-12-04, 00:19 (0.26.1 read and checked: the three asks are built; Harvest Time with an until made for the lead as version 9; the 0.26.2 spec drafted: `planner/routines-calls-and-classes-spec.md`).
 Before that: 2026-12-03, 19:06 (0.26.0 read and checked in the test world: the spec is built as written and works; with an until she brings in about the same Wheat in a little over half the time; three small things asked of Core).
@@ -924,6 +925,18 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
         item; the reader checks it). **Found: a Take by class opens every container she knows at the place (two
         chests, 48 or 49 ticks) where a Take of the item opens the one her memory names (17 or 18).** Asked of
         Core whether it is meant.
+      - **0.26.3 (Core, 3263fa3, 12:07): calls, `takes`, `arg`, Return; the class Take's fault was a bug,
+        fixed.** Checked at 12:11 with routines of Planner's
+        (`planner/experiments/testworld/routines/calls/`), guesses first; all fourteen held (one stay took 20
+        ticks where 10 were asked). A failure inside a call goes to the Try round it; a Return leaves the
+        called routine and the caller goes on; a Stop in a called routine ends the run; an argument is read
+        once, at the call; a missing routine and a round of calls fail the run before a step (`routine_gone`,
+        `bad_call`; so do one too large filled in, `limit`, and one that takes values run by itself,
+        `bad_call`). The reader knows `call` and the filled-in `def`. The scene saves one routine, so
+        Planner's scratch copy was patched to save a folder of them too (not in git). **Asked of Core
+        (12:19):** that as a setting; the called routine's own hash beside the one in `call` (which is of its
+        steps with the names filled in); a word in the skill that a timed step lasts at least 20 ticks (10
+        asked, 20 taken; `max(20, ...)` in `Runner`).
       - **Planner's workspace:** the mod and its test code compile there with the jars staged from
         `claude-tmp` and the pack (15:05). Running the server needs its `eula.txt`; asked of the lead.
     - **The script, unchanged:** 2.5 ticks in the middle on the fourteen new steps that are not waits (2.9% of
@@ -1187,7 +1200,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796372820000 on 2026-12-04).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796379560000 on 2026-12-04).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

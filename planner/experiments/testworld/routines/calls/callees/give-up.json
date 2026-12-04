@@ -1,0 +1,2 @@
+{"routine": "Give up",
+ "steps": [{"do": "stay", "hours": 0.01}, {"do": "stop"}]}

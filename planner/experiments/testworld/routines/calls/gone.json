@@ -1,0 +1,2 @@
+{"routine": "Calls what is not there",
+ "steps": [{"do": "stay", "hours": 0.01}, {"do": "call", "routine": "No such routine"}]}

@@ -1,0 +1,12 @@
+{"routine": "Harvest with calls",
+ "steps": [
+  {"do": "call", "routine": "Seeds up", "with": {"n": 16}},
+  {"do": "call", "routine": "Late read", "with": {"n": {"in_bag": "#c:seeds"}}},
+  {"do": "go_to", "place": "Field"},
+  {"do": "work_as", "task": "Farm", "hours": 0.5, "until": {"=": [{"ripe_at": "Field"}, 0]}},
+  {"do": "call", "routine": "Put away", "with": {"what": "#c:crops", "where": "bunker"}},
+  {"do": "call", "routine": "Put away", "with": {"what": "#c:seeds", "where": "storage room"}},
+  {"do": "try", "steps": [{"do": "call", "routine": "Fetch diamond"}], "else": [{"do": "stay", "hours": 0.03}]},
+  {"do": "stay", "hours": 0.04},
+  {"do": "call", "routine": "Give up"},
+  {"do": "stay", "hours": 0.09}]}
