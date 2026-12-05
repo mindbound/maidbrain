@@ -7,6 +7,17 @@ gate before the game are in `PLANNER.md` ("Where it sits in the roadmap").
 Read against the code at 0.26.5 (48d4964): `routine/Interp`, `routine/Calls`, `routines/Runner`,
 `routines/GameWorld`, `outcomes/Outcomes`, and the test world's files.
 
+**The names "Design A" and "Design B"** are the research report's
+(`planner/research-2026-11-26-local-planning-layer.md`, "Three designs at different ambition levels").
+
+- **A is this simulator.** A routine that her LLM or the lead wrote is played out before it runs.
+- **B is the planner, built on A.** A goal in a formal shape; a planner that works the steps out from what she
+  believes; fixed rules that turn the plan into a routine; a plain answer when there is no plan. It is written
+  down as a brief in `PLANNER.md` ("Design B in brief", brought up to date on 2026-12-05) and at length in the
+  report. It has no build design. It gets one when its time comes: after Idle v1 and hunger, as the fifth phase
+  of Core's initiative design.
+- **C,** searching the routine language itself for a routine, is not planned.
+
 ## 1. What it is
 
 The simulator plays a routine out in her head before she runs it. It starts from what she believes, runs the
@@ -295,8 +306,10 @@ setting to switch it off. With Core, after the play data, and only if slice 1 ho
 - Foresee what others do. A chest someone else uses is a wide draw until stages 2 and 3 of "What others do
   around her" give her a memory of it.
 - Know a field's yield beyond her own lines. One field, one crop, a few terms so far.
-- Judge a goal. It says what a routine does. Whether that is what was wanted is Design B's `achieves`.
-- Weigh a routine against another. Also Design B.
+- Judge a goal. It says what a routine does. Whether that is what was wanted is Design B's to say: it sets a
+  goal's condition against what the routine leaves. (A routine's `achieves` note is words so far.)
+- Weigh a routine against another. Also Design B, in its judging order: no permission broken, the goal's
+  chance, the cost, the size.
 
 ## 15. For the lead
 
@@ -327,8 +340,12 @@ a few rules both sides should run as one piece of code, and the order of the pha
 | `Initiative.choose(State)` is pure, ties broken by a seeded draw | The simulator can call it as it calls `Interp`; replaying a logged choice is a conformance check |
 | Her choice becomes an ordinary errand with an `author` | Plain errands have run and step lines already, so her outings teach the record as routines do |
 | The ladder is code, checked as an errand is submitted and as each step starts | Design B's "permissions as a hard limit" is that same check |
-| A stop is recorded with its kind, place and time of day | Design B's kill criterion, stops per hour of her own activity, can be counted from phase 1 |
+| A stop is recorded with its kind, place and time of day | The roadmap's sign that her own initiative works, "fewer stops and corrections" over days, can be counted from phase 1; a stop on a routine the planner made is feedback on it too |
 | No language-model call to decide | A verdict can later be one more feature of an option, with `choose` unchanged |
+
+(Corrected on 2026-12-05, 11:57. The stop's row said "Design B's kill criterion, stops per hour of her own
+activity". No such criterion is written anywhere: Design B's four are in `PLANNER.md`, and none is about stops.
+The words were Planner's slip, and went to Core at 10:34 the same way; put right there too.)
 
 ### 16.2 What it changes in this design
 

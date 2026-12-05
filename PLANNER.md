@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
+Last updated: 2026-12-05, 11:57 (the lead asked where Design B is written: "Design B in brief" is brought up to date, the simulator's design note says what the names mean, and one wrong reference in it is put right).
+Before that: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
 Before that: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
 Before that: 2026-12-05, 10:47 (the lead's decisions: the begin line ships as 0.26.6, ahead of Core's phase 1; slice 1's code lives outside `src`; on the ladder and Work as he asked for Planner's view, given, undecided. Next: M1).
 Before that: 2026-12-05, 10:34 (the lead: Planner may talk to Core whenever it is useful, without asking first; the initiative review's asks sent to Core; four lines of play on 0.26.5 read, nothing for the models).
@@ -161,6 +162,33 @@ under "Records: the outcome log"; the main tab, Step 10, after "Phases").
   (item classes and calls): `planner/routines-calls-and-classes-spec.md`.**
 
 ## Design B in brief (from the research round; to be redone as a build design when its time comes)
+
+**The names** are the research report's ("Three designs at different ambition levels"). **A** is the simulator: a
+routine is played out before it runs. **B** is the planner, built on A: a goal spec, deliberation, a planner, rules
+from plan to routine, an answer when there is no plan. **C** is synthesis in the routine language, and only "steps
+towards" it stand in the roadmap. This section is B, with A as it was first seen. A's build design is
+`planner/simulator-build-design.md` and A is being built (`planner/sim/`). **B has no build design.** It gets one
+when its time comes (the table above; in Core's initiative design it is the fifth phase). The full reasoning is
+in `planner/research-2026-11-26-local-planning-layer.md`, Q2.1 to Q2.10.
+
+**Brought up to date on 2026-12-05 (the lead asked where Design B is written).** Nothing new is designed below.
+What was built or decided since 2026-11-27, bullet by bullet:
+
+| Bullet below | Since then |
+|---|---|
+| Goal spec | Not built. A routine's `notes` (0.26.0) carry `achieves` as words and `applies_when` as a value; a goal's own condition is still to come |
+| Deliberation | The drive order and the choosing are Core's initiative design now (`Initiative.choose`, pure). Permission is the ladder, and beside it two grants (the lead, 2026-12-05): a routine she may start on her own, and the tasks she may use in routines of her own |
+| Action models | Built as A's step models, at the errand step, with numbers from the record (`planner/sim/`, M1 and M2). "About 10 samples" and "a rate per place" became levels mixed by their record, with a thin mark. Offline a walk's time comes from her walks; in the game the pathfinder is to be asked |
+| Planner; plan to routine; no plan | Not built. The routine language has the pieces the rules write: `try` with `else`, the why sensor, Work as's `until`, calls with arguments, item classes, the belief sensors (0.26.0 to 0.26.3) |
+| Simulator | Slice 1 is built offline through M2; its scoring (M3), the verdict (M4) and its place in the game (slice 2) are to come |
+| Kill criteria | Unchanged. The third (length, and the Brier score) is what A's M3 measures; the other three need her to have goals |
+| "Statistics" read as NAL truth values (the next section but one) | No longer: the NARS experiment was closed on 2026-11-28, and counts at several levels mixed by their record took its place |
+
+**The eight open questions at the end, as they stand:** 1 open. 2 answered: her rung is the lead's to set for each
+maid, with the two grants. 3 answered: `try` (0.26.0). 4 answered: item tags, as `#` classes (0.26.2). 5 open.
+6 answered in A: by place, mixed with the level above by record. 7 half answered: the grant on a routine says
+what she may start; whether a routine the planner made enters the household's library unasked is open. 8
+changed: no fixed count but a thin mark; whether a thin number may drive her own plans is open.
 
 - **Goal spec:** JSON over the routine language's own values and sensors, so the checker's expression code is
   reused. Kinds: achieve (a condition), maintain (a trigger and a target: the gap is the hysteresis), perform,
@@ -452,6 +480,12 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   beside it and never printed. Distances, routes and heights are kept. Only that copy is staged into the
   workspace (`/home/claude/work/play/`), and it stays out of git, the channel and the notes like the log
   itself. Run it again when her log has grown.
+- **The JDKs on the PC (the lead's offer, 2026-12-05, 11:53):** Java 8, 17, 21 and 25 are in
+  `C:\Program Files\Eclipse Adoptium`. They are Windows programs, and the shell Planner reaches on the PC is a
+  Linux VM (x86_64, Java 11, about 4 GB), so they cannot run there; that folder is not connected either. A
+  Claude Code session on the PC itself uses them (`CLAUDE.md`, "Building on the PC itself"). If her log should
+  never leave the PC, even shifted: a Linux JDK 21 unpacked under `claude-tmp\planner\` would let the record
+  run in that VM. That is a download of about 200 MB and needs the lead's yes; not asked for.
 - **The test world (the lead, 2026-12-03, 10:26; put to Core at 10:29; stage 1 built the same day, 91f74ee).** A fuller test world on
   the dev server, where Core and Planner can both run server-only and dev-client tests; any mod it needs may be
   taken from the pack's mods folder. Planner's part once it stands: scenario files under `planner/scenarios/`
@@ -1335,7 +1369,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796463900000 on 2026-12-05).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796464670000 on 2026-12-05).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
