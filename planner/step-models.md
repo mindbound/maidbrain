@@ -1236,3 +1236,155 @@ Said before the first run of it:
   time was up is written failed with why `timeout`, is no failure of the run, and nothing takes it; the
   reader's check of 0.26.0 would have called that wrong in her log. Mended.
 
+## The simulator, M2: the record, and draft 2 of the step models (2026-12-05)
+
+M2 of `planner/simulator-build-design.md`: the numbers are learned from her lines (`planner/sim/`, `Record`),
+every quantity kept at several levels and mixed by the levels' record (`Mix`, `Rate`, `PerUnit`). Its check is
+this draft's numbers against draft 1's, on the lines of play.
+
+### Found while building, from folders read before (11:20)
+
+Two things the truth files say that her lines alone do not. Both are from the 32 test-world folders already read.
+
+- **Her sight of the field.** As a Work as begins, her count of ripe crops is the truth in 249 of 255 (one short
+  in 6). So M1's assumption holds where it matters most: she sees the field as she arrives. As a Work as ends she
+  is short of the truth in 54 of 249, by one to three ripe crops: crops that ripened out of her view while she
+  worked. The simulator does not have that yet; it lets her see every crop within ten ticks.
+- **Her cuts cannot be counted from her lines.** The Wheat she gains is her cuts exactly (249 of 249). Her counts
+  by stage as the work begins and ends give the cuts in 90 of 109 works that end by `until`, and in 29 of 140
+  works of a fixed length (short by 1.4 of about 6), because crops that grow meanwhile hide cuts. The simulator
+  may not know that Wheat is the crop's own item, so a cut's gain is learned over an estimate that runs low.
+  Asked of Core: a count of her cuts on the Work as line.
+
+### Said before the record was run on anything (11:30)
+
+Nothing below had been run when this was written: not the report, not the backtest, not a try with learned
+numbers.
+
+1. **Test world, each step's ticks said from the lines above it:** half within 1 tick, nine in ten within 20. A
+   walk said mostly by the same route: nine in ten within 3. At the containers, not told how many she opens:
+   nine in ten within about 21 (a Take that opens two where it mostly opens one); told how many: within 2.
+2. **The 8-in-10 ranges will come out too narrow:** about 6 in 10 inside for walks. A route's walks repeat to a
+   tick, so the range of what was seen is a point, and a walk one or two ticks off falls outside it.
+3. **Play, 114 lines, against draft 1's script on the same lines:** the record has no pathfinder's estimate, so
+   a route's first walk is said from her pace alone. A step's ticks: half within 3, nine in ten within 60, the
+   worst about 150 (the hillside). Draft 1 will be better at nine in ten; on routes walked before the two will
+   be the same to a few ticks.
+4. **Whole runs in play, their steps added up:** Harvest Time within 2% (most of it is a wait that is asked for).
+5. **A cut's gain:** in the test world Wheat 1.1 to 1.3 a cut and seeds 2.6 to 3.2, both high by what the cut
+   estimate misses; in play Wheat 1.0 to 1.1 and seeds 2.5 to 2.7.
+6. **The field's rate against the truth,** folder by folder: within 30% in two folders of three. Which way it
+   leans I cannot say.
+7. **Tries with learned numbers** (the truth as her beliefs, numbers from the runs before in the same folder):
+   most tries take her steps in 240 or more of 272 runs. A run's length, the middle of the tries against what
+   it took: within 10% in 8 runs of 10 from a folder's third run on; a folder's first run, with nothing on
+   record, off by 20% to 40%.
+
+### Scored (11:43)
+
+The first column of figures is the method as it was first written, which is what the guesses were about. The
+second is after four changes made with these lines in view (listed below), so it is no test.
+
+| # | Said | As first written | After the changes | |
+|---|---|---|---|---|
+| 1 | Test world, a step's ticks: half within 1, nine in ten within 20 | 2.5 and 25.6 (1,352 steps) | 1.1 and 24.4 | missed |
+| 1 | ... a walk said mostly by the same route: nine in ten within 3 | 6.0 (449 walks) | 3.6 (447, by the route's ticks as last time) | missed, then near |
+| 1 | ... at the containers, not told how many she opens: nine in ten within 21; told: within 2 | 26.0; 6.0 | 25.4; 5.4 | missed |
+| 2 | The 8-in-10 ranges too narrow: about 6 in 10 inside for walks | 739 of 988, 7.5 in 10 | 829 of 988, 8.4 in 10 | the direction right, the size overstated |
+| 3 | Play, a step's ticks: half within 3, nine in ten within 60, worst about 150 | 4.3, 45.4, 78.2 (66 steps) | 2.7, 32.1, 77.7 | the half missed; the rest better than said |
+| 3 | ... draft 1 better at nine in ten | draft 1: 1.0, 19, 66 (78 steps) | | held |
+| 3 | ... the same as draft 1 on routes walked before | half within 3.6, nine in ten 18 | 1.8 and 9.7; draft 1: 0.8 and 5.0 | missed |
+| 4 | Whole runs in play, Harvest Time within 2% | | 5 of 8 within 2%, all 8 within 3.5%; Lookout within 3.8% | half held |
+| 5 | A cut's gain: test world Wheat 1.1 to 1.3, seeds 2.6 to 3.2; play Wheat 1.0 to 1.1, seeds 2.5 to 2.7 | | test world, works ending by `until`: 1.00 to 1.07 and 2.8 to 3.2; works of a fixed length: 1.3 to 1.5 and 3.6 to 4.1; play: 1.09 and 2.91 (three lines) | play's Wheat held; the rest missed, both ways |
+| 6 | The field's rate within 30% of the truth in two folders of three | | 22 of 26; lower than the truth in 17 | held, and better |
+| 7 | Most tries take her steps in 240 or more of 272 runs | | 251 of 268 | held |
+| 7 | A run's length within 10% in 8 of 10, from a folder's third run on | | 181 of 208 | held |
+| 7 | A folder's first run off by 20% to 40% | | 24.9% in the middle | held |
+
+**The four changes made after the first figures were read:**
+
+1. A level that says a route's ticks as they were last time, below her pace on the route. A named route is
+   walked from slightly different spots, and its ticks do not follow the straight-line distance that finely.
+2. A level by the mod's version, narrowest of all, for walks and for the time at containers. A release has
+   moved both (96 ticks at the bunker's chests became 83).
+3. A range counts the room around each value on record, where it was the bare spread of the values.
+4. A line's first gain is when her bag was next looked at, every 20 worked ticks: a try draws the cut up to 20
+   ticks earlier. This restates our own rule; it was found from tries running 20 ticks long.
+
+Tried and taken out again: the pathfinder's estimate pooled over all versions of the mod. It made play worse
+(a walk off by 94 ticks), because what the estimate takes in changed with releases, as section 8 of the design
+says.
+
+### Draft 2: what the record says of her 114 lines of play
+
+Read from a copy of her log with every position shifted (see `PLANNER.md`). The middle and the range that holds
+8 in 10; "thin" where the figure rests mostly on a wider level than its own.
+
+| Walk | Times | Ticks | Over |
+|---|---|---|---|
+| storage room to Field | 9 | 34.5 (32.4 to 36.6) | 11 blocks |
+| bunker to storage room | 9 | 159.5 (152.4 to 166.9) | 43 |
+| Field to bunker | 5 | 126.0 (118.9 to 134.1) | 41 |
+| Lookout Point to her master | 5 | 312.1 (264.8 to 332.5) | 72 |
+| storage room, home after a put-away | 5 | 46.8 (2.7 to 86.1), thin | 24 |
+| Home to storage room | 2 | 76.4 (66.8 to 93.5), thin | 25 |
+| Home to Lookout Point | 1 | 390.7 (306.6 to 430.7), thin | 83 |
+| Any walk, for 20 blocks walked | 58 | 76.3 (60.0 to 91.0) | |
+| ... to Lookout Point | 5 | 99.8 (77.6 to 109.2) | |
+| ... to the bunker | 9 | 65.4 (61.7 to 72.2) | |
+
+| Quantity | On record | The record says |
+|---|---|---|
+| A walk failing | 0 of 58 | 0.8% for the next |
+| At the bunker's chests, a Store | 9 | 91.0 ticks (79.6 to 98.5); the 96 and the 83 of two versions |
+| At the storage room's, a Store | 14 | 49.0 (47.0 to 51.1) |
+| At the storage room's, a Take | 10 | 18.0 (15.8 to 47.1), thin: one chest opened nine times, both once |
+| Between two steps | 57 | 1 tick; 2 after a Work as |
+| A look around | 5 | 60.0 (57.7 to 62.3) |
+| Work as Farm at the Field, to the first gain | 4 | 20.0 (18.1 to 21.9), the look's own 20 ticks |
+| ... from one gain to the next | 2 | 14.1 (9.6 to 20.5), thin |
+| ... a cut's Wheat | 11 cuts, three lines | 1.09, spread 0.65, thin |
+| ... a cut's seeds | 11 cuts | 2.91, spread 1.34, thin (draft 1, over nine works: 2.58 a Wheat) |
+| The Field, a crop's advances in 1,000 ticks | 22 in 230,250 crop-ticks | 0.10 (0.07 to 0.12), thin: two stretches between works |
+| A container changed by someone else, a game day | 1 each at the bunker and the storage room | 0.04 (0.01 to 0.08), thin |
+
+### Draft 2 against draft 1
+
+Both say each step from the lines above it. Said minus taken, in ticks.
+
+| | Steps | Half within | Nine in ten within | Worst |
+|---|---|---|---|---|
+| Draft 1 (`backtest_steps.py`, as committed), all 114 lines | 78 | 1.0 | 19 | 66 |
+| Draft 2, from her lines alone | 66 | 2.7 | 32.1 | 77.7 |
+| Draft 2, told the pathfinder's estimate and how many she opens | 66 | 1.3 | 30.1 | 72.9 |
+| Draft 2 in the test world, from her lines alone | 1,352 | 1.1 | 24.4 | 53.4 |
+| ... told the estimate and how many she opens | 1,352 | 1.0 | 7.3 | 53.4 |
+
+- **Draft 2 is worse than draft 1 on these lines, and I know why.** Draft 1 was told two things a step line
+  only says afterwards: the pathfinder's estimate for the walk, and how many containers she opens. The
+  simulator offline has neither. A walk not walked before on that route is said from her pace alone, and her
+  pace to one place differs by where she comes from (through the bunker's door or not): 23 such walks, half
+  within 13 ticks, where draft 1's estimate with the place's own offset had its 20 within 3.8.
+- **Told both, it catches up in the test world and not in play.** In the test world the estimate takes nine
+  in ten from 24 ticks to 7. In play the record sees four versions of the mod in 114 lines (none said
+  before 0.24.8, then 0.25.1, 0.25.2, 0.26.5), and each change starts the estimate's levels empty; draft 1
+  fell back on the estimate as it is, the record falls back on her pace. For slice 2, where the pathfinder
+  can be asked: the estimate as it is should be a level.
+- **Where draft 2 is better:** it gives a range with every figure, it mixes its levels by their record where
+  draft 1 had a fixed order chosen by hand, and it covers what draft 1 left to notes: the time between steps,
+  a walk failing, the field's rate, a cut's gain, a container changed by someone else.
+- **Neither is tested by these lines.** Draft 1's order was chosen with lines 1 to 65 in view, draft 2's four
+  changes with all 114. The test is lines not read yet: new test-world runs, and play to come.
+
+### What the record cannot say yet
+
+- **A cut's gain on works of a fixed length.** The cut count is short there, so a cut's Wheat reads 1.3 to 1.5
+  where the truth is 1. Asked of Core: `cuts` on the Work as line.
+- **How many containers she opens.** It follows her memory of each container, which only the begin line's
+  `boxes` would give. Until then a Take at the storage room is 18 or 48 ticks and the record cannot say which.
+- **Crops that ripen out of her view while she works.** A try lets her see them within ten ticks.
+- **Where she stands after a Work as.** A try puts her at the place's middle; her walk from the Field then
+  starts up to ten blocks off.
+- **Growth while nobody is near.** The field's rate is per tick of the world, and a field only grows while
+  its ground is loaded. In play the rate is from two stretches.
+

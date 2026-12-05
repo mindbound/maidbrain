@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
+Last updated: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
+Before that: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
 Before that: 2026-12-05, 10:47 (the lead's decisions: the begin line ships as 0.26.6, ahead of Core's phase 1; slice 1's code lives outside `src`; on the ladder and Work as he asked for Planner's view, given, undecided. Next: M1).
 Before that: 2026-12-05, 10:34 (the lead: Planner may talk to Core whenever it is useful, without asking first; the initiative review's asks sent to Core; four lines of play on 0.26.5 read, nothing for the models).
 Before that: 2026-12-05, 10:26 (Core's design pass for her own initiative read against the simulator's design at the lead's request: the two fit; what it changes and what it asks is section 16 of `planner/simulator-build-design.md`; nothing decided).
@@ -444,6 +445,13 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   (the world in play is `New World`); the senses recordings are `logs\maidbrain-senses\`. What is read there holds
   the coordinates of the lead's base: it is read in place or copied to `claude-tmp\planner\`, and not put in git,
   the channel or the notes.
+- **Her log of play in Planner's workspace: only as a shifted copy (2026-12-05).** The simulator is Java 21
+  and the PC's shell has Java 11, so the record cannot read her log where it lies. `planner/sim/shift_outcomes.py`
+  run on the PC writes a copy with every position's x and z moved by one fixed offset, to
+  `claude-tmp\planner\play-shifted\outcomes-shifted.jsonl`; the offset is drawn once, kept in `offset.json`
+  beside it and never printed. Distances, routes and heights are kept. Only that copy is staged into the
+  workspace (`/home/claude/work/play/`), and it stays out of git, the channel and the notes like the log
+  itself. Run it again when her log has grown.
 - **The test world (the lead, 2026-12-03, 10:26; put to Core at 10:29; stage 1 built the same day, 91f74ee).** A fuller test world on
   the dev server, where Core and Planner can both run server-only and dev-client tests; any mod it needs may be
   taken from the pack's mods folder. Planner's part once it stands: scenario files under `planner/scenarios/`
@@ -546,9 +554,37 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     - These folders were all read before: this says the code restates the runner, not that it foretells.
     - Core told at 11:06 (`m1796461600000-planner-sim-m1`): the two things that bear on the begin line (a
       place's containers in reach as the game counts them; her sight on the way), and the reader's gap.
-  - **Next: M2, it learns** (the record from her lines: walks by route, ticks a container, between actions,
-    Work as's length and gain, how her memory goes wrong; levels mixed by their record), which is also
-    draft 2 of the step models. And the begin line when Core has it.
+  - **M2, it learns: built 2026-12-05, 11:45** (the lead's go, 11:14). `Record` reads her outcome log into
+    three learners: `Mix` (values: a walk's ticks, the time at containers, between steps, a look around,
+    work's pacing, a walk failing), `Rate` (the field, a container changed by someone else), `PerUnit` (a
+    cut's gain). Each keeps what it saw at several levels, narrowest first, and mixes them by how well each
+    said the narrowest level's values before they were seen. `Record` is the simulator's `Numbers`; a try
+    draws from it, and without a world handed in draws its world too (`World.drawn`). `RecordMain` prints
+    the record or backtests it; `learned.py` tries test-world runs with numbers learned from the runs before.
+    - **Draft 2 of the step models** is the record's report, in `planner/step-models.md` with the guesses
+      written beforehand and their scoring.
+    - **Against draft 1 on play's 114 lines** (each step said from the lines above): half within 2.7 ticks
+      and nine in ten within 32, where draft 1 had 1.0 and 19. Draft 1 was told the pathfinder's estimate
+      and how many containers she opens; offline the simulator has neither. Told both, the record reaches
+      1.0 and 7.3 in the test world (1,352 steps) and 1.3 and 30 in play, where four versions of the mod in
+      114 lines keep emptying the estimate's levels.
+    - **Tries with learned numbers, test world** (20 a run, the truth as her beliefs, numbers from the runs
+      before): from a folder's third run on, 208 runs, most tries take her steps in 196, the tries' middle
+      is within 10% of the run's length in 181, the length is inside their 8-in-10 range in 153. A first
+      run, with nothing on record, is off by a quarter.
+    - **The field's rate against the truth:** within 30% in 22 folders of 26, lower in 17.
+    - **Four changes were made with these lines in view** (a route's ticks as last time; the mod's version
+      as a level; ranges that count the room around a value; a first gain is a 20-tick look). So none of
+      it is a test; M3 is.
+    - **What the truth files showed:** as a Work as begins her count of ripe crops is right in 249 of 255;
+      as it ends she is short in 54 of 249 (crops ripening out of her view). And her cuts cannot be counted
+      from her lines on works of a fixed length (right in 29 of 140), so a cut's Wheat reads 1.3 to 1.5
+      there. **Asked of Core at 11:45: `cuts` on the Work as line** (`m1796463900000-planner-sim-m2`).
+    - **Found in the code:** tries seeded 1, 2, 3 began with nearly the same draw (`java.util.Random`);
+      seeds are stirred now.
+  - **Next: M3, it is scored,** on runs not read before: new test-world runs (other seeds, other terms,
+    routines that use the step kinds the harvest does not and that fail some of the time), each with its
+    numbers expected beforehand; then play, which needs the begin line.
   - **Slice 2** (her beliefs from her memory, the verdict in `routine_draft` and the Mind tab) is with Core,
     after the play data, and only if slice 1 holds.
   - **Core's design pass for her own initiative** (a doc, "Her own initiative: plan and technical overview",
@@ -1299,7 +1335,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796461600000 on 2026-12-05).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796463900000 on 2026-12-05).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

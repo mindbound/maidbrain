@@ -13,12 +13,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Runs a job: a routine, the routines it calls, stand-in numbers, and cases (what she believes as a run begins, and
- * optionally the world as it is). Writes every try's imagined lines to one file, each marked with its case.
+ * Runs a job: a routine, the routines it calls, the numbers (stand-ins, or the record of an outcome log), and cases
+ * (what she believes as a run begins, and optionally the world as it is; without one each try draws its own).
+ * Writes every try's imagined lines to one file, each marked with its case and try.
  *
  * java -cp MOD_CLASSES:gson.jar:annotations.jar:out local.maidbrain.sim.Main JOB.json OUT.jsonl
  *
- * JOB: {"routine": path, "also": folder, "tries": 1, "numbers": {...}, "cases": [{"name", "seed", "beliefs": {...}, "world": {...}}]}
+ * JOB: {"routine": path, "also": folder, "tries": 1, "numbers": {...}, "record": path,
+ *       "cases": [{"name", "seed", "before": t, "beliefs": {...}, "world": {...}}]}
+ * With "record", the numbers are learned from that outcome log; a case's "before" keeps to the lines written before
+ * that game time, so that a run is never said from its own lines.
  */
 public final class Main {
     public static void main(String[] args) throws Exception {
@@ -56,13 +60,21 @@ public final class Main {
                 JsonObject c = x.getAsJsonObject();
                 Beliefs believed = Beliefs.fromJson(c.getAsJsonObject("beliefs"));
                 long seed = Beliefs.num(c, "seed", 1).longValue();
+                Numbers n = numbers;
+                if (job.has("record")) {
+                    Record record = Record.read(Path.of(job.get("record").getAsString()), Beliefs.num(c, "before", Long.MAX_VALUE).longValue());
+                    record.none.gain.putAll(numbers.gain);
+                    n = record;
+                }
                 for (int k = 0; k < tries; k++) {
                     Beliefs b = believed.copy();
-                    World w = c.has("world") ? World.fromJson(c.getAsJsonObject("world")) : World.asBelieved(b);
-                    SimRun run = new SimRun(routine, routines, b, w, numbers, seed + k);
+                    java.util.Random draws = new java.util.Random(SimRun.mix((seed + k) * 31 + 7));
+                    World w = c.has("world") ? World.fromJson(c.getAsJsonObject("world")) : job.has("record") ? World.drawn(b, n, draws) : World.asBelieved(b);
+                    SimRun run = new SimRun(routine, routines, b, w, n, seed + k);
                     run.run();
                     for (JsonObject line : run.lines) {
                         if (c.has("name")) line.addProperty("case", c.get("name").getAsString());
+                        if (tries > 1) line.addProperty("try", k);
                         out.write(line.toString());
                         out.newLine();
                         lines++;

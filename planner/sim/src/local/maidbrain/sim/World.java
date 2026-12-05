@@ -21,6 +21,8 @@ public final class World {
         /** Each crop's growth stage, or null when the place has none; and the stage that is ripe. */
         public int[] crops;
         public int ripeStage = 7;
+        /** A crop's chance, each tick, of moving on a stage by itself; 0 where the try was handed what changes. */
+        public double growth;
 
         public int ripe() {
             int n = 0;
@@ -41,6 +43,9 @@ public final class World {
     public final Map<String, Spot> spots = new LinkedHashMap<>();
     public final List<Change> changes = new ArrayList<>();
     private int next;
+    /** For a drawn world: its own draws, and the tick up to which its fields have grown. */
+    private java.util.Random rnd;
+    private long grown;
 
     public Spot spot(String place) {
         return spots.get(Beliefs.key(place));
@@ -53,6 +58,46 @@ public final class World {
             Spot s = spot(c.place());
             if (s != null && s.crops != null && c.crop() >= 0 && c.crop() < s.crops.length) s.crops[c.crop()] = c.to();
         }
+        if (rnd != null && tick > grown) {
+            for (Spot s : spots.values()) grow(s, tick - grown);
+            grown = tick;
+        }
+    }
+
+    /** Each crop that is not ripe moves on as often in these ticks as its chance has it. */
+    private void grow(Spot s, long ticks) {
+        if (s.crops == null || s.growth <= 0) return;
+        double stay = Math.log1p(-Math.min(0.999999, s.growth));
+        for (int i = 0; i < s.crops.length; i++) {
+            long at = 0;
+            while (s.crops[i] < s.ripeStage) {
+                at += 1 + (long) Math.floor(Math.log(1 - rnd.nextDouble()) / stay);
+                if (at > ticks) break;
+                s.crops[i]++;
+            }
+        }
+    }
+
+    /**
+     * A world as it may be (the design's section 7): what she believes, moved on by her record of being wrong. A
+     * field has grown since she last saw it and goes on growing; a container may have been changed by someone else.
+     */
+    public static World drawn(Beliefs b, Numbers n, java.util.Random r) {
+        World w = asBelieved(b);
+        w.rnd = r;
+        for (Beliefs.Place p : b.places.values()) {
+            Spot s = w.spot(p.name);
+            if (s.crops != null) {
+                s.growth = Math.max(0, n.fieldRate(r, p.name, b.term));
+                if (p.cropsAt >= 0 && b.tick > p.cropsAt) w.grow(s, b.tick - p.cropsAt);
+            }
+            double rate = s.items.isEmpty() || p.lookedAt < 0 ? -1 : n.changeRate(r, p.name);
+            if (rate > 0 && r.nextDouble() < 1 - Math.exp(-rate * Math.max(0, b.tick - p.lookedAt))) {
+                // changed, and nothing on record says by how much: anything from none to twice what she believes
+                for (Map.Entry<String, Integer> e : s.items.entrySet()) e.setValue(r.nextInt(2 * e.getValue() + 1));
+            }
+        }
+        return w;
     }
 
     /** The world as she believes it: every count as she remembers it, her crops spread over as many plants. */

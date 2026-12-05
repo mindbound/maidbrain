@@ -30,6 +30,8 @@ public final class SimRun {
     static final double ARRIVE = 2.5;
     /** How often what she sees of the field she works in reaches her memory (her passive glances). */
     static final int GLANCE = 10;
+    /** As in `Outcomes`: her bag is looked at every 20 worked ticks, so a line's first gain is the look that saw it, up to this much late. */
+    static final int GAIN_LOOK = 20;
 
     public final Beliefs b;
     public final World w;
@@ -61,8 +63,18 @@ public final class SimRun {
         this.w = world;
         this.n = numbers;
         this.seed = seed;
-        this.rnd = new Random(seed);
+        this.rnd = new Random(mix(seed));
         this.runId = "r-sim-" + Long.toHexString(seed);
+    }
+
+    /**
+     * A seed stirred (SplitMix64's last step): java.util.Random started from seeds next to each other gives first
+     * draws next to each other, so tries seeded 1, 2, 3 would all begin with nearly the same number.
+     */
+    static long mix(long z) {
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return z ^ (z >>> 31);
     }
 
     // The loop
@@ -95,7 +107,7 @@ public final class SimRun {
                     return end(st, "failed", fl.key(), fl.why());
                 } else if (next instanceof Interp.Action a) {
                     act(a, st, env);
-                    t += n.between();
+                    t += n.between(rnd, a.step().kind);
                     acted = true;
                 }
             }
@@ -336,14 +348,19 @@ public final class SimRun {
         Beliefs.Place pl = b.place(s.place());
         if (pl == null) return Res.fail("place_gone", "\"" + s.place() + "\" isn't one of the household's places any more");
         double d = dist(b.at, pl.at);
-        int ticks = d <= ARRIVE ? 0 : n.walk(b.place, pl.name, d);
+        int ticks = d <= ARRIVE ? 0 : n.walk(rnd, b.place, pl.name, d);
+        String fails = d <= ARRIVE ? null : n.walkFails(rnd, b.place, pl.name);
         JsonObject walk = new JsonObject();
         walk.addProperty("dist", Math.round(d));
         walk.addProperty("actual", ticks);
-        walk.addProperty("short", 0);
+        walk.addProperty("short", fails == null ? 0 : (int) Math.round(d));
         if (!b.place.isEmpty()) walk.addProperty("from", b.place);
         line.add("walk", walk);
         t += ticks;
+        if (fails != null) {
+            w.advance(t);
+            return Res.fail(fails, "no way to " + pl.name); // she tried for as long as the walk would have taken, and stands where she stood
+        }
         b.at = pl.at.clone();
         b.place = pl.name;
         w.advance(t);
@@ -354,7 +371,7 @@ public final class SimRun {
     private Res goToMaster(JsonObject line) {
         if (b.master == null) return Res.fail("master_gone", "her master isn't around");
         double d = dist(b.at, b.master);
-        int ticks = d <= ARRIVE ? 0 : n.walk(b.place, "", d);
+        int ticks = d <= ARRIVE ? 0 : n.walk(rnd, b.place, "", d);
         JsonObject walk = new JsonObject();
         walk.addProperty("dist", Math.round(d));
         walk.addProperty("actual", ticks);
@@ -409,7 +426,7 @@ public final class SimRun {
         World.Spot sp = w.spot(s.place());
         if (pl == null || sp == null || sp.containers <= 0) return Res.fail("no_containers", "no containers at " + s.place());
         int opened = 1;
-        t += n.boxes(pl.name, opened);
+        t += n.boxes(rnd, "take", pl.name, 0); // how many she opens is her memory of each container's: not known before the begin line says it
         JsonArray kinds = new JsonArray();
         JsonObject took = new JsonObject();
         boolean any = false, none = false, full = true;
@@ -478,7 +495,7 @@ public final class SimRun {
         World.Spot sp = w.spot(s.place());
         if (pl == null || sp == null || sp.containers <= 0) return Res.fail("no_containers", "no containers at " + s.place());
         int opened = 1;
-        t += n.boxes(pl.name, opened);
+        t += n.boxes(rnd, "store", pl.name, 0);
         // what is to go in: an item's name as asked, the ids it stands for, how many of each
         record Put(String item, int asked, Map<String, Integer> ids) {}
         List<Put> puts = new ArrayList<>();
@@ -547,7 +564,7 @@ public final class SimRun {
         Beliefs.Place pl = b.place(s.place());
         World.Spot sp = w.spot(s.place());
         if (pl == null || sp == null || sp.containers <= 0) return Res.fail("no_containers", "no containers at " + s.place());
-        t += n.boxes(pl.name, sp.containers);
+        t += n.boxes(rnd, "look_in", pl.name, sp.containers);
         line.addProperty("opened", sp.containers);
         sees(pl, sp);
         line.addProperty("known", pl.known);
@@ -555,7 +572,7 @@ public final class SimRun {
     }
 
     private Res lookAround() {
-        t += n.lookAround();
+        t += n.lookAround(rnd);
         seesField();
         return Res.OK;
     }
@@ -624,7 +641,8 @@ public final class SimRun {
             line.add("crops", crops(pl));
         }
         Map<String, Integer> gain = new LinkedHashMap<>();
-        long start = t, due = t + n.workFirst(s.task(), b.place);
+        long start = t, due = t + Math.max(1, n.workFirst(rnd, s.task(), b.place) - rnd.nextInt(GAIN_LOOK));
+        long every = Math.max(1, Math.round(n.workNext(rnd, s.task(), b.place)));
         int first = -1, last = -1;
         String ended = "time";
         for (long k = 1; k <= s.ticks(); k++) {
@@ -636,16 +654,15 @@ public final class SimRun {
                     sp.crops[i] = 0;
                     break;
                 }
-                for (Map.Entry<String, Double> g : n.workGain(s.task(), b.place).entrySet()) {
-                    int whole = (int) Math.floor(g.getValue());
-                    int got = Math.min(whole + (rnd.nextDouble() < g.getValue() - whole ? 1 : 0), bagRoom());
+                for (Map.Entry<String, Integer> g : n.workGain(rnd, s.task(), b.place, b.term).entrySet()) {
+                    int got = Math.min(g.getValue(), bagRoom());
                     if (got <= 0) continue;
                     intoBag(g.getKey(), got);
                     gain.merge(g.getKey(), got, Integer::sum);
                 }
                 if (first < 0) first = (int) k;
                 last = (int) k;
-                due = t + n.workNext(s.task(), b.place);
+                due = t + every;
                 seesField();
             }
             if (field && k % GLANCE == 0) seesField();
