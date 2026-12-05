@@ -171,6 +171,7 @@ public final class TrackRecord {
         MinecraftServer server = maid.getServer();
         if (server == null) return;
         String kind = str(o, "kind");
+        if ("begin".equals(kind)) return; // 0.26.6: what she believed as a run or errand began, not an outcome
         try {
             synchronized (TrackRecord.class) {
                 Cache c;

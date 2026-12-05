@@ -397,7 +397,7 @@ public final class RoutineScreen extends Screen {
         notes = p.notes; // 0.26.0: kept through every edit of the grid
         takes = new ArrayList<>(p.takes); // 0.26.3
         takesProblems = List.of();
-        loaded = t.name();
+        loaded = t.unsaved() ? "" : t.name(); // 0.26.6: a refused shared import, opened as a new routine to be put right
         nameBox.setValue(t.name());
         undo.clear();
         hints.clear();
@@ -413,6 +413,10 @@ public final class RoutineScreen extends Screen {
             jsonView = true;
             dirty = false;
             showServer(false, Component.translatable("maidbrain.routines.too_big", grid, grid).getString());
+        }
+        if (t.unsaved()) { // 0.26.6: back from the shared list to the editor, with it unsaved
+            dirty = true;
+            sharedView = false;
         }
         check(false);
         updateWidgets();

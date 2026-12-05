@@ -71,6 +71,9 @@ public final class Outcomes {
         /** 0.24.1 (Planner): left out partway (she went on to the next errand, or her master was gone). */
         boolean left;
         int shortBy;
+        /** 0.26.6 (Planner's want): a lead step's walk; the ticks she stood waiting for her master to catch up. */
+        boolean lead;
+        long waited;
 
         Walk(long start, long pausedAtStart, BlockPos from, @Nullable BlockPos to, @Nullable String fromPlace) {
             this.start = start;
@@ -94,6 +97,11 @@ public final class Outcomes {
         /** 0.26.0 (Planner's spec, section 8): the step had an until; how it ended ("until" when it held, else its hours). */
         boolean until, passed;
         @Nullable String ended;
+        /** 0.26.6: the times her until held and she looked around before deciding (the lead's decision, 2026-12-05). */
+        int untilLooks;
+        /** 0.26.6 (Planner's ask): her cuts in the step, at TLM's own harvest call, and by the crop's block id. */
+        int cuts;
+        final Map<String, Integer> cutsBy = new LinkedHashMap<>();
     }
 
     /** One kind asked for in a container step or a hand-over. */
@@ -316,7 +324,10 @@ public final class Outcomes {
             UUID id = maid.getUUID();
             Act a = OPEN.get(id);
             if (!routine) {
-                totals(maid, e, now);
+                if (!ERRANDS.containsKey(e)) { // 0.26.6: a plain errand begins: its begin line first
+                    totals(maid, e, now);
+                    errandBegan(maid, e, now);
+                } else totals(maid, e, now);
                 if (a == null || a.errand != e || a.routine) {
                     if (a != null && !a.routine) close(maid, a, "cancelled", null, "game", "lost", now);
                     a = new Act(newId("s", now), errandId(e, now), false, null, null, 0, e, now, dim(maid), maid.blockPosition());
@@ -330,6 +341,7 @@ public final class Outcomes {
                 a.steps.add(s);
                 stepBegan(maid, a, s, now);
             }
+            if (s.type() == Errand.Type.LEAD && e.leadPaused && a.walk != null && a.walk.lead && a.walk.actual == null) a.walk.waited++; // 0.26.6
             Vec3 p = maid.position();
             if (a.last != null) {
                 double d = Math.sqrt(Math.pow(p.x - a.last.x, 2) + Math.pow(p.z - a.last.z, 2));
@@ -346,10 +358,16 @@ public final class Outcomes {
         return t == Errand.Type.GO_TO || t == Errand.Type.GO_TO_MASTER || t == Errand.Type.RETURN;
     }
 
+    /** 0.26.6: steps that get a walk on their line: the walking steps, and leading her master (Planner's want). */
+    static boolean walks(Errand.Type t) {
+        return walkType(t) || t == Errand.Type.LEAD;
+    }
+
     private static void stepBegan(EntityMaid maid, Act a, Errand.Step s, long now) {
         if (a.place == null && s.pos() != null) a.place = placeName(maid, s.label());
-        if (walkType(s.type()) && a.walk == null) {
+        if (walks(s.type()) && a.walk == null) {
             a.walk = new Walk(now, a.paused, maid.blockPosition(), Errands.walkTarget(maid, s), placeAt(maid, maid.blockPosition(), 6));
+            a.walk.lead = s.type() == Errand.Type.LEAD;
         }
         if ((s.type() == Errand.Type.WAIT) && a.asked < 0 && s.until() > now) a.asked = s.until() - now;
         if (s.type() == Errand.Type.WORK && a.work == null) a.work = new Work();
@@ -362,7 +380,7 @@ public final class Outcomes {
             Act a = OPEN.get(maid.getUUID());
             Errand.Step cur = e.step();
             if (a == null || cur == null) return;
-            if (a.walk != null && a.walk.actual == null && walkType(cur.type())) endWalk(a, now, 0);
+            if (a.walk != null && a.walk.actual == null && walks(cur.type())) endWalk(a, now, 0);
             if (a.routine || a.errand != e) return;
             Errand.Step next = e.index + 1 < e.steps.size() ? e.steps.get(e.index + 1) : null;
             if (continues(cur, next)) return;
@@ -486,6 +504,166 @@ public final class Outcomes {
         }
     }
 
+    // --- 0.26.6: the begin line (Planner's simulator: section 11 of its build design; the fields as answered) -----------
+
+    /** Most containers on a place's {@code boxes}, nearest its spot first; most ids for one name in {@code names}. */
+    static final int BEGIN_BOXES = 16, BEGIN_IDS = 32;
+
+    /**
+     * As a run begins, its calls filled in and before its first step: what she believes then about the places, items and
+     * tasks the routine names, and about herself and the moment. One line, kind {@code begin}, {@code in} the run.
+     */
+    public static void runBegan(EntityMaid maid, Runner.Run r, long now) {
+        if (!on() || maid.level().isClientSide) return;
+        try {
+            Program p = r.program();
+            if (p == null) return;
+            local.maidbrain.routine.Mentions.Named n = local.maidbrain.routine.Mentions.of(p);
+            Map<String, String> tasks = new LinkedHashMap<>();
+            for (String t : n.tasks()) {
+                com.github.tartaricacid.touhoulittlemaid.api.task.IMaidTask k = local.maidbrain.routines.GameWorld.task(maid, t);
+                tasks.put(t, k == null ? "" : k.getUid().toString());
+            }
+            begin(maid, runId(r), r.name, n.places(), n.items(), tasks, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    /** A plain errand begins: the same line, for the household places and the items its steps name. */
+    static void errandBegan(EntityMaid maid, Errand e, long now) {
+        try {
+            Set<String> places = new java.util.LinkedHashSet<>(), items = new java.util.LinkedHashSet<>();
+            Map<String, String> tasks = new LinkedHashMap<>();
+            for (Errand.Step s : e.steps) {
+                if (s.pos() != null) {
+                    String pl = placeName(maid, s.label());
+                    if (pl != null) places.add(pl);
+                }
+                for (Errand.Item it : s.items()) {
+                    String w = it.query() == null || it.query().isBlank() ? it.id() : it.query();
+                    if (w != null && !w.isBlank()) items.add(w);
+                }
+                if (s.type() == Errand.Type.WORK && !s.item().isEmpty()) tasks.put(s.item(), s.item());
+            }
+            begin(maid, errandId(e, now), e.kind, places, items, tasks, now);
+        } catch (RuntimeException ex) {
+            warn(ex);
+        }
+    }
+
+    private static void begin(EntityMaid maid, String in, String what, Set<String> placeNames, Set<String> itemNames,
+                              Map<String, String> tasks, long now) {
+        JsonObject o = head(maid, newId("b", now), in, "begin", what, now);
+        o.addProperty("dim", dim(maid));
+        o.add("at", pos(maid.blockPosition()));
+        String here = placeAt(maid, maid.blockPosition(), 6);
+        if (here != null) o.addProperty("place", here);
+        o.add("bag", counts(bag(maid)));
+        Map<String, Integer> h = hands(maid);
+        if (!h.isEmpty()) o.add("hands", counts(h));
+        int free = 0;
+        IItemHandler b = maid.getAvailableBackpackInv();
+        for (int i = 0; i < b.getSlots(); i++) if (b.getStackInSlot(i).isEmpty()) free++;
+        o.addProperty("free", free);
+        local.maidbrain.routine.Interp.Env env = local.maidbrain.routines.GameWorld.env(maid);
+        o.addProperty("hp", Math.round(env.health() * 10) / 10.0);
+        o.addProperty("food", (int) env.food());
+        o.addProperty("favorability", (int) env.favorability());
+        o.addProperty("master_near", env.masterNear());
+        o.addProperty("hostiles", (int) env.hostilesInSight());
+        o.addProperty("raining", env.raining());
+        Work ctx = new Work();
+        workContext(maid, ctx, null, now);
+        if (ctx.weather != null) o.addProperty("weather", ctx.weather);
+        if (ctx.season != null) o.addProperty("season", ctx.season);
+        if (ctx.term != null) o.addProperty("term", ctx.term);
+        UUID owner = maid.getOwnerUUID();
+        MinecraftServer server = maid.getServer();
+        JsonObject places = new JsonObject();
+        for (String name : placeNames) {
+            JsonObject pj = new JsonObject();
+            Places.Place pl = owner == null || server == null ? null : Places.get(server).find(owner, name);
+            pj.addProperty("exists", pl != null);
+            if (pl != null) {
+                pj.add("at", pos(pl.pos()));
+                pj.addProperty("dim", pl.dim());
+                List<ContainerMemory.Seen> mem = new ArrayList<>(ContainerMemory.at(maid, pl));
+                pj.addProperty("known", mem.size());
+                long oldest = Long.MAX_VALUE;
+                for (ContainerMemory.Seen x : mem) oldest = Math.min(oldest, x.time());
+                if (!mem.isEmpty()) pj.addProperty("looked_age", Math.max(0, now - oldest));
+                Map<String, Integer> inMem = new LinkedHashMap<>();
+                Map<String, Long> room = new LinkedHashMap<>();
+                Set<String> named = new java.util.LinkedHashSet<>();
+                for (String item : itemNames) {
+                    Map<String, Integer> k = local.maidbrain.routines.GameWorld.kindsAt(maid, pl, item);
+                    k.forEach((id, c) -> inMem.merge(id, c, Integer::sum));
+                    named.addAll(k.keySet());
+                    Map.Entry<String, Long> r = local.maidbrain.routines.GameWorld.roomAt(maid, pl, item);
+                    if (r != null) {
+                        room.put(r.getKey(), r.getValue());
+                        named.add(r.getKey());
+                    }
+                }
+                if (!itemNames.isEmpty()) {
+                    pj.add("in", counts(inMem));
+                    JsonObject rj = new JsonObject();
+                    room.forEach(rj::addProperty);
+                    pj.add("room", rj);
+                }
+                if (pl.dim().equals(dim(maid))) {
+                    JsonObject c = crops(maid, pl.pos(), now);
+                    if (c != null && c.has("total") && c.get("total").getAsInt() > 0) pj.add("crops", c);
+                }
+                if (!mem.isEmpty()) {
+                    BlockPos spot = pl.pos();
+                    mem.sort(java.util.Comparator.comparingDouble(x -> x.pos().distSqr(spot)));
+                    JsonArray boxes = new JsonArray();
+                    for (ContainerMemory.Seen x : mem.subList(0, Math.min(BEGIN_BOXES, mem.size()))) {
+                        JsonObject bj = new JsonObject();
+                        bj.add("at", pos(x.pos()));
+                        bj.addProperty("age", Math.max(0, now - x.time()));
+                        bj.addProperty("free", x.free());
+                        if (!named.isEmpty()) {
+                            Map<String, Integer> items = new LinkedHashMap<>();
+                            for (ContainerMemory.Kind k : x.kinds()) if (named.contains(k.id()) && k.count() > 0) items.merge(k.id(), k.count(), Integer::sum);
+                            bj.add("items", counts(items));
+                        }
+                        boxes.add(bj);
+                    }
+                    pj.add("boxes", boxes);
+                    if (mem.size() > BEGIN_BOXES) pj.addProperty("boxes_more", mem.size() - BEGIN_BOXES);
+                }
+            }
+            places.add(name, pj);
+        }
+        o.add("places", places);
+        JsonObject names = new JsonObject(), more = new JsonObject();
+        for (String item : itemNames) {
+            List<String> ids = new ArrayList<>();
+            if (local.maidbrain.world.ItemClass.is(item)) {
+                var tag = local.maidbrain.world.ItemClass.tag(item);
+                if (tag != null) BuiltInRegistries.ITEM.getTag(tag).ifPresent(set -> set.forEach(hd -> ids.add(BuiltInRegistries.ITEM.getKey(hd.value()).toString())));
+            } else {
+                net.minecraft.world.item.Item it = local.maidbrain.world.MaidItems.resolveAny(item);
+                if (it != null) ids.add(BuiltInRegistries.ITEM.getKey(it).toString());
+            }
+            JsonArray a = new JsonArray();
+            for (String id : ids.subList(0, Math.min(BEGIN_IDS, ids.size()))) a.add(id);
+            names.add(item, a);
+            if (ids.size() > BEGIN_IDS) more.addProperty(item, ids.size() - BEGIN_IDS);
+        }
+        o.add("names", names);
+        if (!more.isEmpty()) o.add("names_more", more);
+        if (!tasks.isEmpty()) {
+            JsonObject tj = new JsonObject();
+            tasks.forEach(tj::addProperty);
+            o.add("tasks", tj);
+        }
+        write(maid, o, null, now);
+    }
+
     // --- from the routine engine ---------------------------------------------------------------------------------------
 
     /** Every tick of a run: when it began; a pause behind it ends. */
@@ -582,6 +760,45 @@ public final class Outcomes {
     public static void untilMet(EntityMaid maid) {
         Act a = OPEN.get(maid.getUUID());
         if (a != null && a.work != null) a.work.ended = "until";
+    }
+
+    /** 0.26.6: her Work as's until held, and she looks around before she decides (for its line's {@code until_looks}). */
+    public static void untilLook(EntityMaid maid) {
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null && a.work != null) a.work.untilLooks++;
+    }
+
+    @Nullable
+    private static volatile Boolean cutsCounted;
+
+    /** 0.26.6: whether her cuts are counted (the hook into TLM's farm behaviour is in place); checked once. */
+    public static boolean cutsCounted() {
+        Boolean c = cutsCounted;
+        if (c == null) {
+            boolean on = false;
+            try {
+                for (java.lang.reflect.Method m : com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.task.MaidFarmPlantTask.class.getDeclaredMethods()) {
+                    if (m.getName().contains("maidbrain$countCut")) on = true;
+                }
+            } catch (RuntimeException | LinkageError e) {
+                on = false;
+            }
+            if (!on) local.maidbrain.MaidBrain.LOG.warn("Maid Brain: her cuts aren't counted (the hook into TLM's farm behaviour wasn't applied)");
+            cutsCounted = c = on;
+        }
+        return c;
+    }
+
+    /**
+     * 0.26.6 (Planner's ask): she cut a crop, at TLM's own harvest call (every farm task's, add-ons' too): counted on her
+     * Work as step's line, by the crop's block id. Outside a Work as step nothing is counted.
+     */
+    public static void cut(EntityMaid maid, net.minecraft.world.level.block.state.BlockState state) {
+        if (!on() || maid.level().isClientSide) return;
+        Act a = OPEN.get(maid.getUUID());
+        if (a == null || a.work == null) return;
+        a.work.cuts++;
+        a.work.cutsBy.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), 1, Integer::sum);
     }
 
     /**
@@ -1086,6 +1303,7 @@ public final class Outcomes {
                 wj.add("from_at", pos(w.from));
                 if (w.to != null) wj.add("to_at", pos(w.to));
                 if (w.left) wj.addProperty("left", true);
+                if (w.lead) wj.addProperty("waited", w.waited); // 0.26.6
                 o.add("walk", wj);
             }
             // 0.25.2 (Planner's note): counted on every tick from her first to her last, both ends in, so it could come out a
@@ -1153,6 +1371,11 @@ public final class Outcomes {
                 if (w.season != null) o.addProperty("season", w.season);
                 if (w.term != null) o.addProperty("term", w.term);
                 if (w.weather != null) o.addProperty("weather", w.weather);
+                if (cutsCounted()) { // 0.26.6 (Planner's ask); left out if the hook isn't in place, so 0 always means none
+                    o.addProperty("cuts", w.cuts);
+                    if (!w.cutsBy.isEmpty()) o.add("cuts_by", counts(w.cutsBy));
+                }
+                if (w.untilLooks > 0) o.addProperty("until_looks", w.untilLooks); // 0.26.6
             }
             if (a.until) { // 0.26.0 (Planner's spec, section 8)
                 o.addProperty("until", true);

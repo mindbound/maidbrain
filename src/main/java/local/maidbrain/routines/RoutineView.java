@@ -252,6 +252,10 @@ public final class RoutineView {
             case IMPORT_SHARED -> { // 0.26.4
                 SharedRoutines.Done d = SharedRoutines.importShared(maid, p.arg());
                 result(player, maid, d.ok() ? d.name() : "", d.ok(), d.text(), lines(d.problems()));
+                SharedRoutines.Shared sh = d.ok() ? null : SharedRoutines.find(p.arg());
+                if (sh != null && maid.getOwnerUUID() != null) { // 0.26.6: refused: opened in the editor unsaved, to be put right there
+                    ChatSessions.out.send(player, new RoutinePayloads.Text(maid.getUUID(), sh.name(), RoutineTools.namesNow(maid, sh.json()), true));
+                }
             }
         }
         sendState(player, maid);

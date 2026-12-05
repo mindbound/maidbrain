@@ -13,7 +13,7 @@ public final class MaidBrainNetwork {
     private MaidBrainNetwork() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("13"); // 7: the Mind tab (0.13.0); 8: paths drawn as lines (0.16.1); 9: the routine editor (0.17.0); 10: its history (0.17.3); 11: the Mind tab's marks and Stop, an outcome on its events (0.25.1); 12: what each routine takes (0.26.3); 13: the shared routines (0.26.4)
+        PayloadRegistrar r = event.registrar("14"); // 7: the Mind tab (0.13.0); 8: paths drawn as lines (0.16.1); 9: the routine editor (0.17.0); 10: its history (0.17.3); 11: the Mind tab's marks and Stop, an outcome on its events (0.25.1); 12: what each routine takes (0.26.3); 13: the shared routines (0.26.4); 14: a routine opened unsaved (0.26.6)
 
         r.playToServer(Payloads.Open.TYPE, Payloads.Open.CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> ChatSessions.onOpen((ServerPlayer) ctx.player())));

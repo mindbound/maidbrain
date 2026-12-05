@@ -1816,6 +1816,25 @@ final class ClientTest {
                             && sharedB.getMessage().getString().equals("Household"), sharedB.getMessage().getString());
                 }
                 case 4650 -> frameShot("57_routine_shared");
+                case 4652 -> { // 0.26.6: a shared routine whose import is refused opens in the editor, unsaved
+                    Object s = mc.screen;
+                    java.nio.file.Path f = local.maidbrain.routines.SharedRoutines.folder().resolve("ct refused.json");
+                    java.nio.file.Files.createDirectories(f.getParent());
+                    java.nio.file.Files.writeString(f, """
+                            {"routine": "ct refused", "steps": [{"do": "if", "when": {"<": [{"room_at": ["all", "ct nowhere"]}, 5]}, "then": [{"do": "look_around"}]}]}""");
+                    setField(s, "importingShared", true);
+                    net.neoforged.neoforge.network.PacketDistributor.sendToServer(new local.maidbrain.net.RoutinePayloads.Do((java.util.UUID) field(s, "maid"), "",
+                            local.maidbrain.net.RoutinePayloads.Act.IMPORT_SHARED, "ct refused"));
+                }
+                case 4655 -> {
+                    Object s = mc.screen;
+                    check("routines (0.26.6): a refused shared import opens in the editor unsaved: back from the shared list, as a new routine under its name",
+                            !(boolean) field(s, "sharedView") && "".equals(field(s, "loaded")) && (boolean) field(s, "dirty")
+                                    && "ct refused".equals(((net.minecraft.client.gui.components.EditBox) field(s, "nameBox")).getValue()),
+                            field(s, "sharedView") + " " + field(s, "loaded") + " " + field(s, "dirty"));
+                    java.nio.file.Files.deleteIfExists(local.maidbrain.routines.SharedRoutines.folder().resolve("ct refused.json"));
+                }
+                case 4656 -> frameShot("58_routine_import_refused");
                 case 4660 -> mc.setScreen(null);
                 case 4680 -> {
                     SelfTest.LOG.info("[CLIENTTEST] DONE: {} passed, {} failed", pass, fail);

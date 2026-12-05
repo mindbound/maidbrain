@@ -24,8 +24,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -193,24 +195,55 @@ public final class GameWorld {
 
     /** How many of an item she remembers in the containers at a place: the kinds that fit the name best, added up. */
     static int countAt(EntityMaid maid, Places.Place p, String item) {
+        int sum = 0;
+        for (int n : kindsAt(maid, p, item).values()) sum += n;
+        return sum;
+    }
+
+    /**
+     * 0.26.6: the kinds {@link #countAt} adds up, by item id, with how many of each she remembers there (a class: all its
+     * kinds; a name: the kinds that fit it best). For a run's begin line.
+     */
+    public static Map<String, Integer> kindsAt(EntityMaid maid, Places.Place p, String item) {
+        Map<String, Integer> out = new LinkedHashMap<>();
         if (local.maidbrain.world.ItemClass.is(item)) { // 0.26.2: a class: all its kinds, from her memory of each container
-            int sum = 0;
-            for (ContainerMemory.Kind k : ContainerMemory.totals(ContainerMemory.at(maid, p))) if (local.maidbrain.world.ItemClass.holds(item, k.id())) sum += k.count();
-            return sum;
+            for (ContainerMemory.Kind k : ContainerMemory.totals(ContainerMemory.at(maid, p))) {
+                if (local.maidbrain.world.ItemClass.holds(item, k.id())) out.merge(k.id(), k.count(), Integer::sum);
+            }
+            return out;
         }
         String q = MaidItems.norm(item);
-        int best = 0, sum = 0;
+        int best = 0;
         for (ContainerMemory.Kind k : ContainerMemory.totals(ContainerMemory.at(maid, p))) {
             int sc = MaidItems.score(BuiltInRegistries.ITEM.get(ResourceLocation.parse(k.id())), k.name(), q);
             if (sc < 60) continue;
             if (sc > best) {
                 best = sc;
-                sum = 0;
+                out.clear();
             }
-            if (sc == best) sum += k.count();
+            if (sc == best) out.merge(k.id(), k.count(), Integer::sum);
         }
-        if (best > 0 && best < 90 && MaidItems.namesAnItem(item)) return 0; // 0.21.3: an item's exact name: that item only
-        return sum;
+        if (best > 0 && best < 90 && MaidItems.namesAnItem(item)) return new LinkedHashMap<>(); // 0.21.3: an item's exact name: that item only
+        return out;
+    }
+
+    /** 0.26.6: what {@code room_at} gives, with the item id it worked out: null when the place or the item isn't known. */
+    @Nullable
+    public static Map.Entry<String, Long> roomAt(EntityMaid maid, @Nullable Places.Place p, String item) {
+        net.minecraft.world.item.Item it = MaidItems.resolveAny(item);
+        if (p == null || it == null) return null;
+        String id = BuiltInRegistries.ITEM.getKey(it).toString();
+        int stack = Math.max(1, it.getDefaultMaxStackSize());
+        long room = 0;
+        for (ContainerMemory.Seen x : ContainerMemory.at(maid, p)) {
+            room += (long) x.free() * stack;
+            for (ContainerMemory.Kind k : x.kinds()) {
+                if (!k.id().equals(id) || k.count() <= 0) continue;
+                int left = k.count() % stack;
+                if (left > 0) room += stack - left; // its remembered stacks' room (as if they were filled one by one)
+            }
+        }
+        return Map.entry(id, room);
     }
 
     private record Env(EntityMaid maid) implements Interp.Env {
@@ -306,21 +339,8 @@ public final class GameWorld {
 
         @Override
         public double roomAt(String item, String place) {
-            Places.Place p = place(place);
-            net.minecraft.world.item.Item it = MaidItems.resolveAny(item);
-            if (p == null || it == null) return 0;
-            String id = BuiltInRegistries.ITEM.getKey(it).toString();
-            int stack = Math.max(1, it.getDefaultMaxStackSize());
-            long room = 0;
-            for (ContainerMemory.Seen x : ContainerMemory.at(maid, p)) {
-                room += (long) x.free() * stack;
-                for (ContainerMemory.Kind k : x.kinds()) {
-                    if (!k.id().equals(id) || k.count() <= 0) continue;
-                    int left = k.count() % stack;
-                    if (left > 0) room += stack - left; // its remembered stacks' room (as if they were filled one by one)
-                }
-            }
-            return room;
+            Map.Entry<String, Long> r = GameWorld.roomAt(maid, place(place), item);
+            return r == null ? 0 : r.getValue();
         }
 
         @Nullable

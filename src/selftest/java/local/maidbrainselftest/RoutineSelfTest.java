@@ -839,6 +839,7 @@ final class RoutineSelfTest {
         RoutinePhase3SelfTest.steps(u); // 0.26.0: routines phase 3, its first part
         RoutineCallsSelfTest.steps(u); // 0.26.3: calls, takes, arg, Return
         RoutineEditorSelfTest.steps(u); // 0.26.4: the editor's parts, sharing between worlds
+        BeginSelfTest.steps(u); // 0.26.6: the begin line, until looks around, cuts, the lead walk
         return u;
     }
 

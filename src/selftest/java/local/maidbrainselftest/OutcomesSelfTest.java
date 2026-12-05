@@ -135,6 +135,12 @@ final class OutcomesSelfTest {
                     if (f.getValue().stream().noneMatch(x -> str(x, "id").equals(str(o, "on")))) bad.add("feedback on no line: " + o);
                     continue;
                 }
+                if (kind.equals("begin")) { // 0.26.6 (Planner's section 11): what she believes as a run or errand begins
+                    if (!ids.add(str(o, "id"))) bad.add("id twice: " + str(o, "id"));
+                    if (str(o, "in").isEmpty() || !o.has("day") || !o.has("tod") || !o.has("what") || !o.has("places") || !o.has("bag")
+                            || !o.has("names") || !o.has("free") || !o.has("hp") || !o.has("at")) bad.add("begin: " + o);
+                    continue;
+                }
                 if (!Set.of("errand", "run", "step").contains(kind)) bad.add("kind: " + o);
                 if (!ids.add(str(o, "id"))) bad.add("id twice: " + str(o, "id"));
                 if (!OUTCOMES.contains(str(o, "outcome"))) bad.add("outcome: " + o);
@@ -157,6 +163,34 @@ final class OutcomesSelfTest {
         }
         check("outcome log: every line well formed (v 1, kind, unique id, outcome, ticks and paused, def before a run's line)",
                 bad.isEmpty(), bad.size() + (bad.isEmpty() ? "" : ": " + bad.subList(0, Math.min(5, bad.size()))));
+
+        // 0.26.6 (Planner's section 11): every run and errand has its begin line, written before its first step
+        Map<String, Integer> beginAt = new HashMap<>();
+        for (List<JsonObject> f : byFile.values()) for (int i = 0; i < f.size(); i++) if (str(f.get(i), "kind").equals("begin")) beginAt.put(str(f.get(i), "in"), i);
+        Set<String> cantBegin = Set.of("routine_gone", "bad_call", "limit", "routine_unreadable");
+        Set<String> stepped = new HashSet<>();
+        for (JsonObject o : steps) stepped.add(str(o, "in"));
+        List<String> unbegun = new ArrayList<>();
+        int ended = 0, never = 0;
+        for (JsonObject o : all) {
+            String kind = str(o, "kind");
+            if (!kind.equals("run") && !kind.equals("errand")) continue;
+            if (o.has("why") && cantBegin.contains(o.getAsJsonObject("why").get("key").getAsString())) continue;
+            if (num(o, "ticks") == 0 && !stepped.contains(str(o, "id")) && !beginAt.containsKey(str(o, "id"))) { // queued, then called off: never began
+                never++;
+                continue;
+            }
+            ended++;
+            if (!beginAt.containsKey(str(o, "id"))) unbegun.add(kind + " " + str(o, "what"));
+        }
+        check("outcome log (0.26.6): every run and errand that began has its begin line (those called off before they began have none)",
+                ended > 0 && unbegun.isEmpty(), unbegun.size() + " of " + ended + " without (" + never + " never began): " + unbegun.subList(0, Math.min(5, unbegun.size())));
+        List<String> late = new ArrayList<>();
+        for (List<JsonObject> f : byFile.values()) for (int i = 0; i < f.size(); i++) {
+            JsonObject o = f.get(i);
+            if (str(o, "kind").equals("step") && beginAt.containsKey(str(o, "in")) && beginAt.get(str(o, "in")) > i) late.add(str(o, "what"));
+        }
+        check("outcome log (0.26.6): a begin line comes before every step of its run or errand", late.isEmpty(), late.stream().limit(3).toList());
 
         // 0.24.8 (Planner): which version wrote the lines. Every file of this run's (a new world's) begins with one version
         // line naming the running version, and has no other.
@@ -213,6 +247,19 @@ final class OutcomesSelfTest {
         check("outcome log (0.24.6): every Work as that gained says when (gain_at: first <= last <= worked)", !grew.isEmpty() && grewNoWhen.isEmpty(),
                 grew.size() + " gained; without a when: " + grewNoWhen.stream().limit(2).toList() + "; e.g. "
                         + grew.stream().limit(1).map(o -> String.valueOf(o.get("gain_at")) + " of " + num(o, "worked")).toList());
+        // 0.26.6 (Planner's ask): her cuts on every Work as line; her Wheat gained is her Wheat cuts
+        if (local.maidbrain.outcomes.Outcomes.cutsCounted()) {
+            List<JsonObject> works = steps.stream().filter(o -> str(o, "op").equals("work_as") && !str(o, "passed").equals("true")).toList();
+            List<JsonObject> noCuts = works.stream().filter(o -> !o.has("cuts")).toList();
+            check("outcome log (0.26.6): every Work as line has her cuts, and some cut", !works.isEmpty() && noCuts.isEmpty()
+                    && works.stream().anyMatch(o -> num(o, "cuts") > 0), noCuts.stream().limit(2).toList());
+            List<JsonObject> wheat = works.stream().filter(o -> o.has("cuts_by") && o.getAsJsonObject("cuts_by").has("minecraft:wheat")
+                    && !str(o, "bag_left").equals("true") && o.has("gain")).toList();
+            List<JsonObject> off = wheat.stream().filter(o -> !o.getAsJsonObject("gain").has("minecraft:wheat")
+                    || o.getAsJsonObject("gain").get("minecraft:wheat").getAsInt() != o.getAsJsonObject("cuts_by").get("minecraft:wheat").getAsInt()).toList();
+            check("outcome log (0.26.6): a Work as's Wheat gained is her Wheat cuts", !wheat.isEmpty() && off.size() * 10 <= wheat.size(),
+                    off.size() + " of " + wheat.size() + " off: " + off.stream().limit(2).map(o -> o.get("gain") + " " + o.get("cuts_by")).toList());
+        } else check("outcome log (0.26.6): her cuts are counted (the hook into TLM's farm behaviour)", false, "not applied");
         JsonObject failed = first(steps, o -> str(o, "outcome").equals("failed") && o.has("why"));
         check("outcome log: a failed step with its why key", failed != null, failed);
         JsonObject called = first(all, o -> (str(o, "outcome").equals("stopped") || str(o, "outcome").equals("cancelled")) && o.has("by"));

@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.5-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.6-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -659,7 +659,10 @@ Planner's draft (`planner/routines-phase3-spec.md`).
 - **Work as until** (your suggestion's Until piece, a flag after the Work as): `"until": CONDITION` on Work as ends the
   step when it holds, checked as it begins (already true: no work, "already true: no work" in the trace) and every 20
   ticks she works; its hours stay the most. On the grid the Until piece sits right after its Work as (on the Work as's
-  next side), its condition above it, the next step after it.
+  next side), its condition above it, the next step after it. 0.26.6 (your decision): when an until that reads her eyes
+  (`ripe_at`, `crops_at`, `crops_seen_ago`, `hostiles_in_sight`) holds while she works, she looks around once (four
+  quarter turns, three seconds) and decides again: the step ends only if it still holds, so crops that ripened behind
+  her while her head was down are seen first. An until on her bag or her container memory ends at once, as before.
 - **What she remembers of a place**, six sensors, each the number her outcome log writes for it: `containers_known`
   (place), `looked_in_ago` (place, hours since she looked into the one she looked into least lately; 100,000 for never),
   `room_at` (item, place: how many fit by her memory, in items), `ripe_at` and `crops_at` (place: ripe crops, and all
@@ -786,7 +789,8 @@ Phase 3's parts 6 and 7.
     same again changes nothing). In 0.26.4 it came in beside it as "Name (2)".
   - Any routine's `.json` put in the folder by hand works too (named by its `routine`, else by its file's name).
   - An import is checked as a save is: a routine that names a place or item this world doesn't have isn't imported,
-    and the status line says why (add the place, or import it from the clipboard into the JSON view and change it).
+    and the status line says why. 0.26.6: it then opens in the editor unsaved, under its name, with its problems
+    marked, so you can put it right there and save it (before, you added the place or went through the clipboard).
   - The folder is the server's: in single player, your game's `config`. Network version 13.
 - **Planner's asks after 0.26.3:** the test world's `-Ptwalso=<folder>` saves the routines a routine calls; `call.hash`
   on a step line inside a call; the skill says a Stay, Work as or Wait until lasts at least 20 ticks.
@@ -1323,6 +1327,17 @@ Planner on 2026-11-29).
 - `kind` `run`: a routine run (`routine`, `hash` of its JSON, `as`: `once` or `task`), its `actions`, `ended` (the line
   it stopped at), `bag`, `hp`, `items`. The first time a routine's hash comes up in her file, a `def` line with its
   JSON goes in before it, so a run can be read again after the routine has changed.
+- `kind` `begin` (0.26.6, for Planner's simulator, section 11 of its build design): what she believes as a run begins
+  (its calls filled in, before its first step) or as a plain errand begins; `in` is the run's or errand's id, `what` the
+  routine's name or the errand's kind. Herself and the moment: `at`, `dim`, `place` (the household place she's at),
+  `bag` and `hands` (by item id), `free` (empty slots in her bag), `hp`, `food`, `favorability`, `master_near`,
+  `hostiles`, `raining` (as the sensors give them), `weather`, `season`, `term`. `places`, one entry for each place the
+  routine names: `exists`, `at`, `dim`, `known` (the containers she remembers within its reach), `looked_age` (ticks
+  since she looked into the one she looked into least lately; none if never), `in` and `room` (by item id, for the
+  items it names, as `in_containers` and `room_at`), `crops` (as a Work as line's, when she remembers crops there) and
+  `boxes` (each container she remembers there, nearest the place's spot first, at most 16, then `boxes_more`: `at`,
+  `age`, `free`, `items` of the named ones). `names`: each item name and class it uses, to the ids it means now (at most
+  32 a name, then `names_more`); `tasks`: each Work as's task, as written, to TLM's id.
 - `kind` `step`: one action, in the routine language's word (`op`: `go_to`, `come_to_master`, `stay`, `work_as`,
   `take`, `store`, `look_in`, `look_around`, `hand_over`, `wait_until`, and for plain errands `return`, `accompany`,
   `lead`, `follow`, `recover`, `flee`, `sit`). A plain errand's walk is one action with what it was for: the walk to
@@ -1353,7 +1368,11 @@ Planner on 2026-11-29).
     in), `crops` and `crops_end` (her block memory's crop areas within her work range: ripe, total, age, the ticks since
     she last looked at or changed them; 0.25.2: `stages`, per crop by block id, how many she remembers at each value of
     its `age` state from 0 to its last, e.g. `"minecraft:wheat": [0,2,0,5,0,0,0,7]`), `season`, `term` (Ecliptic
-    Seasons), `weather` (her own reading).
+    Seasons), `weather` (her own reading). 0.26.6: `cuts`, the crops she cut in the step, counted at TLM's own harvest
+    call (every farm task's, add-ons' too; yours and other maids' aren't counted), and `cuts_by` (by the crop's block id);
+    `until_looks`, how many times her until held and she looked around before deciding (their ticks are in `worked`).
+  - 0.26.6: a step leading her master (`lead`) has a `walk` to the place, with `waited`: the ticks she stood waiting for
+    him to catch up (in `actual` too).
   - Stay and Wait until: `asked` (the ticks it was to last); a Wait until that ran out of time fails with why `timeout`.
     A routine's look-around, stay or Wait until names no place; since 0.24.4 its `place` is the household place within 6
     blocks of where she was.
@@ -1899,7 +1918,7 @@ PC can't build.
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
   result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.26.5): 174 of 174**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.6): 175 of 175**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -1907,6 +1926,12 @@ PC can't build.
 
 ## Versions
 
+- **0.26.6** (2026-12-05, agreed with you at 12:09, from Planner's asks for its simulator): **the begin line** in the
+  outcome log, what she believes as a run or errand begins (see *The outcome log*), for the simulator to be scored on
+  your play; her **cuts** on a Work as line, counted at TLM's harvest; a lead step's **walk**, with the ticks she
+  waited for you; and **Work as until looks around** before it ends her work when it reads her eyes (your decision: "how
+  a person would act"). A shared routine whose import is refused now opens in the editor unsaved, to be put right
+  there (agreed after 0.26.5). Network version 14. Full self-test 1289 of 1289; client test 175 of 175.
 - **0.26.5** (2026-12-04, the user: "0.26.5 now" and "next version"; from Planner's run of 0.26.4): a run's `steps_hash`
   (and its `def`'s) no longer moves when a routine it calls changes only its notes or cells: the filled-in calls'
   `called_routine_hash` (the new `call.hash`) had got into what it's taken over; runs with calls hash as in 0.26.3

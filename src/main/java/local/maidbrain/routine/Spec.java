@@ -328,4 +328,24 @@ public final class Spec {
     public static String[] usualValueSides(int inputs) {
         return new String[]{inputs > 0 ? "1" : null, inputs > 1 ? "2" : null, "out", inputs > 2 ? "3" : null};
     }
+
+    /**
+     * 0.26.6 (the lead's decision, 2026-12-05): the sensors her eyes feed. When a Work as step's until reads one of them
+     * and first holds, she looks around once and decides again; an until that reads only her bag or her container memory
+     * ends at once, as before. Pure, so Planner's simulator can call it as it calls {@link Interp}.
+     */
+    public static final java.util.Set<String> EYE_SENSORS = java.util.Set.of("ripe_at", "crops_at", "crops_seen_ago", "hostiles_in_sight");
+
+    /** 0.26.6: whether a value reads one of {@link #EYE_SENSORS} anywhere in it. */
+    public static boolean readsEyes(@Nullable Program.Value v) {
+        if (v instanceof Program.Sensor s) {
+            if (EYE_SENSORS.contains(s.name)) return true;
+            for (Program.Value a : s.args) if (readsEyes(a)) return true;
+        } else if (v instanceof Program.Op o) {
+            for (Program.Value a : o.args) if (readsEyes(a)) return true;
+        } else if (v instanceof Program.ItemValue iv) {
+            for (Program.Value a : iv.args()) if (readsEyes(a)) return true;
+        }
+        return false;
+    }
 }

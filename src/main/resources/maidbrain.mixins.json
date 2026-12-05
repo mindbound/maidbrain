@@ -20,6 +20,7 @@
     "errand.MaidFollowOwnerVehicleTaskMixin",
     "errand.MaidBrainMixin",
     "errand.MaidPanicTaskMixin",
+    "errand.MaidFarmPlantTaskMixin",
     "doors.MaidNodeEvaluatorDoorMixin",
     "path.EntityMaidSwimMixin",
     "path.MaidMoveControlSwimMixin",

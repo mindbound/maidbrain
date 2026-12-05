@@ -165,15 +165,21 @@ public final class RoutinePayloads {
     }
 
     /** One routine's JSON (with its cells). */
-    public record Text(UUID maid, String name, String json) implements CustomPacketPayload {
+    /** A routine to show; 0.26.6: {@code unsaved}, one not in her household (a shared routine whose import was refused), opened as new. */
+    public record Text(UUID maid, String name, String json, boolean unsaved) implements CustomPacketPayload {
+        public Text(UUID maid, String name, String json) {
+            this(maid, name, json, false);
+        }
+
         public static final Type<Text> TYPE = payloadType("routine_text");
         public static final StreamCodec<FriendlyByteBuf, Text> CODEC = StreamCodec.of(
                 (b, p) -> {
                     b.writeUUID(p.maid);
                     b.writeUtf(p.name, MAX_NAME);
                     b.writeUtf(p.json, MAX_JSON);
+                    b.writeBoolean(p.unsaved);
                 },
-                b -> new Text(b.readUUID(), b.readUtf(MAX_NAME), b.readUtf(MAX_JSON)));
+                b -> new Text(b.readUUID(), b.readUtf(MAX_NAME), b.readUtf(MAX_JSON), b.readBoolean()));
         @Override public Type<Text> type() { return TYPE; }
     }
 

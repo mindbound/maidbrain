@@ -284,7 +284,7 @@ public final class Errands {
     }
 
     /** Ticks per quarter turn of a look-around: four of them, a glance at the end of each. */
-    static final int LOOK_TICKS = 15;
+    public static final int LOOK_TICKS = 15;
 
     /** The look-around step: she turns a quarter at a time, glancing each way; then the report's words (0.11.0). */
     static void lookAround(ServerLevel level, EntityMaid maid, Errand e, Errand.Step s, long now) {
@@ -331,15 +331,7 @@ public final class Errands {
         float yaw = e.lookStart + 90 * k;
         if (k != e.lookPhase) {
             e.lookPhase = k;
-            maid.setYRot(yaw);
-            maid.setYBodyRot(yaw);
-            maid.setYHeadRot(yaw);
-            net.minecraft.world.phys.Vec3 to = maid.getEyePosition().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw).scale(8));
-            maid.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new net.minecraft.world.entity.ai.behavior.PositionTracker() {
-                @Override public net.minecraft.world.phys.Vec3 currentPosition() { return to; }
-                @Override public BlockPos currentBlockPosition() { return BlockPos.containing(to); }
-                @Override public boolean isVisibleBy(LivingEntity entity) { return true; }
-            });
+            faceTo(maid, yaw);
         }
         if (t % LOOK_TICKS == LOOK_TICKS - 1) {
             local.maidbrain.senses.Sight.merge(e.sight, local.maidbrain.senses.Sight.glance(maid, yaw, 0));
@@ -348,6 +340,19 @@ public final class Errands {
                 if (e.blockSight != null && l.status() == local.maidbrain.senses.BlockSight.Status.SEEN) e.blockSight.put(l.pos().asLong(), l);
             }
         }
+    }
+
+    /** She turns to face {@code yaw} (body, head, and where she looks), as a quarter of a look around. */
+    public static void faceTo(EntityMaid maid, float yaw) {
+        maid.setYRot(yaw);
+        maid.setYBodyRot(yaw);
+        maid.setYHeadRot(yaw);
+        net.minecraft.world.phys.Vec3 to = maid.getEyePosition().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw).scale(8));
+        maid.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new net.minecraft.world.entity.ai.behavior.PositionTracker() {
+            @Override public net.minecraft.world.phys.Vec3 currentPosition() { return to; }
+            @Override public BlockPos currentBlockPosition() { return BlockPos.containing(to); }
+            @Override public boolean isVisibleBy(LivingEntity entity) { return true; }
+        });
     }
 
     /** Whether she sits on one of TLM's own seats (a chair, a bookshelf's reading seat, a picnic mat, a game table). */
@@ -1039,7 +1044,7 @@ public final class Errands {
     @Nullable
     public static BlockPos walkTarget(EntityMaid maid, Errand.Step s) {
         return switch (s.type()) {
-            case GO_TO -> s.pos();
+            case GO_TO, LEAD -> s.pos(); // 0.26.6: leading her master, to the place (Planner's want)
             case GO_TO_MASTER -> {
                 LivingEntity owner = masterOf.apply(maid);
                 yield owner == null || owner.level() != maid.level() ? null : owner.blockPosition();
