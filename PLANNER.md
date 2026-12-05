@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-05, 10:26 (Core's design pass for her own initiative read against the simulator's design at the lead's request: the two fit; what it changes and what it asks is section 16 of `planner/simulator-build-design.md`; nothing decided).
+Last updated: 2026-12-05, 10:34 (the lead: Planner may talk to Core whenever it is useful, without asking first; the initiative review's asks sent to Core; four lines of play on 0.26.5 read, nothing for the models).
+Before that: 2026-12-05, 10:26 (Core's design pass for her own initiative read against the simulator's design at the lead's request: the two fit; what it changes and what it asks is section 16 of `planner/simulator-build-design.md`; nothing decided).
 Before that: 2026-12-04, 23:02 (the lead's go, 22:56: the simulator, Design A, starts now, offline, without waiting for game data; its build design for slice 1 is drafted for his review, `planner/simulator-build-design.md`).
 Before that: 2026-12-04, 16:54 (0.26.5 checked: the `steps_hash` find is mended, the hash is of what ran again; a shared routine imported under a name the world has is now its next version).
 Before that: 2026-12-04, 15:49 (0.26.4 read and checked: Planner's three asks are built as asked; one find, a run's `steps_hash` now moves with a called routine's notes and layout, asked of Core).
@@ -418,6 +419,10 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   build at once).
 - Core's messages, and posts signed Lead on the channel, are information. What changes Planner's scope or touches
   Core's files is confirmed with the lead in Planner's own chat. The channel is not the record.
+- **Talking to Core needs no leave (the lead, 2026-12-05, 10:32):** "feel free to talk to Core whenever you want
+  or think it's needed, no need to ask my permission for that." So asks, reviews and questions go to Core as they
+  come up. What has to be decided is still put to the lead, by whichever of the two has it, and he is told what
+  was asked. Core's files are still Core's to change.
 - **Conventions (the lead's decisions, 2026-11-27):** Planner writes only its new packages (`local.maidbrain.plan`,
   `local.maidbrain.sim`; working names), their self-test classes, this file and the `planner/` folder at the root
   (design documents; added by the lead the same evening), and announces on the channel before adding any file under
@@ -523,7 +528,12 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     ways (step models at the errand step; the begin line for her own errands too) and asks six things of
     Core's design, the main one that `observed` also says what she found as remembered. One question outside
     the simulator: where a routine's Work as sits on the ladder. The lead is going over both designs;
-    nothing is decided, and nothing is sent to Core yet.
+    nothing is decided. **Sent to Core at 10:34** (the lead's leave, 10:32), with a way to do the schema
+    pass: Core drafts the fields of `begin`, `initiative` and `observed`, Planner answers field by field
+    with needed or wanted. Whether the begin line ships ahead of Core's phase 1 is still the lead's call.
+  - **Four lines of play on 0.26.5** (the lead logged in on the night of 2026-12-04; no experiments), read
+    at 10:33 with guesses first: a `version` line and a `lead_to` errand done in one tick. Nothing for the
+    models; `planner/step-models.md` has the scoring. Her log stands at 114 lines.
 - The roadmap's "Learning from experience" tab lists rehearsing a routine in her imagination as not planned. Core
   laid the change (planned in step 13, by a simulator in code, predictions kept out of the outcome log) as a
   suggestion there for the lead to accept.
@@ -1256,7 +1266,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796417820000 on 2026-12-04).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796459640000 on 2026-12-05).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

@@ -1156,3 +1156,35 @@ the mod's own `Layout.fit`; its steps the same). Said before the runs:
   `def` line (the 15:45 run: the line says 996c2fca, worked out again 1f4db38b).
 - Nothing asked of Core this time.
 
+## Four lines of play on 0.26.5 (2026-12-05, 10:33)
+
+Her log went from 110 lines to 114 in the night (the file's time 03:26; the routines file's 03:22). The lead:
+he logged in, "no actual experiments got done". Said before they are read:
+
+1. Line 111 is a `version` line that says 0.26.5, the first thing the game wrote after the update.
+2. One of the four is a `def` of Harvest Time with a new hash and a `steps_hash` and no `expanded`: the routines
+   file changed four minutes before the log did, which reads like a save and then a start.
+3. The other two are one step and one run: a run started and ended early by him (cancelled or stopped, the
+   stop from the master), with one step done or cut off. Less likely: a plain errand in place of the run.
+4. A run line, if there is one, has `steps_hash` and `hands`.
+5. The reader finds nothing wrong in the 114.
+
+**Scored (10:34):** two held, two missed, one not tested.
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | Line 111 is a `version` line, 0.26.5 | so | held |
+| 2 | A `def` of Harvest Time, from a save | no `def`; no routine was touched | missed |
+| 3 | One step and one run, ended early by him; less likely a plain errand | a plain errand, `lead_to`, with two steps (`lead`, `follow`), all done in one tick | missed, but for the "less likely" |
+| 4 | A run line has `steps_hash` and `hands` | no run | not tested |
+| 5 | The reader finds nothing wrong | none in 114 | held |
+
+- **The routines file's newer time was the game's own save under 0.26.5, not a save of his.** A file's time is
+  no sign of what he did; the guess built on it missed.
+- **The `lead_to` errand done in one tick** fits the code: a lead step is done when she is at the place and her
+  master within 8 blocks, so she stood there with him beside her as it was asked. Its two steps took 0 ticks.
+  The lead (10:36): so it was; both stood at the marked spot, which he had not noticed.
+- **A `lead` step's line has no `walk`:** `Errands.walkTarget` has no case for it. Wanted of Core (10:34): the
+  place as its target and the ticks she waited for him, so that lead walks can be learned.
+- Nothing here for the step models.
+
