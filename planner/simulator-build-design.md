@@ -277,10 +277,12 @@ setting to switch it off. With Core, after the play data, and only if slice 1 ho
 
 ## 15. For the lead
 
-Two decisions:
+Two decisions, **both made by the lead on 2026-12-05 at 10:45:**
 
-1. **The begin line before the stretch of play** (Core, as 0.26.6)? Recommended: yes.
-2. **The code outside `src` for slice 1?** Recommended: yes.
+1. **The begin line before the stretch of play** (Core, as 0.26.6)? Recommended: yes. The lead: "Yes, I agree,
+   let's do it as 0.26.6". Asked of Core at 10:47.
+2. **The code outside `src` for slice 1?** Recommended: yes. The lead: "it can live outside `src`, it makes sense
+   for game-independent code like this".
 
 Chosen by Planner unless told otherwise: 200 tries a verdict; ranges that hold 8 in 10; chances said as counts
 ("19 of 20"); the levels of section 8.
@@ -355,4 +357,18 @@ her task for the length of the step and puts it back. If that counts as rung 4, 
 harvest below the top rung, and harvesting is the first thing a planner would have her do for the household. A
 rung of its own for peaceful work at a household place would keep the ladder's order. The lead's to judge, with
 Core.
+
+**The lead (2026-12-05, 10:45):** not sure; "Work As seems to span the ladder from 2 to 4, roughly, depending on
+the task", and he asked for Planner's view. **Planner's view (10:47, given to him and to Core; undecided):**
+
+- Not a rung for each task. The ladder is one scale of reach, and her tasks are a set that does not sort onto
+  it. A table would have us class every mod's tasks by hand, and raising a rung would hand her tasks he did not
+  think about. That replaces the "rung of its own" above.
+- Two grants beside the ladder, both his to tick and both empty at first. On a routine: "she may start this on
+  her own", for routines he wrote or approved, covering the Work as in them. On a task: the tasks she may use
+  in routines of her own; a task not on the list, never.
+- The standing switch of her task (his Gunner example) stays on rung 4. The ladder stays about where she goes
+  and what she touches; a Work as step's place still has to be within her rung.
+- Both grants are a look-up for the simulator and the planner, and a refused step is a failure key.
+- With one knob instead: a default rung for each of TLM's own tasks, anything else on rung 4.
 
