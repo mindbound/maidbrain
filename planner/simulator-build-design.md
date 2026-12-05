@@ -284,3 +284,75 @@ Two decisions:
 
 Chosen by Planner unless told otherwise: 200 tries a verdict; ranges that hold 8 in 10; chances said as counts
 ("19 of 20"); the levels of section 8.
+
+## 16. Meshing with her own initiative (2026-12-05, 10:26)
+
+Core's design pass, "Her own initiative: plan and technical overview" (2026-12-04, nothing built), read at the
+lead's request against this design. The lead is going over both; nothing here is decided. Sections 1 to 15 are
+left as they were, so that what he is reading does not move; where this section changes them, it says so.
+
+**In short: the two fit.** Both keep the deciding in pure code that the game hands a snapshot, both act through
+ordinary errands, and both use the outcome log as the record. They meet in three places: the outcome log's lines,
+a few rules both sides should run as one piece of code, and the order of the phases.
+
+### 16.1 What fits as it is
+
+| In Core's design | Why it fits |
+|---|---|
+| `Initiative.choose(State)` is pure, ties broken by a seeded draw | The simulator can call it as it calls `Interp`; replaying a logged choice is a conformance check |
+| Her choice becomes an ordinary errand with an `author` | Plain errands have run and step lines already, so her outings teach the record as routines do |
+| The ladder is code, checked as an errand is submitted and as each step starts | Design B's "permissions as a hard limit" is that same check |
+| A stop is recorded with its kind, place and time of day | Design B's kill criterion, stops per hour of her own activity, can be counted from phase 1 |
+| No language-model call to decide | A verdict can later be one more feature of an option, with `choose` unchanged |
+
+### 16.2 What it changes in this design
+
+1. **Step models at the errand step, not at the routine's action** (changes section 6's keying, not its
+   content). A routine's action becomes errand steps by a pure restating of `Runner.build`; the models are for
+   GO_TO, TAKE, STORE, LOOK, LOOK_AROUND, WAIT, WORK, GIVE and GO_TO_MASTER. An outing of hers (GO_TO, LOOK, the
+   walk back) is then played out by the same models as a routine.
+2. **The begin line for every run and errand that is tracked, whoever its author** (changes section 11, which
+   said routines only), with `author` and her rung in it.
+3. **`observed` lines become the main source for "a belief gone wrong" and "a field moving on"** (section 8),
+   ahead of Take lines: every look over a cube sets what she sees against what she remembered.
+4. The reader learns the two new kinds of line.
+
+### 16.3 Asked of Core's design
+
+For the schema pass Core's own last open question proposes. Each is a need of the simulator's, not a judgment of
+the initiative design.
+
+| | Ask | Why |
+|---|---|---|
+| 1 | `observed`: also what she looked at and found as she remembered it, as counts by kind for each look. For a difference: what her memory held, how old that was, what she saw. One line a look, a field as counts by stage, not a line a block | With only the differences logged, how often a memory goes wrong cannot be counted: there is nothing to divide by |
+| 2 | `initiative`: a line when a choice starts something or changes, not one for each asking (every 2 seconds). With the leading options' features (novelty, distance, expected hunger), the draw's seed, and the id of the errand it starts | Replay needs the features, and a line each asking would bury the log |
+| 3 | How an outing ended, as a key on its line (`dusk`, `health`, `threat`, `budget`, `outside`, `master_asked`, `stopped`). A step the ladder refuses as a failure key a Try can take | The verdict's "where it ends, and why" |
+| 4 | A pause's reason with its ticks (hunger, an errand in between, the shift, safety) | Hunger interrupting a run is a pause the simulator has to foresee; today a line says only how long |
+| 5 | Three rules as pure code that both sides call: the ladder's check (places and home area passed in), hunger's rise and thresholds, and the building of the options from her own memory of the cubes | As `Interp` is shared. Restated on the simulator's side they can drift from the game's |
+| 6 | Her rung and her hunger in the begin line; hunger as a sensor when the language gets one | They decide what a run of hers may do and when it is interrupted |
+
+### 16.4 Where each helps the other, later
+
+- **One curve, two uses.** Novelty's time constant (how long until a cube is worth another look) and this
+  design's "a belief gone wrong, by its age" are one quantity. In Idle v1 it is a setting; from `observed` lines
+  it can be learned for each place.
+- **A verdict before she sets out.** Phase 2 checks an outing's bounds while she is out. "Back before dusk in
+  19 of 20" is a verdict, and can be a feature of the option.
+- **Phase 4, her own routines.** Which of several applies best, and whether to run it now, is a verdict's job.
+  Slice 2 can screen them before Design B exists.
+- **Idle v2.** Exploring where the verdicts are thin: where a look would change a verdict most.
+
+### 16.5 The order
+
+Core's phases 1 and 2 need nothing from the simulator, and slice 1 needs nothing from initiative. They share one
+job now: the schema pass, with the begin line and Core's two new kinds of line taken together. After that:
+phase 3 (hunger) beside slice 2; phase 4 uses slice 2's verdict; phase 5 is Design B.
+
+### 16.6 One question outside the simulator
+
+The ladder puts switching her TLM task on rung 4, with tools, machines and combat. A routine's Work as switches
+her task for the length of the step and puts it back. If that counts as rung 4, no routine of her own can
+harvest below the top rung, and harvesting is the first thing a planner would have her do for the household. A
+rung of its own for peaceful work at a household place would keep the ladder's order. The lead's to judge, with
+Core.
+

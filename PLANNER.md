@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-04, 23:02 (the lead's go, 22:56: the simulator, Design A, starts now, offline, without waiting for game data; its build design for slice 1 is drafted for his review, `planner/simulator-build-design.md`).
+Last updated: 2026-12-05, 10:26 (Core's design pass for her own initiative read against the simulator's design at the lead's request: the two fit; what it changes and what it asks is section 16 of `planner/simulator-build-design.md`; nothing decided).
+Before that: 2026-12-04, 23:02 (the lead's go, 22:56: the simulator, Design A, starts now, offline, without waiting for game data; its build design for slice 1 is drafted for his review, `planner/simulator-build-design.md`).
 Before that: 2026-12-04, 16:54 (0.26.5 checked: the `steps_hash` find is mended, the hash is of what ran again; a shared routine imported under a name the world has is now its next version).
 Before that: 2026-12-04, 15:49 (0.26.4 read and checked: Planner's three asks are built as asked; one find, a run's `steps_hash` now moves with a called routine's notes and layout, asked of Core).
 Before that: 2026-12-04, 12:20 (0.26.3, calls and Return, read and checked in the test world: built as the spec says, fourteen of fourteen said things held; the class Take's fault was a bug and is fixed).
@@ -512,6 +513,17 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     (`planner/sim/`), moved into `src` when slice 2 starts. Neither is sent to Core yet.
   - **Slice 2** (her beliefs from her memory, the verdict in `routine_draft` and the Mind tab) is with Core,
     after the play data, and only if slice 1 holds.
+  - **Core's design pass for her own initiative** (a doc, "Her own initiative: plan and technical overview",
+    2026-12-04, https://claude.ai/artifact/H3sQKkirNF5is5b8RWB6ba; nothing built), read against the simulator's
+    design at the lead's request (2026-12-05, 10:23). An executive that picks every 40 ticks when she is free
+    (`Initiative.choose(State)`, pure), acts through ordinary errands with an `author`, a permission ladder of
+    rungs 0 to 4, Idle v1 as exploring 16-block cubes by novelty, hunger as her first need, and two new kinds
+    of outcome line, `initiative` and `observed`. Five phases; the fifth is Design B.
+    **The two fit; the review is section 16 of the design note.** It changes the simulator's design in two
+    ways (step models at the errand step; the begin line for her own errands too) and asks six things of
+    Core's design, the main one that `observed` also says what she found as remembered. One question outside
+    the simulator: where a routine's Work as sits on the ladder. The lead is going over both designs;
+    nothing is decided, and nothing is sent to Core yet.
 - The roadmap's "Learning from experience" tab lists rehearsing a routine in her imagination as not planned. Core
   laid the change (planned in step 13, by a simulator in code, predictions kept out of the outcome log) as a
   suggestion there for the lead to accept.
