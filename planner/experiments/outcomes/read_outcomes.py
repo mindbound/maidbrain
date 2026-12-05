@@ -28,6 +28,11 @@ How it reads, where the lines leave a choice:
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
   - the simulator's imagined lines (`imagined: true`; never in her log, read from a file of their own) are checked
     as hers are, but for what only the executor can say: `path`, `walk.from_at`, `boxes`, `free`, `bag_left`;
+  - 0.26.6: a `begin` line as a run or a plain errand begins (what she believes then of the places, items and tasks
+    it names, for Planner's simulator); `cuts` and `cuts_by` on a Work as line (her own cuts, counted at TLM's
+    harvest call) and `until_looks` (how often its until held and she looked around before deciding); `waited` in
+    the `walk` of a step that leads her master. From that version on every run that begins has its begin line
+    before its first step, and every Work as that was not passed over says its cuts;
   - 0.26.4: `call` also says `hash`, the called routine's own hash as saved, the same whoever calls it and with
     what; from that version on every `call` has it, and one routine has one all through a run;
   - 0.26.3 (calls): a step inside a called routine says `call` (the routine, the hash of its steps as called, the
@@ -173,6 +178,9 @@ def check(o, ids, edge=None):
             # as lines are kept a mark could be left without it for a while; since 0.25.2 the mark goes with its line
             bad.append("on %s: no such line in the file (before 0.25.2: perhaps dropped by age before its mark)" % o["on"])
         return bad
+    if kind == "begin":  # 0.26.6: what she believes as a run or a plain errand begins
+        check_begin(o, bad, want)
+        return bad
     if kind not in ("errand", "run", "step"):
         return bad + ["kind is %r" % kind]
     want("id", lambda v: isinstance(v, str) and v)
@@ -210,6 +218,80 @@ def check(o, ids, edge=None):
     else:
         check_step(o, ids, bad, want, edge)
     return bad
+
+
+def check_begin(o, bad, want):
+    """0.26.6: the begin line. Its places are the ones the routine (calls filled in) or the errand names."""
+    for name in ("id", "in", "what", "dim"):
+        want(name, lambda v: isinstance(v, str) and v)
+    want("day", is_int)
+    want("tod", lambda v: is_int(v) and 0 <= v < 24000)
+    want("at", is_pos)
+    want("place", lambda v: isinstance(v, str) and v, must=False)
+    want("bag", is_counts)
+    want("hands", is_counts, must=False)
+    want("free", lambda v: is_int(v) and v >= 0)
+    want("hp", lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0)
+    for name in ("food", "favorability", "hostiles"):
+        want(name, lambda v: is_int(v) and v >= 0)
+    for name in ("master_near", "raining"):
+        want(name, lambda v: isinstance(v, bool))
+    for name in ("weather", "season", "term"):
+        want(name, lambda v: isinstance(v, str) and v, must=False)
+    if want("names", lambda v: isinstance(v, dict) and all(isinstance(a, list) and all(isinstance(x, str) for x in a) for a in v.values())):
+        for name, more in (o.get("names_more") or {}).items():
+            if name not in o["names"] or not (is_int(more) and more > 0):
+                bad.append("names_more.%s is %r" % (name, more))
+    want("tasks", lambda v: isinstance(v, dict) and all(isinstance(x, str) for x in v.values()), must=False)
+    if not want("places", lambda v: isinstance(v, dict) and all(isinstance(x, dict) for x in v.values())):
+        return
+    for name, p in o["places"].items():
+        def at(what, test, must=True, p=p, name=name):
+            if what not in p:
+                if must:
+                    bad.append("places.%s: no %s" % (name, what))
+                return False
+            if not test(p[what]):
+                bad.append("places.%s.%s is %r" % (name, what, p[what]))
+                return False
+            return True
+        if not at("exists", lambda v: isinstance(v, bool)):
+            continue
+        if not p["exists"]:
+            if len(p) > 1:
+                bad.append("places.%s does not exist and says %s" % (name, sorted(k for k in p if k != "exists")))
+            continue
+        at("at", is_pos)
+        at("dim", lambda v: isinstance(v, str) and v)
+        if not at("known", lambda v: is_int(v) and v >= 0):
+            continue
+        at("looked_age", lambda v: is_int(v) and v >= 0, must=p["known"] > 0)
+        if p["known"] == 0 and "looked_age" in p:
+            bad.append("places.%s: looked_age with no container known" % name)
+        at("in", is_counts, must=False)
+        at("room", lambda v: isinstance(v, dict) and all(is_int(x) and x >= 0 for x in v.values()), must=False)
+        at("crops", lambda v: isinstance(v, dict) and all(is_int(v.get(x)) for x in ("ripe", "total", "age")) and v["ripe"] <= v["total"]
+           and isinstance(v.get("stages"), dict), must=False)
+        boxes = p.get("boxes", [])
+        more = p.get("boxes_more", 0)
+        if not (isinstance(boxes, list) and is_int(more) and more >= 0):
+            bad.append("places.%s: boxes is %r, boxes_more %r" % (name, boxes, more))
+            continue
+        if len(boxes) + more != p["known"]:
+            bad.append("places.%s: known %d, and %d boxes with %d more" % (name, p["known"], len(boxes), more))
+        total = defaultdict(int)
+        for b in boxes:
+            if not (isinstance(b, dict) and is_pos(b.get("at")) and is_int(b.get("age")) and b["age"] >= 0 and is_int(b.get("free")) and b["free"] >= 0
+                    and ("items" not in b or is_counts(b["items"]) or b["items"] == {})):
+                bad.append("places.%s: a box is %r" % (name, b))
+                continue
+            for item, n in (b.get("items") or {}).items():
+                total[item] += n
+        if boxes and "looked_age" in p and not more and max(b.get("age", 0) for b in boxes if isinstance(b, dict)) != p["looked_age"]:
+            bad.append("places.%s: looked_age %d, and the oldest look into a box %d" % (name, p["looked_age"], max(b.get("age", 0) for b in boxes)))
+        # what she believes is at the place is what she believes is in its containers
+        if not more and isinstance(p.get("in"), dict) and any(isinstance(b, dict) and "items" in b for b in boxes) and dict(total) != p["in"]:
+            bad.append("places.%s: in %r, and its boxes hold %r" % (name, p["in"], dict(total)))
 
 
 def check_step(o, ids, bad, want, edge=None):
@@ -260,6 +342,12 @@ def check_step(o, ids, bad, want, edge=None):
             bad.append("walk has expected without partial, or the other way")
         want("partial", lambda v: isinstance(v, bool), where=w, must=False)
         want("left", lambda v: isinstance(v, bool), where=w, must=False)
+        # 0.26.6: the ticks she stood waiting for her master on a step that leads him; they are in `actual` too
+        if want("waited", lambda v: is_int(v) and v >= 0, where=w, must=False):
+            if o.get("op") != "lead":
+                bad.append("walk.waited on a step that is not a lead")
+            elif is_int(w.get("actual")) and w["waited"] > w["actual"]:
+                bad.append("walk waited %d of its %d ticks" % (w["waited"], w["actual"]))
         if active is not None and is_int(w.get("actual")) and w["actual"] > active + 1:
             bad.append("walk took %d of the step's %d active ticks" % (w["actual"], active))
     op = o.get("op")
@@ -341,6 +429,15 @@ def check_step(o, ids, bad, want, edge=None):
         if o.get("ended") == "hours" and is_int(o.get("worked")) and is_int(o.get("asked")) and o["worked"] < o["asked"] - 1:
             bad.append("ended by its hours after %d of %d ticks" % (o["worked"], o["asked"]))
         want("bag_left", lambda v: isinstance(v, bool), must=real)
+        # 0.26.6: her own cuts, and how often its until held and she looked around before deciding
+        if want("cuts", lambda v: is_int(v) and v >= 0, must=False):
+            by = o.get("cuts_by", {})
+            if not ((by == {} or is_counts(by)) and sum(by.values()) == o["cuts"]):
+                bad.append("cuts %d, cuts_by %r" % (o["cuts"], by))
+        elif "cuts_by" in o:
+            bad.append("cuts_by with no cuts")
+        if want("until_looks", lambda v: is_int(v) and v >= 1, must=False) and not o.get("until"):
+            bad.append("until_looks on a Work as with no until")
         want("task", lambda v: isinstance(v, str), must=False)
         want("gain", is_counts, must=False)
         for name in ("crops", "crops_end"):
@@ -693,10 +790,14 @@ def main():
     done_runs = {(o["_file"], o["id"]) for o in lines if o.get("kind") == "run" and o.get("outcome") == "done" and isinstance(o.get("id"), str)}
     since_0260 = {o["_file"] for o in lines if o.get("kind") == "run" and "steps_hash" in o}
     mod = {}  # the mod's version that wrote the lines from here on, by file (its `version` lines)
+    mod_t = {}  # ... and the game time of that `version` line
+    begun = defaultdict(set)  # by file: the runs and errands whose begin line has been read
+    stepped = defaultdict(set)  # by file: the runs and errands a step has been read of
     own = {}  # (file, run, called routine) -> its own hash: one routine is saved one way while a run goes
     for o in lines:
         if o.get("kind") == "version" and isinstance(o.get("mod"), str):
             mod[o["_file"]] = tuple(int(x) for x in re.findall(r"\d+", o["mod"])[:3])
+            mod_t[o["_file"]] = o.get("t", 0)
         bad = check(o, all_ids[o["_file"]] if o.get("kind") == "feedback" else by_file[o["_file"]], edge.get(o["_file"]))
         # 0.26.0: a routine's run goes on past a failed step only when something took the failure, and the line says what
         # (a Wait until whose time was up is written failed with why timeout and is no failure of the run: nothing takes it)
@@ -704,6 +805,22 @@ def main():
                 and (o["_file"], o.get("in")) in done_runs
                 and not (o.get("op") == "wait_until" and (o.get("why") or {}).get("key") == "timeout")):
             bad.append("failed with nothing to take it, in a run that is done")
+        # 0.26.6: a begin line comes before every step of its run or errand, once; a run that began under 0.26.6 has one;
+        # a Work as that was not passed over says her cuts
+        if not o.get("imagined") and mod.get(o["_file"], (0,)) >= (0, 26, 6):
+            if o.get("kind") == "begin" and isinstance(o.get("in"), str):
+                if o["in"] in begun[o["_file"]]:
+                    bad.append("a second begin line of %s" % o["in"])
+                if o["in"] in stepped[o["_file"]]:
+                    bad.append("the begin line comes after a step of %s" % o["in"])
+                begun[o["_file"]].add(o["in"])
+            if o.get("kind") == "step" and isinstance(o.get("in"), str):
+                stepped[o["_file"]].add(o["in"])
+            if (o.get("kind") == "run" and o.get("id") not in begun[o["_file"]] and is_int(o.get("t")) and is_int(o.get("ticks"))
+                    and o["t"] - o["ticks"] - (o.get("paused") or 0) >= mod_t.get(o["_file"], 0)):
+                bad.append("a run that began under 0.26.6 with no begin line")
+            if o.get("kind") == "step" and o.get("op") == "work_as" and not o.get("passed") and "cuts" not in o:
+                bad.append("a Work as with no cuts (left off only when the hook at TLM's harvest call is not in place)")
         # 0.26.4: a step inside a call says the called routine's own hash, the same all through a run
         if o.get("kind") == "step" and isinstance(o.get("call"), dict):
             h = o["call"].get("hash")

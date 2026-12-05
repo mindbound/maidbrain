@@ -38,6 +38,8 @@ public final class Beliefs {
     public final Map<String, String> tasks = new LinkedHashMap<>();
     /** Item ids that count as food (a bare "all" leaves them with her). */
     public final List<String> foods = new ArrayList<>();
+    /** From 0.26.6: a Work as's until that reads her eyes is looked over before it ends the step. */
+    public boolean untilLooks = true;
 
     public static final class Place {
         public String name = "";
@@ -55,6 +57,11 @@ public final class Beliefs {
         public long cropsAt = -1;
         /** The crop's block id, as her lines name it; "crops" when the line did not say. */
         public String cropsBlock = "crops";
+        /** Each container she remembers there, by item id what she believes is in it (the named items); empty when not said. */
+        public final List<Map<String, Integer>> boxes = new ArrayList<>();
+
+        /** Room for an item no room is said for: below 0, not known (taken as enough). */
+        public int roomElse = -1;
 
         public int ripe() {
             return crops == null || crops.length == 0 ? 0 : crops[crops.length - 1];
@@ -78,7 +85,9 @@ public final class Beliefs {
             p.room.putAll(room);
             p.crops = crops == null ? null : crops.clone();
             p.cropsAt = cropsAt;
+            p.roomElse = roomElse;
             p.cropsBlock = cropsBlock;
+            for (Map<String, Integer> x : boxes) p.boxes.add(new LinkedHashMap<>(x));
             return p;
         }
     }
@@ -127,6 +136,7 @@ public final class Beliefs {
         for (Map.Entry<String, List<String>> e : names.entrySet()) b.names.put(e.getKey(), new ArrayList<>(e.getValue()));
         b.tasks.putAll(tasks);
         b.foods.addAll(foods);
+        b.untilLooks = untilLooks;
         return b;
     }
 
@@ -149,7 +159,9 @@ public final class Beliefs {
         if (o.has("at")) b.at = xyz(o.getAsJsonArray("at"));
         b.place = str(o, "place");
         counts(o, "bag", b.bag);
-        b.room = num(o, "room", -1).intValue();
+        // the begin line (0.26.6) says her bag's empty slots; a slot taken as a stack of 64
+        b.room = o.has("free") ? num(o, "free", 0).intValue() * 64 : num(o, "room", -1).intValue();
+        if (o.has("until_looks")) b.untilLooks = o.get("until_looks").getAsBoolean();
         if (o.has("master")) b.master = xyz(o.getAsJsonArray("master"));
         if (o.has("places")) {
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("places").entrySet()) {
@@ -160,11 +172,25 @@ public final class Beliefs {
                 if (po.has("at")) p.at = xyz(po.getAsJsonArray("at"));
                 p.dim = str(po, "dim");
                 p.known = num(po, "known", 0).intValue();
-                p.lookedAt = num(po, "looked_at", -1).longValue();
+                p.lookedAt = po.has("looked_age") ? b.tick - num(po, "looked_age", 0).longValue() : num(po, "looked_at", -1).longValue();
+                long freeSlots = 0;
+                if (po.has("boxes")) {
+                    for (JsonElement x : po.getAsJsonArray("boxes")) {
+                        Map<String, Integer> box = new LinkedHashMap<>();
+                        counts(x.getAsJsonObject(), "items", box);
+                        p.boxes.add(box);
+                        freeSlots += num(x.getAsJsonObject(), "free", 0).longValue();
+                    }
+                }
                 counts(po, "in", p.in);
                 counts(po, "room", p.room);
                 if (po.has("crops")) {
-                    JsonElement c = po.get("crops"); // counts by stage; or one crop's, under its block id
+                    JsonElement c = po.get("crops"); // counts by stage; or one crop's, under its block id; or as a line writes them
+                    long age = -1;
+                    if (c.isJsonObject() && c.getAsJsonObject().has("stages")) {
+                        age = num(c.getAsJsonObject(), "age", 0).longValue();
+                        c = c.getAsJsonObject().get("stages");
+                    }
                     if (c.isJsonObject() && c.getAsJsonObject().size() > 0) {
                         Map.Entry<String, JsonElement> first = c.getAsJsonObject().entrySet().iterator().next();
                         p.cropsBlock = first.getKey();
@@ -173,8 +199,10 @@ public final class Beliefs {
                     JsonArray a = c.getAsJsonArray();
                     p.crops = new int[a.size()];
                     for (int i = 0; i < a.size(); i++) p.crops[i] = a.get(i).getAsInt();
-                    p.cropsAt = num(po, "crops_at", b.tick).longValue();
+                    p.cropsAt = age >= 0 ? b.tick - age : num(po, "crops_at", b.tick).longValue();
                 }
+                // a place with containers and no room said for an item (an item class): what its free slots would take
+                if (po.has("boxes")) p.roomElse = (int) Math.min(Integer.MAX_VALUE, freeSlots * 64);
                 b.places.put(key(p.name), p);
             }
         }

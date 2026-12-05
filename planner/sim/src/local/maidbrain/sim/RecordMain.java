@@ -96,6 +96,16 @@ public final class RecordMain {
             System.out.printf("  %-58s %5.2f (%.2f to %.2f), from %.0f advances in %.0f crop-ticks%s%n", k.substring(6), 1000 * g.mean(), 1000 * g.quantile(0.1), 1000 * g.quantile(0.9), g.events(),
                     g.ticks(), g.thin() ? " *" : "");
         }
+        System.out.println("THE FIELD: a crop turning ripe outright, in 1,000 ticks; and the weight on that way of growing against a stage at a time");
+        for (String k : r.ripens.keys()) {
+            String[] p = k.split("\\|");
+            if (p.length != 3) continue;
+            Rate.Pred g = r.ripensOf(p[1], p[2], false), at = r.ripensOf(p[1], p[2], true);
+            System.out.printf("  %-58s %5.2f (%.2f to %.2f) while she is away, from %.0f in %.0f crop-ticks; weight %.2f%s%n", k.substring(7), 1000 * g.mean(), 1000 * g.quantile(0.1),
+                    1000 * g.quantile(0.9), g.events(), g.ticks(), r.outright(p[1]), g.thin() ? " *" : "");
+            System.out.printf("  %-58s %5.2f (%.2f to %.2f) while she works there, from %.0f in %.0f crop-ticks%s%n", "", 1000 * at.mean(), 1000 * at.quantile(0.1), 1000 * at.quantile(0.9),
+                    at.events(), at.ticks(), at.thin() ? " *" : "");
+        }
         System.out.println("CONTAINERS CHANGED BY SOMEONE ELSE: changes in a game day (24,000 ticks), by place");
         for (String k : r.changed.keys()) {
             if (!k.startsWith("at|")) continue;

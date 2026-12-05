@@ -59,8 +59,28 @@ public final class StandIn implements Numbers {
     }
 
     @Override
-    public double fieldRate(Random r, String place, String term) {
+    public double chanceContainers(String place) {
+        return 0.5;
+    }
+
+    @Override
+    public double chanceFinds(String place, String item) {
+        return 0.5;
+    }
+
+    @Override
+    public double ripeningAtWork(Random r, String place, String term) {
         return -1;
+    }
+
+    @Override
+    public String likelyId(String place, String item, java.util.List<String> ids) {
+        return ids.get(0);
+    }
+
+    @Override
+    public double[] growth(Random r, String place, String term) {
+        return new double[] {0, 0};
     }
 
     @Override

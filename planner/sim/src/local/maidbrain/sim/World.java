@@ -18,11 +18,17 @@ public final class World {
         /** Containers at the place, what is in them by item id, and how many more of an id fit (absent: enough). */
         public int containers;
         public final Map<String, Integer> items = new LinkedHashMap<>(), room = new LinkedHashMap<>();
+        /** Room for an item no room is said for; below 0: enough. */
+        public int roomElse = -1;
         /** Each crop's growth stage, or null when the place has none; and the stage that is ripe. */
         public int[] crops;
         public int ripeStage = 7;
+        /** In a drawn world: she remembered no container here, so what it holds is not known; an item is drawn as it is asked for. */
+        public boolean unknown;
         /** A crop's chance, each tick, of moving on a stage by itself; 0 where the try was handed what changes. */
         public double growth;
+        /** A crop's chance, each tick, of turning ripe outright. */
+        public double ripening;
 
         public int ripe() {
             int n = 0;
@@ -64,17 +70,28 @@ public final class World {
         }
     }
 
+    /** Whether this world grows its fields by itself (a drawn one), or was handed what changes. */
+    public boolean grows() {
+        return rnd != null;
+    }
+
     /** Each crop that is not ripe moves on as often in these ticks as its chance has it. */
     private void grow(Spot s, long ticks) {
-        if (s.crops == null || s.growth <= 0) return;
-        double stay = Math.log1p(-Math.min(0.999999, s.growth));
-        for (int i = 0; i < s.crops.length; i++) {
-            long at = 0;
-            while (s.crops[i] < s.ripeStage) {
-                at += 1 + (long) Math.floor(Math.log(1 - rnd.nextDouble()) / stay);
-                if (at > ticks) break;
-                s.crops[i]++;
+        if (s.crops == null) return;
+        if (s.growth > 0) {
+            double stay = Math.log1p(-Math.min(0.999999, s.growth));
+            for (int i = 0; i < s.crops.length; i++) {
+                long at = 0;
+                while (s.crops[i] < s.ripeStage) {
+                    at += 1 + (long) Math.floor(Math.log(1 - rnd.nextDouble()) / stay);
+                    if (at > ticks) break;
+                    s.crops[i]++;
+                }
             }
+        }
+        if (s.ripening > 0) {
+            double turns = 1 - Math.exp(-s.ripening * ticks);
+            for (int i = 0; i < s.crops.length; i++) if (s.crops[i] < s.ripeStage && rnd.nextDouble() < turns) s.crops[i] = s.ripeStage;
         }
     }
 
@@ -88,8 +105,15 @@ public final class World {
         for (Beliefs.Place p : b.places.values()) {
             Spot s = w.spot(p.name);
             if (s.crops != null) {
-                s.growth = Math.max(0, n.fieldRate(r, p.name, b.term));
+                double[] g = n.growth(r, p.name, b.term);
+                s.growth = Math.max(0, g[0]);
+                s.ripening = Math.max(0, g[1]);
                 if (p.cropsAt >= 0 && b.tick > p.cropsAt) w.grow(s, b.tick - p.cropsAt);
+            }
+            if (p.known == 0) { // she remembers nothing here: that is not nothing being here
+                s.unknown = true;
+                s.containers = r.nextDouble() < n.chanceContainers(p.name) ? 1 : 0;
+                s.room.clear();
             }
             double rate = s.items.isEmpty() || p.lookedAt < 0 ? -1 : n.changeRate(r, p.name);
             if (rate > 0 && r.nextDouble() < 1 - Math.exp(-rate * Math.max(0, b.tick - p.lookedAt))) {
@@ -108,6 +132,7 @@ public final class World {
             s.containers = p.known;
             s.items.putAll(p.in);
             s.room.putAll(p.room);
+            s.roomElse = p.roomElse;
             if (p.crops != null) {
                 s.ripeStage = p.crops.length - 1;
                 s.crops = new int[p.total()];

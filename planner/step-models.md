@@ -1388,3 +1388,198 @@ Both say each step from the lines above it. Said minus taken, in ticks.
 - **Growth while nobody is near.** The field's rate is per tick of the world, and a field only grows while
   its ground is loaded. In play the rate is from two stretches.
 
+## 0.26.6: the begin line, her cuts, and the look before an until ends (2026-12-05)
+
+Core's answer to the asks of this morning (f2700e4): a `begin` line as a run or plain errand begins; `cuts`
+and `cuts_by` on a Work as line, counted at TLM's own harvest call; `until_looks`; a lead step's `walk` with
+`waited`. And one change of behaviour, the lead's decision at 12:09: when a Work as's `until` reads her eyes
+and first holds, she looks around once (four quarter turns, 60 ticks) and the until is read again; the step
+ends only if it still holds.
+
+### Said before any 0.26.6 line was read (14:40)
+
+Read so far: Core's two messages and the code of the begin line's writer and the runner's look. No run made.
+
+1. **The begin line holds every field section 11 of the design marks needed,** under Core's names
+   (`looked_age` in ticks where I wrote `looked_in_ago`). One thing the simulator uses is not in it: where her
+   master is, for a Hand over or a Come to master. The harvest routines need neither.
+2. **In the test world a run's begin line comes before its first step** and names the routine's three places.
+   The Field has `known` 1 or more from a folder's second run on (the storage room's chest within its reach),
+   and `crops` from the first run on.
+3. **What she believes of the field as a run begins is short of the truth** in more than half the runs after
+   a folder's first, by what grew in the gap since she last looked; never over it.
+4. **What she believes is in the storage room is the truth** in every run after the first (nobody else
+   touches it there).
+5. **`cuts` is her Wheat gained on every Work as line** that gained Wheat with her bag untouched.
+6. **A Work as that ends by `until ripe_at = 0` has `until_looks` 1 in most cases, 2 in a few,** and its
+   `worked` is 60 to 80 ticks longer than such works were on 0.26.5 (their middle was near 60).
+7. **Ripe crops left standing as such a work ends:** in fewer than 1 work in 20, where it was 54 of 249.
+8. **The reader will call `begin` an unknown kind** and find nothing else wrong.
+
+### Scored (14:48), on three test-world folders of 0.26.6
+
+Sixteen runs: Harvest Time version 9 with its until (6), the routine with calls (4), and version 7 with works
+of a fixed 500 ticks (6). The first begin line was read by eye, field by field.
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | Every needed field is in the begin line; her master's place is not | So | held |
+| 2 | The begin line comes before the run's first step and names the routine's three places | So, in 16 of 16; a called routine's places are among them | held |
+| 2 | The Field has `known` 1 or more from a folder's second run on | 0 in 16 of 16 | missed |
+| 3 | Her count of ripe crops as a run begins is short of the truth in more than half the runs after the first; never over | Short in 3 of 13, the same in 10, never over | missed, but for "never over" |
+| 4 | What she believes is in the storage room is the truth | In 26 of 26 readings (the storage room's seeds, the bunker's Wheat) | held |
+| 5 | `cuts` is her Wheat gained | 16 of 16 works | held |
+| 6 | An until-work has `until_looks` 1 mostly, 2 in a few, and is 60 to 80 ticks longer than before | Looks 1 in 5 and 2 in 5; worked 99 to 499 ticks, where it was 39 to 99; 2 of 10 ran to the step's own limit | missed, by far |
+| 7 | Ripe crops she does not know of as such a work ends: fewer than 1 work in 20 | 0 of 10 | held, on few |
+| 8 | The reader calls `begin` an unknown kind and finds nothing else | So | held |
+
+- **Why the Field's `known` is 0 (guess 2).** This morning I wrote that the Field has the storage room's east
+  chest within its reach. That is true of the world: the chest is a double one, and one half of it (46 66 17)
+  lies within the Field's reach, so a Store at the Field finds it. It is not true of her memory: she remembers a
+  double chest under the half she opened, and from the storage room that is the other half (46 66 18), a block
+  outside the Field's reach. So `containers_known` of the Field says no where a Store there would work. For the
+  simulator: `known` is what she remembers, and a place where she remembers nothing is not a place with nothing.
+- **Why she is rarely short at the begin (guess 3).** Between runs she stands some 15 blocks from the field with
+  it in view, and her passing glances keep it fresh: her look at it was 8 to 1,118 ticks old as runs began,
+  under 500 in 10 of 13. The test scene does not make her beliefs go stale; a scene that is to test that has to
+  keep her out of sight of the field.
+- **Why the works got so much longer (guess 6).** The look does what it was meant to: in 0 of 10 works did a
+  ripe crop stand unknown to her at the end. But it also finds crops that ripened while she worked, and TLM's
+  farm task is slow to get to those: from ripening to her cut took a middle of 70 ticks on 0.26.0 (175 crops; 9
+  in 10 within 262, the longest 435) and 113 on 0.26.6 (11 crops). While she knows of a ripe crop the until
+  cannot hold, so she stands and waits for her own task. In this scene two butterflies and a sprinkler ripen a
+  crop every hundred ticks or so; play's field is far slower, and there a look should mostly add its 60 ticks.
+  Runs of Harvest Time took 672 to 1,060 ticks where they took 606 to 652.
+- **A cut's gain is now exact.** On the works of a fixed length my count from her stages said 1, 6, 12, 7, 10
+  and 10 where `cuts` says 4, 10, 13, 12, 18 and 11.
+- **Three small things in the begin line, told to Core:** the storage room carries the Field's crops too (it
+  lies within Work as's reach of them, as `ripe_at` counts), and nothing says they are the same crops; `room`
+  is not written for an item class; her master's place is not in it.
+
+
+## The simulator, M3: scored on runs not read before (2026-12-05)
+
+M3 of `planner/simulator-build-design.md`: the simulator is given what her log gives it and nothing else (her
+begin line as her beliefs, the record of her lines from before as its numbers, a world it draws for itself),
+and its tries are set against runs it has not seen. `planner/sim/m3.py` does the scoring.
+
+### Made ready on four folders that were read (15:08)
+
+The three folders of the 0.26.6 check above and a fourth made to trace her works (v9, four harvests), each
+scored with the other three as her log from before. What was changed on them, each from something seen:
+
+- **Beliefs come from her begin line**, and the world is drawn from them: a place she remembers nothing of has
+  containers with the chance her log gives, and holds what she asks for with the chance her log gives for a
+  find she did not expect (asked by the item's id, as her lines name it).
+- **Her work is paced as TLM paces it** (source read, and a trace of four works): a search that finds a ripe
+  crop is followed 5 ticks after the cut by the next; one that finds nothing by the next 120 to 239 ticks
+  later; during her look her walking is held and a found crop is found again as the look ends. She learns of a
+  crop that ripened by a passing glance (a third of the glances, a guess) or by her look.
+- **Crops that turn ripe while she works are counted apart** from those that ripen while she is away. In this
+  scene the butterflies are topped up as each run starts, so they ripen crops just as she arrives: 12 of 27
+  ripenings in the first folder fell inside her works, which were an eighth of its ticks.
+- The trace showed one thing the simulator does **not** do: her task's wait for its next search stands still
+  while she strolls (a walk of up to 45 ticks now and then), so a ripe crop can wait longer than 239 ticks
+  (336 in the trace). Left out; it makes long works come out somewhat short.
+
+On those four folders (20 runs, 200 tries each): Brier for "ends well" 0.001 to 0.039; the tries' middle off
+the run's length by 1.1% (fixed hours), 9.6%, 13.2% and 21.8% (until, v9); the length inside the range of 8 in
+10 tries in 17 of 20; what was put away inside its range in 37 of 40. The code was then left alone
+(fingerprint of `src/*.java`, `m3.py`, `conform.py`: 52b876df5e452518).
+
+### Said before any of M3's runs was made (15:09)
+
+Nine folders, 52 runs, the four folders above as her log from before; 200 tries a run.
+
+| # | routine | setting | harvests |
+|---|---|---|---|
+| 1 | v9 | seed 7 | 6 |
+| 2 | v9 | seed 11, butterflies topped up 1,500 ticks after each run's start | 6 |
+| 3 | v7 (fixed hours) | seed 13 | 6 |
+| 4 | calls (with its callees) | seed 17 | 4 |
+| 5 | failures | seed 1 | 6 |
+| 6 | guarded | seed 5 | 6 |
+| 7 | try-field-first | seed 3 | 6 |
+| 8 | by-class | seed 9 | 6 |
+| 9 | v9 | seed 19, term SUMMER_SOLSTICE | 6 |
+
+1. **Ends well, as a Brier score over all 52 runs: 0.04 to 0.10** (the line that ends slice 1 is 0.15). Each
+   folder's first run costs most: she knows nothing of the storage room, the tries say about 0.6. Without the
+   first runs: under 0.03.
+2. **The failures routine fails every run**, and the tries say so: under 0.35 to end well in its first run,
+   under 0.05 after.
+3. **Length, the tries' middle against the ticks the run took, middle over all runs: 8 to 20% off** (the line
+   is 50%). Fixed hours (3, 7): under 5%. Until-works with the top-up at the run's start (1, 6, 8, 9): the
+   tries too short in most runs from the third on, by 10 to 30%. With the top-up moved into the gap (2): within
+   15%, either way.
+4. **The run's length inside the range of 8 in 10 tries: 65 to 85% of runs** (80% would be right).
+5. **What was put away inside its range: 75 to 90%** of run and item pairs.
+6. **Most tries take her steps, with their outcomes: 80% of runs or more**; the misses are first runs.
+7. **Where I expect it wrong:** first runs (short, from the tries that fail at the first Take); folder 9 until
+   its own lines say how the field grows in that term (Wheat off in its first two or three runs); folder 7's
+   Store at the Field (she remembers no container there; the tries draw one with the chance her log gives for
+   a place, which is high, where the Field has none she knows).
+
+### Scored (15:20), once, on the nine folders
+
+The nine folders were made at 15:10 to 15:19 (`harvest-2026-12-05_15-10-47` to `_15-18-19`), checked by the
+reader (0 wrong in each) and scored with the code as left at 15:08.
+
+| runs | count | Brier, ends well | most tries take her steps | length: middle off | inside 8 in 10 | put away inside its range |
+|---|---|---|---|---|---|---|
+| a folder's first | 9 | 0.087 | 3 of 9 | 58.7% | 6 of 9 | 17 of 17 |
+| its second | 9 | 0.000 | 9 of 9 | 5.5% | 7 of 9 | 15 of 16 |
+| its third and later | 34 | 0.000 | 33 of 34 | 9.7% | 16 of 34 | 56 of 60 |
+| all | 52 | 0.015 | 45 of 52 | 7.5% | 29 of 52 | 88 of 93 |
+
+**Neither line that ends slice 1 is crossed:** Brier 0.015 against 0.15 with 52 runs, the length's middle 7.5%
+off against 50%.
+
+Against what I said:
+
+1. Brier 0.04 to 0.10: **missed, it is better** (0.015). The first runs said 0.73 where I guessed 0.6. Without
+   them 0.000, as said.
+2. The failures routine: **held.** It failed all six times; the tries said 0.28 in the first run and 0.00 after.
+3. Length 8 to 20% off: 7.5%, just under. Fixed hours under 5%: **held** (2.5% in the middle, 5% at worst).
+   Until-works "too short in most runs": **missed, and the other way round.** From a folder's second run on
+   the tries were too long in 20 of 28 runs with an until and too short in 8, 12.3% off in the middle. Her runs
+   fall in two heaps (the work ends at her first look, some 640 to 760 ticks; or a crop ripens before that and
+   the run takes 880 to 1,040), and the tries' middle sits between them, nearer the long one. With the top-up
+   moved into the gap (folder 2) two of five runs were outside the 15% I said (16 and 21%).
+4. Inside the range of 8 in 10 tries, 65 to 85%: **missed, it is worse: 29 of 52 (56%).** 17 runs were shorter
+   than the tries' low end, by 3 to 66 ticks (half of them by under 25); 6 were longer than the high end, five
+   by under 20 ticks and one by 134. The ranges of the fixed-hours runs are some 35 ticks wide and miss by a
+   few ticks (7 of 10 inside); the short until-runs are what the low end misses.
+5. Put away 75 to 90%: **missed, it is better** (88 of 93, 95%).
+6. Most tries take her steps in 80% of runs or more: **held** (45 of 52). Six of the seven misses are first
+   runs. The seventh is by-class's third run: she believed nothing was ripe, nothing had ripened, the until
+   passed at once and the run took 219 ticks; 26% of the tries said so, the others had a crop ripen while she
+   was away.
+7. Where I expected it wrong: first runs, yes (and they are a state play does not have: a new world with
+   nothing remembered). Folder 9 in another term: **no, it was right** (Wheat inside its range in all six
+   runs). Folder 7's Store at the Field: wrong in 30% of the first run's tries, right from the second run on,
+   when her log had said once that the Field has no container.
+
+What this does and does not show:
+
+- It shows the simulator can be fed from her log alone and say how a run of a known routine goes: which steps,
+  whether it ends well, what is put away, and its length within a tenth or so.
+- **The Brier score is easy here.** 46 runs ended well and 6 failed for a reason her beliefs already held (no
+  Diamond in any box she knows). No run's end was in doubt in a way only the world could settle, such as room
+  running out or a belief gone stale. The scene keeps her in sight of the field and the boxes never fill. The
+  score says nothing is broken; it does not yet say the simulator can weigh a doubtful run.
+- **The ranges are not to be trusted yet**: 56% inside where 80% would be right, and the fault has a direction
+  (short until-runs come out a few dozen ticks long). That is the first thing to mend before ranges weigh one
+  routine against another.
+- Left out and known: her strolls stopping her task's clock; the top-up's pulse of ripening within a work
+  (counted as one rate over the whole work).
+
+### What M3 still lacks
+
+Section 10 of the design asks for three sets of runs. Set 1 (folders read) is the four above. Set 2 (new
+test-world runs) is these nine, in part: other seeds and another term are there, a routine that always fails
+is there; **not** there are routines with look_in, wait_until, mark and forget place, a routine that fails only
+some of the time, and a scene that lets her beliefs go stale. Set 3, **the score that counts, is play on
+0.26.6**: runs of her routines in the lead's world with their begin lines. Her log had no such run when this
+was written. The table by step kind is made for tries from the truth (`conform.py`, `learned.py`), not yet for
+tries from her beliefs.

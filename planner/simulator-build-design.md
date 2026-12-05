@@ -200,6 +200,13 @@ field, a container changed by someone else), `PerUnit` for a cut's gain. What ch
 - **A walk's failing starts from half a failure,** so with four walks seen a walk fails one time in ten. In a
   short log that fails tries that her real runs do not; it fades with the log's length.
 
+**As built (M3, 2026-12-05).** For 0.26.6 the record also learns: whether a place she remembers nothing of has
+containers; whether a Take finds an item she did not believe was there (by the item's id), and under which id a
+class was got; crops turning ripe outright, apart from a stage at a time, with the weight between the two ways
+of growing set by which has said her counts better; and that rate while she works apart from while she is
+away. Her cuts come from the line's `cuts`. Scores and what is left out: `planner/step-models.md`, "The
+simulator, M3", and `planner/sim/README.md`.
+
 ## 9. What comes out
 
 **Imagined lines.** Each try writes its steps and its end in the outcome log's shape (`kind` step and run, `op`,
@@ -291,7 +298,7 @@ the game before the stretch of play that is to test the simulator.
 | M0 | This design is agreed, and the begin line is in a release | The lead; a first begin line read by eye |
 | M1 It runs. **Done 2026-12-05** (`planner/sim/`) | `SimRun`, `SimEnv`, `Beliefs` and every step model exist with stand-in numbers; Harvest Time and the routine with calls run to their end | Given the truth as her beliefs, a try takes the steps her real run took, in order; its lines pass the reader. **Was:** the steps the same in 260 of 272 runs of 32 folders, the 12 others for a container the truth file does not list; the lines pass |
 | M2 It learns. **Done 2026-12-05** | The record is built from her lines, levels mixed by their record | The record's numbers against draft 1 of the step models on the lines of play; this is draft 2. **Was:** a step's ticks within 2.7 for half and 32 for nine in ten, where draft 1, told the pathfinder's estimate, had 1.0 and 19; in the test world, tries with learned numbers within 10% of a run's length in 181 of 208 runs |
-| M3 It is scored | `Score` over the three sets of section 10 | The kill lines; the ranges; a table by step kind |
+| M3 It is scored. **The test-world part done 2026-12-05** (sets 1 and 2 of section 10, set 2 in part); play on 0.26.6 (set 3) is to come | `Score` over the three sets of section 10 (`planner/sim/m3.py`) | The kill lines; the ranges; a table by step kind |
 | M4 The verdict | The verdict in words and as JSON | Read by the lead; then the decision on slice 2 |
 
 ## 13. Slice 2, in brief

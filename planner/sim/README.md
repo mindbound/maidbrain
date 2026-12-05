@@ -23,6 +23,7 @@ drawn afresh for each try. Nothing is scored as foretelling yet: that is M3, on 
 | `build.sh` | Compiles into `out/` (not in git) |
 | `conform.py` | M1's check against a test-world folder: stand-in numbers, the steps and their order |
 | `learned.py` | M2's check against a test-world folder: each run tried with numbers learned from the runs before it |
+| `m3.py` | M3's score against test-world folders of 0.26.6 or later: her begin line as her beliefs, the record of her lines from before as the numbers, a world drawn for each try |
 | `shift_outcomes.py` | Copies an outcome log with every position shifted by one fixed offset (for the log of play; see `PLANNER.md`) |
 | `smoke/` | A made-up routine that uses every kind of step once, and a job for it |
 
@@ -36,7 +37,11 @@ java -cp "$CP" local.maidbrain.sim.Main JOB.json OUT.jsonl
 java -cp "$CP" local.maidbrain.sim.RecordMain LOG.jsonl [LOG.jsonl ...] [--backtest] [--cases] [--from N]
 python3 planner/sim/conform.py RUN_FOLDER [...] [--also FOLDER_OF_CALLED_ROUTINES]
 python3 planner/sim/learned.py RUN_FOLDER [...] [--also FOLDER] [--tries N] [--rows]
+python3 planner/sim/m3.py RUN_FOLDER [...] [--train FOLDER ...] [--also FOLDER] [--tries N] [--rows]
 ```
+
+A job file may name `"records"`: logs read whole before each case's own `"record"` (what she had logged before).
+A case's `"beliefs"` may be a begin line of her log as it stands (0.26.6).
 
 A job: `{"routine": path, "also": folder, "tries": 1, "numbers": {...}, "record": path, "cases": [{"name", "seed",
 "before": t, "beliefs": {...}, "world": {...}}]}`. With `record` the numbers are learned from that outcome log, and a
@@ -92,13 +97,31 @@ The method was changed four times with these lines in view, so none of this is a
   used and counted.
 - A try draws its numbers; seeds are stirred, since `java.util.Random` begins alike from seeds next to each other.
 
+## M3's score (2026-12-05, the test-world part)
+
+Nine folders made after the code was left alone, 52 runs, 200 tries a run, four folders read before as her log
+from before (`planner/step-models.md`, "The simulator, M3"): Brier for "ends well" 0.015 (the line is 0.15);
+the tries' middle 7.5% off the run's length (the line is 50%); most tries take her steps in 45 of 52 runs; what
+was put away inside its range in 88 of 93; **the run's length inside the range of 8 in 10 tries in only 29 of
+52**. Play on 0.26.6 is still to be scored, and that is the score that counts.
+
+## How her work is tried (0.26.6)
+
+As TLM's farm task paces it (its source, and a trace of four works): after a cut the next search comes 5 ticks
+later; a search that finds no ripe crop is followed by the next 120 to 239 ticks later. An until is read every
+20 ticks of her work; when one that her eyes feed holds, she looks around for 60 ticks (her walking held, a
+crop her task finds is found again as the look ends) and it is read again. She learns of a crop that ripened
+while she works by a passing glance (one glance in three, a guess) or by her look. Crops turn ripe while she
+works at the rate her lines give for her works, kept apart from the rate while she is away.
+
 ## What it assumes, and cannot say yet
 
-- Arriving at a place, and while she waits or works there, she has its crops in sight, so her memory of them is
-  what is there. Checked against the truth: as a Work as begins her count of ripe crops is right in 249 of 255;
-  as it ends she is short in 54 of 249, by crops that ripened out of her view. A try does not have that yet.
-- How many containers she opens follows her memory of each one, which the begin line's `boxes` would give. Until
-  then the time at a place's containers is learned without it.
-- Her cuts are counted from her counts by stage, which runs short on works of a fixed length. A count on the line
-  is asked of Core.
+- Arriving at a place she has its crops in sight, so her memory of them is then what is there.
+- A place she remembers nothing of is drawn: containers with the chance her log gives for the place, an item
+  she asks for with the chance her log gives for a find she did not expect.
+- Her task's wait for its next search stands still while she strolls; a try leaves that out, so a ripe crop
+  never waits longer than 239 ticks in a try (336 seen).
+- Ripening within a work is one rate over the whole work. In the test scene the butterflies are topped up as a
+  run starts, so most of it falls early in her work.
+- The ranges are too narrow at the low end: short runs with an until come out a few dozen ticks long.
 - After a Work as a try puts her at the place's middle.

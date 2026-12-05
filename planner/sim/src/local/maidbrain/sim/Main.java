@@ -22,7 +22,8 @@ import java.util.Map;
  * JOB: {"routine": path, "also": folder, "tries": 1, "numbers": {...}, "record": path,
  *       "cases": [{"name", "seed", "before": t, "beliefs": {...}, "world": {...}}]}
  * With "record", the numbers are learned from that outcome log; a case's "before" keeps to the lines written before
- * that game time, so that a run is never said from its own lines.
+ * that game time, so that a run is never said from its own lines. "records": logs read whole before it (what she
+ * had logged before this world).
  */
 public final class Main {
     public static void main(String[] args) throws Exception {
@@ -62,7 +63,9 @@ public final class Main {
                 long seed = Beliefs.num(c, "seed", 1).longValue();
                 Numbers n = numbers;
                 if (job.has("record")) {
-                    Record record = Record.read(Path.of(job.get("record").getAsString()), Beliefs.num(c, "before", Long.MAX_VALUE).longValue());
+                    Record record = new Record();
+                    if (job.has("records")) for (com.google.gson.JsonElement log : job.getAsJsonArray("records")) record.read(Path.of(log.getAsString()), Long.MAX_VALUE);
+                    record.read(Path.of(job.get("record").getAsString()), Beliefs.num(c, "before", Long.MAX_VALUE).longValue());
                     record.none.gain.putAll(numbers.gain);
                     n = record;
                 }

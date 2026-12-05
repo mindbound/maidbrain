@@ -37,12 +37,23 @@ public final class Record implements Numbers {
     public final Mix between = new Mix("between actions", 0, 0, Mix.Base.GEOMETRIC);
     public final Mix tail = new Mix("after the last action", 0, 0, Mix.Base.GEOMETRIC);
     public final Mix look = new Mix("a look around", 1.5, 0.03, Mix.Base.LOG_UNIFORM);
+    public final Mix hasBoxes = new Mix("a place has containers", 0, 0, Mix.Base.COIN);
+    public final Mix finds = new Mix("a Take finds what she did not believe was there", 0, 0, Mix.Base.COIN);
     public final Mix first = new Mix("work: to the first gain", 1.5, 0.03, Mix.Base.LOG_UNIFORM);
     public final Mix next = new Mix("work: from one gain to the next", 0.5, 0.03, Mix.Base.LOG_UNIFORM);
     public final PerUnit gain = new PerUnit("work: a cut's gain");
     /** Half an advance at one in 2,000 crop-ticks, and half a change at one in a game day: stand-ins that the first counts outweigh. */
     public final Rate field = new Rate("a crop moving on a stage", 1.0 / 2000);
     public final Rate changed = new Rate("a container changed by someone else", 1.0 / 24000);
+    /**
+     * A second way a field can move on: a crop that is not ripe turns ripe outright, whatever its stage (a butterfly,
+     * bone meal). Which of the two ways says a field better is weighed by their record, place by place: for each stretch
+     * between two of her looks, how likely each made the crops that turned ripe in it ({@link #growthLog}).
+     */
+    public final Rate ripens = new Rate("a crop turning ripe outright", 1.0 / 20000);
+    public final Map<String, double[]> growthLog = new HashMap<>();
+    /** By place and item name as asked: the ids a Take there got, counted. */
+    public final Map<String, Map<String, Integer>> got = new HashMap<>();
     /** Why walks failed, counted; the items a task has gained at a place. */
     public final Map<String, Integer> failKeys = new LinkedHashMap<>();
     public final Map<String, Set<String>> items = new HashMap<>();
@@ -56,15 +67,18 @@ public final class Record implements Numbers {
     private final Map<String, String> lastOp = new HashMap<>();
     private final Map<String, Object[]> lastField = new HashMap<>();
 
-    public static Record read(Path file, long before) throws IOException {
-        Record r = new Record();
+    /** Reads a log's lines written before a game time into this record; what it kept between the lines of an earlier log is dropped first. */
+    public Record read(Path file, long before) throws IOException {
+        lastEnd.clear();
+        lastOp.clear();
+        lastField.clear();
         for (String line : Files.readAllLines(file)) {
             if (line.isBlank()) continue;
             JsonObject o = JsonParser.parseString(line).getAsJsonObject();
             if (o.has("t") && o.get("t").getAsLong() >= before) break;
-            r.add(o);
+            add(o);
         }
-        return r;
+        return this;
     }
 
     /** When the last step of this run or errand ended, or -1; and what kind of step it was. */
@@ -135,9 +149,25 @@ public final class Record implements Numbers {
             atBoxesBy.add(seq, at, 1, mod + "|" + op + "|" + place + "|" + opened, op + "|" + place + "|" + opened, op + "|" + opened, "opened|" + opened);
         }
         if (clean && op.equals("look_around") && outcome.equals("done")) look.add(seq, ticks, 1, "look");
+        if (!walkFailed && (op.equals("take") || op.equals("store") || op.equals("look_in")) && !place.isEmpty()) {
+            hasBoxes.add(seq, why.equals("no_containers") ? 0 : 1, 1, "at|" + place, "place");
+        }
+        if (op.equals("take") && o.has("items") && o.getAsJsonObject("items").has("taken")) {
+            for (Map.Entry<String, JsonElement> g : o.getAsJsonObject("items").getAsJsonObject("taken").entrySet()) {
+                got.computeIfAbsent(place + "|", x -> new HashMap<>()).merge(g.getKey(), g.getValue().getAsInt(), Integer::sum);
+            }
+        }
         if (o.has("kinds") && op.equals("take")) {
             for (JsonElement e : o.getAsJsonArray("kinds")) {
                 JsonObject k = e.getAsJsonObject();
+                if (k.has("got") && k.get("got").isJsonObject()) {
+                    for (Map.Entry<String, JsonElement> g : k.getAsJsonObject("got").entrySet()) {
+                        got.computeIfAbsent(place + "|" + str(k, "item"), x -> new HashMap<>()).merge(g.getKey(), g.getValue().getAsInt(), Integer::sum);
+                    }
+                }
+                if (!k.has("believed") || num(k, "believed") == 0) { // she went without believing it was there
+                    finds.add(seq, num(k, "moved") > 0 ? 1 : 0, 1, "find|" + place + "|" + str(k, "item"), "find|" + place, "find");
+                }
                 if (!k.has("believed") || !k.has("found") || !k.has("age")) continue;
                 changed.add(seq, num(k, "believed") != num(k, "found") ? 1 : 0, num(k, "age"), "at|" + place, "container");
             }
@@ -163,9 +193,21 @@ public final class Record implements Numbers {
                 int[] was = (int[]) last[0];
                 long then = (Long) last[1];
                 if (was.length == begin.length && t0 > then) {
-                    int moved = sum(begin) - sum(was);
-                    double unripe = (unripe(was) + unripe(begin)) / 2.0;
-                    if (moved >= 0 && unripe > 0) field.add(seq, moved, unripe * (t0 - then), "field|" + place + "|" + term, "field|" + place, "field");
+                    int moved = sum(begin) - sum(was), ripe = begin.length - 1, turned = begin[ripe] - was[ripe];
+                    double unripe = (unripe(was) + unripe(begin)) / 2.0, gap = t0 - then;
+                    if (moved >= 0 && turned >= 0 && unripe > 0) {
+                        // which way of growing said this stretch better, each from what was known before it
+                        Rate.Pred byStage = fieldOf(place, term), outright = ripensOf(place, term);
+                        if (byStage.ticks() > 0 && outright.ticks() > 0) {
+                            double a = 0, b = unripe(was) * (1 - Math.exp(-outright.mean() * gap));
+                            for (int s = 0; s < ripe; s++) a += was[s] * atLeast(byStage.mean() * gap, ripe - s);
+                            double[] log = growthLog.computeIfAbsent(place, k -> new double[2]);
+                            log[0] += poisson(turned, a);
+                            log[1] += poisson(turned, b);
+                        }
+                        field.add(seq, moved, unripe * gap, "field|" + place + "|" + term, "field|" + place, "field");
+                        ripens.add(seq, turned, unripe * gap, "ripens|" + place + "|" + term + "|away", "ripens|" + place + "|" + term, "ripens|" + place, "ripens");
+                    }
                 }
             }
             lastField.put(place, new Object[] {end != null ? end : begin, t});
@@ -175,7 +217,20 @@ public final class Record implements Numbers {
         JsonObject g = o.has("gain") ? o.getAsJsonObject("gain") : new JsonObject();
         Set<String> known = items.computeIfAbsent(task + "|" + place, k -> new LinkedHashSet<>());
         known.addAll(g.keySet());
-        int cuts = cuts(begin, end);
+        // her cuts as the line counts them (0.26.6); before that, from her counts by stage, which runs short
+        boolean counted = o.has("cuts");
+        int cuts = counted ? (int) num(o, "cuts") : cuts(begin, end);
+        boolean ready = !counted || (begin != null && cuts <= begin[begin.length - 1]); // every cut was of a crop ripe as she began
+        if (counted && begin != null && end != null && begin.length == end.length) {
+            // while she worked: the crops that turned ripe are her cuts and what the ripe count gained
+            int ripe = begin.length - 1, turned = cuts + end[ripe] - begin[ripe];
+            double unripe = (unripe(begin) + unripe(end)) / 2.0;
+            if (turned >= 0 && unripe > 0 && num(o, "worked") > 0) {
+                // kept apart from the stretches she is away: a field she works in is replanted as she goes, and what
+                // ripens crops (a butterfly, her master with bone meal) need not keep the same hours as she does
+                ripens.add(seq, turned, unripe * num(o, "worked"), "ripens|" + place + "|" + term + "|work", "ripens|" + place + "|" + term, "ripens|" + place, "ripens");
+            }
+        }
         if (cuts > 0) {
             for (String item : known) {
                 gain.add(seq, g.has(item) ? g.get(item).getAsDouble() : 0, cuts, "gain|" + task + "|" + place + "|" + term + "|" + item, "gain|" + task + "|" + place + "|" + item,
@@ -183,9 +238,13 @@ public final class Record implements Numbers {
             }
         }
         if (o.has("gain_at")) {
+            // to the first gain when a crop was ripe as she began; from one gain to the next when none had to ripen first
             JsonObject at = o.getAsJsonObject("gain_at");
-            first.add(seq, num(at, "first"), 1, "work|" + task + "|" + place, "work|" + task);
-            if (cuts >= 2 && num(at, "last") > num(at, "first")) next.add(seq, (num(at, "last") - num(at, "first")) / (cuts - 1), 1, "work|" + task + "|" + place, "work|" + task);
+            boolean ripe = begin == null || begin[begin.length - 1] > 0;
+            if (ripe) first.add(seq, num(at, "first"), 1, "work|" + task + "|" + place, "work|" + task);
+            if (ready && cuts >= 2 && num(at, "last") > num(at, "first")) {
+                next.add(seq, (num(at, "last") - num(at, "first")) / (cuts - 1), 1, "work|" + task + "|" + place, "work|" + task);
+            }
         }
     }
 
@@ -199,6 +258,22 @@ public final class Record implements Numbers {
         if (begin == null || end == null || begin.length != end.length || begin.length < 2) return 0;
         int ripe = begin.length - 1;
         return Math.max(Math.max(0, begin[ripe] - end[ripe]), (int) Math.ceil(Math.max(0, sum(begin) - sum(end)) / (double) ripe));
+    }
+
+    /** The logarithm of Poisson's chance of k at this mean. */
+    private static double poisson(int k, double mean) {
+        double m = Math.max(1e-6, mean);
+        return k * Math.log(m) - m - Rate.Gamma.log(k + 1.0);
+    }
+
+    /** Poisson's chance of at least k at this mean. */
+    private static double atLeast(double mean, int k) {
+        double term = Math.exp(-mean), below = 0;
+        for (int j = 0; j < k; j++) {
+            below += term;
+            term *= mean / (j + 1);
+        }
+        return Math.max(0, 1 - below);
     }
 
     private static int sum(int[] stages) {
@@ -286,6 +361,21 @@ public final class Record implements Numbers {
         return field.of("field|" + place + "|" + term, "field|" + place, "field");
     }
 
+    /** A crop turning ripe outright: while she is away from the field, or while she works in it. */
+    public Rate.Pred ripensOf(String place, String term, boolean atWork) {
+        return ripens.of("ripens|" + place + "|" + term + (atWork ? "|work" : "|away"), "ripens|" + place + "|" + term, "ripens|" + place, "ripens");
+    }
+
+    public Rate.Pred ripensOf(String place, String term) {
+        return ripensOf(place, term, false);
+    }
+
+    /** The share of the weight on crops turning ripe outright, against growing a stage at a time; a half with nothing to go by. */
+    public double outright(String place) {
+        double[] log = growthLog.get(place);
+        return log == null ? 0.5 : 1 / (1 + Math.exp(log[0] - log[1]));
+    }
+
     public PerUnit.Pred gainOf(String task, String place, String term, String item) {
         return gain.of("gain|" + task + "|" + place + "|" + term + "|" + item, "gain|" + task + "|" + place + "|" + item, "gain|" + task + "|" + item);
     }
@@ -369,8 +459,38 @@ public final class Record implements Numbers {
     }
 
     @Override
-    public double fieldRate(Random r, String place, String term) {
-        return fieldOf(place, term).draw(r);
+    public double chanceContainers(String place) {
+        Mix.Pred p = hasBoxes.of(1, "at|" + place, "place");
+        return p.none() ? blind("a place's containers", 0) + none.chanceContainers(place) : p.chance();
+    }
+
+    @Override
+    public double chanceFinds(String place, String item) {
+        Mix.Pred p = finds.of(1, "find|" + place + "|" + item, "find|" + place, "find");
+        return p.none() ? blind("a find", 0) + none.chanceFinds(place, item) : p.chance();
+    }
+
+    @Override
+    public double ripeningAtWork(Random r, String place, String term) {
+        Rate.Pred p = ripensOf(place, term, true);
+        return p.ticks() > 0 || ripens.of("ripens").ticks() > 0 ? p.draw(r) : -1;
+    }
+
+    @Override
+    public String likelyId(String place, String item, java.util.List<String> ids) {
+        // under that name there; else what she has taken there under any name
+        for (String key : new String[] {place + "|" + item, place + "|"}) {
+            Map<String, Integer> seen = got.getOrDefault(key, Map.of());
+            String best = null;
+            for (String id : ids) if (seen.getOrDefault(id, 0) > (best == null ? 0 : seen.get(best))) best = id;
+            if (best != null) return best;
+        }
+        return ids.get(0);
+    }
+
+    @Override
+    public double[] growth(Random r, String place, String term) {
+        return r.nextDouble() < outright(place) ? new double[] {0, ripensOf(place, term).draw(r)} : new double[] {fieldOf(place, term).draw(r), 0};
     }
 
     @Override

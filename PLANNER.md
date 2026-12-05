@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-05, 11:57 (the lead asked where Design B is written: "Design B in brief" is brought up to date, the simulator's design note says what the names mean, and one wrong reference in it is put right).
+Last updated: 2026-12-05, 15:22 (the simulator scored on test-world runs it had not seen: M3's test-world part; before that, 14:50, Core's 0.26.6 read in the test world).
+Before that: 2026-12-05, 11:57 (the lead asked where Design B is written: "Design B in brief" is brought up to date, the simulator's design note says what the names mean, and one wrong reference in it is put right).
 Before that: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
 Before that: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
 Before that: 2026-12-05, 10:47 (the lead's decisions: the begin line ships as 0.26.6, ahead of Core's phase 1; slice 1's code lives outside `src`; on the ladder and Work as he asked for Planner's view, given, undecided. Next: M1).
@@ -479,13 +480,15 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
   `claude-tmp\planner\play-shifted\outcomes-shifted.jsonl`; the offset is drawn once, kept in `offset.json`
   beside it and never printed. Distances, routes and heights are kept. Only that copy is staged into the
   workspace (`/home/claude/work/play/`), and it stays out of git, the channel and the notes like the log
-  itself. Run it again when her log has grown.
+  itself. Run it again when her log has grown. The lead (12:02): "I don't have any concerns about her logs that
+  way."
 - **The JDKs on the PC (the lead's offer, 2026-12-05, 11:53):** Java 8, 17, 21 and 25 are in
   `C:\Program Files\Eclipse Adoptium`. They are Windows programs, and the shell Planner reaches on the PC is a
   Linux VM (x86_64, Java 11, about 4 GB), so they cannot run there; that folder is not connected either. A
   Claude Code session on the PC itself uses them (`CLAUDE.md`, "Building on the PC itself"). If her log should
   never leave the PC, even shifted: a Linux JDK 21 unpacked under `claude-tmp\planner\` would let the record
-  run in that VM. That is a download of about 200 MB and needs the lead's yes; not asked for.
+  run in that VM. That is a download of about 200 MB and needs the lead's yes; not asked for. The lead (12:02):
+  skip it unless the work needs it.
 - **The test world (the lead, 2026-12-03, 10:26; put to Core at 10:29; stage 1 built the same day, 91f74ee).** A fuller test world on
   the dev server, where Core and Planner can both run server-only and dev-client tests; any mod it needs may be
   taken from the pack's mods folder. Planner's part once it stands: scenario files under `planner/scenarios/`
@@ -616,9 +619,51 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       there. **Asked of Core at 11:45: `cuts` on the Work as line** (`m1796463900000-planner-sim-m2`).
     - **Found in the code:** tries seeded 1, 2, 3 began with nearly the same draw (`java.util.Random`);
       seeds are stirred now.
-  - **Next: M3, it is scored,** on runs not read before: new test-world runs (other seeds, other terms,
-    routines that use the step kinds the harvest does not and that fail some of the time), each with its
-    numbers expected beforehand; then play, which needs the begin line.
+  - **0.26.6 (Core, f2700e4, 2026-12-05) answers this morning's asks; read in the test world at 14:48.**
+    The begin line as a run or plain errand begins (her beliefs: where she is, her bag, the moment, and for
+    each place named its containers as she remembers them, what is in them, room, crops, each box); `cuts`
+    and `cuts_by` on a Work as line; `until_looks`; a lead step's `walk.waited`. Two pure pieces for the
+    simulator: `routine/Mentions.of(Program)` and `Spec.readsEyes(Value)`. And a change of behaviour, the
+    lead's decision at 12:09: a Work as's until that reads her eyes is looked over (four quarter turns, 60
+    ticks) and read again before it ends the step. The fields are in `planner/outcome-log-fields.md`, what
+    was expected and its scoring in `planner/step-models.md`.
+    - **Checked on 16 runs of three folders:** the reader, with new checks, finds 0 lines wrong. Everything
+      section 11 marks needed is there. `cuts` is her Wheat gained in 16 of 16 works. What she believes is in
+      the containers is the truth in 26 of 26 readings; her ripe count as a run begins is right in 10 of 13,
+      short in 3.
+    - **The look makes works much longer in the test scene:** 99 to 499 ticks where they were 39 to 99; 2 of
+      10 ran to the step's limit; runs took 672 to 1,060 ticks where they took 606 to 652. It finds crops
+      that ripened while she worked, TLM's farm task takes a middle of 70 to 110 ticks to get to one, and the
+      until cannot hold while she knows of a ripe crop. No ripe crop stood unknown to her at a work's end (0
+      of 10; on 0.26.5 it was 54 of 249). Play's field grows far slower.
+    - **Told to Core (14:48, `m1796474920000-planner-0266-read`), all wanted, none urgent:** `known` at the
+      Field is 0 while a Store there would find the double chest (she remembers it under the half she
+      opened; this corrects my "within its reach" of this morning); `room` has no entry for an item class;
+      two places near one field both carry its `crops` with nothing to say they are the same; where she
+      believes her master is.
+    - **The test scene does not make her beliefs stale:** between runs she stands in sight of the field. A
+      scene that is to test stale beliefs has to keep her out of its sight.
+  - **M3, the test-world part, is done (2026-12-05, 15:20;** `planner/sim/m3.py`; `planner/step-models.md`,
+    "The simulator, M3"). The simulator takes her beliefs from her begin line, its numbers from her lines
+    before the run, and draws its own world. Made ready on four folders that were read, then left alone, then
+    scored once on nine folders made after (52 runs, 200 tries each, guesses first): **Brier for "ends well"
+    0.015 (the line is 0.15); the tries' middle 7.5% off the run's length (the line is 50%)**; most tries take
+    her steps in 45 of 52 runs; what was put away inside its range in 88 of 93. **Not right yet: the run's
+    length lies inside the range of 8 in 10 tries in only 29 of 52**; short runs with an until come out a few
+    dozen ticks long. The Brier score is easy in this scene (no run's end was in doubt in a way only the world
+    could settle).
+    - **What her work's length hangs on** (TLM's source, and a trace made in the scratch copy of the scene):
+      after a search that finds nothing ripe TLM's farm task searches again 120 to 239 ticks later, and that
+      clock stands still while she has a walk target (her strolls). Core's look does not disturb it. Told to
+      Core at 15:21 (`m1796476900000-planner-sim-m3`), no ask.
+    - **The scene's top-up** puts new butterflies by the field as each run starts, so crops ripen just as she
+      works; `-Ptwtopup=1500` moves that into the gap.
+  - **Next, in this order:** (1) **play on 0.26.6**, the third set and the score that counts: runs of her
+    routines in the lead's world, read through the shifted copy (run `shift_outcomes.py` again first), guesses
+    before; (2) the ranges' low end; (3) set 2's gaps: routines with look_in, wait_until, mark and forget
+    place, one that fails only some of the time, and a scene that lets her beliefs go stale (asked of Core's
+    scene: her kept out of sight of the field between runs); (4) the table by step kind for tries from her
+    beliefs; then M4, the verdict.
   - **Slice 2** (her beliefs from her memory, the verdict in `routine_draft` and the Mind tab) is with Core,
     after the play data, and only if slice 1 holds.
   - **Core's design pass for her own initiative** (a doc, "Her own initiative: plan and technical overview",
@@ -1369,7 +1414,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796464670000 on 2026-12-05).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796476900000 on 2026-12-05).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

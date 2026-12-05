@@ -7,6 +7,7 @@ import local.maidbrain.routine.Interp;
 import local.maidbrain.routine.Program;
 import local.maidbrain.routine.ProgramJson;
 import local.maidbrain.routine.Render;
+import local.maidbrain.routine.Spec;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,6 +31,21 @@ public final class SimRun {
     static final double ARRIVE = 2.5;
     /** How often what she sees of the field she works in reaches her memory (her passive glances). */
     static final int GLANCE = 10;
+    /**
+     * The share of a field a passing glance takes in while she works: her head follows the crop she works on, and only
+     * what lies within 60 degrees either side of it goes into her memory (`senses.centreAngle`), a third of the way round.
+     */
+    static final double SEE = 1.0 / 3;
+    /** As in `Runner.untilLook`: four quarter turns of `Errands.LOOK_TICKS` (15). */
+    static final int LOOK = 60;
+    /**
+     * TLM 1.5.3's own pacing of a farm task (`MaidCheckRateTask` as `MaidMoveToBlockTask` sets it, MAX_DELAY_TIME 120):
+     * after a search for something to do, the next one comes 120 to 239 ticks later, or 5 ticks after her hands are
+     * free again when the search found something.
+     */
+    static final int SEARCH_WAIT = 120, SEARCH_SOON = 5;
+    /** What she has seen of each crop of the field she is at (its stage), or null. */
+    private int[] seen;
     /** As in `Outcomes`: her bag is looked at every 20 worked ticks, so a line's first gain is the look that saw it, up to this much late. */
     static final int GAIN_LOOK = 20;
 
@@ -425,8 +441,19 @@ public final class SimRun {
         Beliefs.Place pl = b.place(s.place());
         World.Spot sp = w.spot(s.place());
         if (pl == null || sp == null || sp.containers <= 0) return Res.fail("no_containers", "no containers at " + s.place());
-        int opened = 1;
-        t += n.boxes(rnd, "take", pl.name, 0); // how many she opens is her memory of each container's: not known before the begin line says it
+        int opened = opens("take", pl, sp, s.items());
+        t += n.boxes(rnd, "take", pl.name, opened);
+        if (sp.unknown) {
+            // nothing remembered here: whether what she asks for is here is drawn, once for each thing asked
+            for (Want want : s.items()) {
+                List<String> ids = b.ids(want.item());
+                if (ids.isEmpty() || ids.stream().anyMatch(sp.items::containsKey)) continue;
+                // her log names a find by the item's id, or by the class when a class was asked for
+                boolean here = rnd.nextDouble() < n.chanceFinds(pl.name, ids.size() == 1 ? ids.get(0) : want.item());
+                for (String id : ids) sp.items.put(id, 0);
+                if (here) sp.items.put(n.likelyId(pl.name, want.item(), ids), Math.max(1, want.count()));
+            }
+        }
         JsonArray kinds = new JsonArray();
         JsonObject took = new JsonObject();
         boolean any = false, none = false, full = true;
@@ -471,7 +498,7 @@ public final class SimRun {
             kinds.add(k);
         }
         line.add("kinds", kinds);
-        line.addProperty("opened", opened);
+        line.addProperty("opened", Math.max(1, opened));
         line.addProperty("known", pl.known);
         if (took.size() > 0) {
             JsonObject items = new JsonObject();
@@ -481,6 +508,25 @@ public final class SimRun {
         sees(pl, sp);
         if (!any) return Res.fail(none && full ? "bag_full" : "nothing_found", "nothing of it at " + s.place());
         return Res.OK;
+    }
+
+    /**
+     * How many containers she opens, by `ContainerSteps`' own order of work: a Take goes to the containers she
+     * believes hold what she wants, and through all of them when she believes that of none; a Store and a Look in go
+     * through all of them. 0 when it cannot be said (she remembers nothing of the place).
+     */
+    private int opens(String op, Beliefs.Place pl, World.Spot sp, List<Want> wants) {
+        if (sp.unknown) return 0;
+        if (!op.equals("take")) return sp.containers;
+        java.util.Set<Integer> go = new java.util.HashSet<>();
+        for (Want want : wants) {
+            Integer has = believed(pl, want.item());
+            if (has == null || has <= 0) return sp.containers;
+            for (int i = 0; i < pl.boxes.size(); i++) {
+                for (String id : b.ids(want.item())) if (pl.boxes.get(i).getOrDefault(id, 0) > 0) go.add(i);
+            }
+        }
+        return Math.max(1, Math.min(sp.containers, go.size()));
     }
 
     private Integer believed(Beliefs.Place pl, String item) {
@@ -494,8 +540,8 @@ public final class SimRun {
         Beliefs.Place pl = b.place(s.place());
         World.Spot sp = w.spot(s.place());
         if (pl == null || sp == null || sp.containers <= 0) return Res.fail("no_containers", "no containers at " + s.place());
-        int opened = 1;
-        t += n.boxes(rnd, "store", pl.name, 0);
+        int opened = opens("store", pl, sp, List.of());
+        t += n.boxes(rnd, "store", pl.name, opened);
         // what is to go in: an item's name as asked, the ids it stands for, how many of each
         record Put(String item, int asked, Map<String, Integer> ids) {}
         List<Put> puts = new ArrayList<>();
@@ -528,7 +574,7 @@ public final class SimRun {
             int moved = 0;
             JsonObject gotBy = new JsonObject();
             for (Map.Entry<String, Integer> e : q.ids().entrySet()) {
-                int fits = Math.min(e.getValue(), sp.room.getOrDefault(e.getKey(), Integer.MAX_VALUE));
+                int fits = Math.min(e.getValue(), sp.room.getOrDefault(e.getKey(), sp.roomElse < 0 ? Integer.MAX_VALUE : sp.roomElse));
                 if (fits < e.getValue()) leftOver = true;
                 if (fits <= 0) continue;
                 outOfBag(e.getKey(), fits);
@@ -548,7 +594,7 @@ public final class SimRun {
             kinds.add(k);
         }
         line.add("kinds", kinds);
-        line.addProperty("opened", opened);
+        line.addProperty("opened", Math.max(1, opened));
         line.addProperty("known", pl.known);
         if (put.size() > 0) {
             JsonObject items = new JsonObject();
@@ -578,11 +624,21 @@ public final class SimRun {
     }
 
     /** What she sees of the crops where she stands reaches her memory. */
+    /** She takes the whole field in: on arriving, at a look around, and as work begins. */
     private void seesField() {
         Beliefs.Place pl = b.place(b.place);
         World.Spot sp = w.spot(b.place);
         if (pl == null || sp == null || sp.crops == null) return;
+        seen = sp.crops.clone();
         pl.crops = sp.stages();
+        pl.cropsAt = b.tick + t;
+    }
+
+    /** Her count of the field from what she has seen of each crop. */
+    private void believes(Beliefs.Place pl, World.Spot sp) {
+        int[] by = new int[sp.ripeStage + 1];
+        for (int stage : seen) by[Math.min(sp.ripeStage, Math.max(0, stage))]++;
+        pl.crops = by;
         pl.cropsAt = b.tick + t;
     }
 
@@ -641,44 +697,97 @@ public final class SimRun {
             line.add("crops", crops(pl));
         }
         Map<String, Integer> gain = new LinkedHashMap<>();
-        long start = t, due = t + Math.max(1, n.workFirst(rnd, s.task(), b.place) - rnd.nextInt(GAIN_LOOK));
-        long every = Math.max(1, Math.round(n.workNext(rnd, s.task(), b.place)));
-        int first = -1, last = -1;
+        long start = t;
+        // while she works in a field its crops turn ripe at the rate her lines give for that, where they give one
+        double growthBefore = field ? sp.growth : 0, ripeningBefore = field ? sp.ripening : 0;
+        if (field && w.grows()) {
+            double atWork = n.ripeningAtWork(rnd, b.place, b.term);
+            if (atWork >= 0) {
+                w.advance(t);
+                sp.growth = 0;
+                sp.ripening = atWork;
+            }
+        }
+        // to the first crop, and from finding a crop to cutting it: her record's; the searches' pacing is TLM's
+        int reachFirst = Math.max(1, n.workFirst(rnd, s.task(), b.place) - rnd.nextInt(GAIN_LOOK));
+        int reach = (int) Math.max(1, Math.round(n.workNext(rnd, s.task(), b.place)) - SEARCH_SOON);
+        boolean eyes = until != null && b.untilLooks && Spec.readsEyes(until);
+        int first = -1, last = -1, cuts = 0, looks = 0, wait = 0, target = -1;
+        long arrive = -1, lookEnds = -1, checkAt = WAIT_CHECK;
+        boolean looked = false;
         String ended = "time";
         for (long k = 1; k <= s.ticks(); k++) {
             t = start + k;
             w.advance(t);
-            if (field && t >= due && sp.ripe() > 0) {
-                for (int i = 0; i < sp.crops.length; i++) {
-                    if (sp.crops[i] < sp.ripeStage) continue;
-                    sp.crops[i] = 0;
-                    break;
+            boolean looking = k <= lookEnds;
+            if (field) {
+                if (looking && target >= 0) { // her walking is held: what she was on her way to is dropped, and her task finds it again soon
+                    target = -1;
+                    wait = SEARCH_SOON;
                 }
-                for (Map.Entry<String, Integer> g : n.workGain(rnd, s.task(), b.place, b.term).entrySet()) {
-                    int got = Math.min(g.getValue(), bagRoom());
-                    if (got <= 0) continue;
-                    intoBag(g.getKey(), got);
-                    gain.merge(g.getKey(), got, Integer::sum);
-                }
-                if (first < 0) first = (int) k;
-                last = (int) k;
-                due = t + every;
-                seesField();
-            }
-            if (field && k % GLANCE == 0) seesField();
-            if (until != null && k % WAIT_CHECK == 0) {
-                st.values = 0;
-                try {
-                    if (Interp.truth(Interp.eval(until, st, env))) {
-                        ended = "until";
-                        break;
+                if (target >= 0 && k >= arrive) {
+                    if (sp.crops[target] >= sp.ripeStage) {
+                        sp.crops[target] = 0;
+                        seen[target] = 0;
+                        cuts++;
+                        for (Map.Entry<String, Integer> g : n.workGain(rnd, s.task(), b.place, b.term).entrySet()) {
+                            int got = Math.min(g.getValue(), bagRoom());
+                            if (got <= 0) continue;
+                            intoBag(g.getKey(), got);
+                            gain.merge(g.getKey(), got, Integer::sum);
+                        }
+                        if (first < 0) first = (int) k;
+                        last = (int) k;
                     }
+                    target = -1;
+                    wait = SEARCH_SOON;
+                } else if (target < 0) {
+                    if (wait > 0) wait--;
+                    else {
+                        wait = SEARCH_WAIT + rnd.nextInt(SEARCH_WAIT);
+                        for (int i = 0; i < sp.crops.length && target < 0; i++) if (sp.crops[i] >= sp.ripeStage) target = i;
+                        if (target >= 0) {
+                            if (looking) {
+                                target = -1;
+                                wait = SEARCH_SOON;
+                            } else arrive = k + (cuts == 0 && first < 0 && k <= 2 ? reachFirst : reach);
+                        }
+                    }
+                }
+                if (!looking && k % GLANCE == 0) {
+                    for (int i = 0; i < seen.length; i++) if (seen[i] != sp.crops[i] && rnd.nextDouble() < SEE) seen[i] = sp.crops[i];
+                }
+                if (k == lookEnds) seen = sp.crops.clone(); // four quarter turns: the whole field
+                believes(pl, sp);
+            }
+            if (until != null && !looking && (k >= checkAt || k == lookEnds)) {
+                checkAt = k + WAIT_CHECK;
+                st.values = 0;
+                boolean holds = false;
+                try {
+                    holds = Interp.truth(Interp.eval(until, st, env));
                 } catch (RuntimeException ex) {
                     // asked again next time
                 }
+                if (!holds) looked = false;
+                else if (eyes && !looked && k != lookEnds) { // she looks around once, and it is read again as the look ends
+                    lookEnds = k + LOOK;
+                    looks++;
+                    looked = true;
+                } else {
+                    ended = "until";
+                    break;
+                }
             }
         }
+        if (field) {
+            w.advance(t);
+            sp.growth = growthBefore;
+            sp.ripening = ripeningBefore;
+        }
         line.addProperty("worked", t - start);
+        line.addProperty("cuts", cuts);
+        if (looks > 0) line.addProperty("until_looks", looks);
         if (!gain.isEmpty()) {
             line.add("gain", counts(gain));
             JsonObject at = new JsonObject();
@@ -692,7 +801,7 @@ public final class SimRun {
         }
         if (until != null) {
             line.addProperty("until", true);
-            line.addProperty("ended", ended);
+            line.addProperty("ended", ended.equals("time") ? "hours" : ended);
         }
         return Res.OK;
     }

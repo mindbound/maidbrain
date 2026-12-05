@@ -784,6 +784,39 @@ a run is grouped by the hash worked out again from its `def` line
 (`planner/experiments/testworld/StepsHashAgain.java`, built against 0.26.5 or later). There are none in play. A
 routine that calls nothing was never touched.
 
+### 0.26.6 (Core, 2026-12-05; commit f2700e4; read and checked in the test world at 14:48)
+
+Planner's asks of the same morning: the begin line (the simulator's design, section 11), her cuts, a lead step's
+walk. Built as Core drafted it at 12:10; the draft was not answered before it was built.
+
+| Field | On | Says |
+|---|---|---|
+| `kind` `begin` | a line of its own, `in` the run's or plain errand's id | what she believes as it begins: for a run on its first tick, its calls filled in, before any step; for an errand as it first ticks |
+| `what`, `at`, `dim`, `place` | begin | the routine's name or the errand's kind; where she stands; the household place within 6 blocks, if any |
+| `bag`, `hands`, `free` | begin | by item id; her bag's empty slots |
+| `hp`, `food`, `favorability`, `master_near`, `hostiles`, `raining` | begin | as the sensors give them then (`favorability` is the level, `food` the food she carries) |
+| `weather`, `season`, `term` | begin | as a Work as line writes them |
+| `places.<name>` | begin | one for each place the routine or errand names: `exists`; then `at`, `dim`, `known`, `looked_age`, `in`, `room`, `crops`, `boxes`, `boxes_more` |
+| `places.<name>.known` | | the containers she remembers within the place's reach. What she remembers, not what is there: a double chest is remembered under the half she opened |
+| `places.<name>.looked_age` | | ticks since her oldest look into one of them; absent when she remembers none |
+| `places.<name>.in`, `.room` | | by item id, for the items named: as `in_containers` and `room_at`. `room` has no entry for an item class |
+| `places.<name>.crops` | | as a Work as line's (`ripe`, `total`, `age`, `stages`), for the crops within Work as's reach of the place. Two places near one field both carry it |
+| `places.<name>.boxes` | | each container she remembers there, nearest the place first, at most 16: `at`, `age`, `free`, `items` (the named ones) |
+| `names`, `names_more` | begin | each item name or class as written, to the ids it means now (at most 32, then a count) |
+| `tasks` | begin | each Work as task as written, to TLM's id |
+| `cuts`, `cuts_by` | a Work as step | the crops she cut, counted at TLM's harvest call (her own only); by the crop's block id. On every Work as that was not passed over |
+| `until_looks` | a Work as step with an until | how often the until held and she looked around before it was read again; the looks' ticks are in `worked` |
+| `walk.waited` | a `lead` step | the ticks she stood waiting for her master; they are in `actual` too |
+
+**A change of behaviour with it (the lead's decision, 12:09):** a Work as's until that reads her eyes (`ripe_at`,
+`crops_at`, `crops_seen_ago`, `hostiles_in_sight`) is looked over before it ends the step: four quarter turns, 60
+ticks, then it is read again. The reader checks: a begin line before every step of its run, once; every run that
+began under 0.26.6 has one; `known` is the boxes listed and counted; `looked_age` is the oldest box's; `in` is
+what the boxes hold; `cuts_by` adds up to `cuts`.
+
+**Checked** on 16 runs of three folders: 0 lines wrong. `cuts` is her Wheat gained in 16 of 16 works. The
+scoring of what was expected is in `planner/step-models.md`.
+
 ### A first reading, and what it is worth
 
 On the 59 walks to a place that arrived on a plan that reached (never set aside), her pathfinder's ticks are off by

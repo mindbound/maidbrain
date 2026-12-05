@@ -64,6 +64,9 @@ def job_for(folder, also):
     truth = read(os.path.join(folder, "truth.jsonl"))
     hers = read(next(os.path.join(folder, f) for f in sorted(os.listdir(folder)) if f.startswith("outcomes-")))
     definition = next(o for o in hers if o.get("kind") == "def")
+    # from 0.26.6 an until that reads her eyes is looked over before it ends a Work as
+    mod = tuple(int(x) for x in (manifest.get("mods") or {}).get("maidbrain", "0").split(".")[:3])
+    looks = mod >= (0, 26, 6)
     runs = [o for o in hers if o.get("kind") == "run"]
     steps = {}
     for o in hers:
@@ -99,7 +102,7 @@ def job_for(folder, also):
         her = start["her"]
         bag = {i: n for i, n in ((WHEAT, her["bag"].get("wheat", 0)), (SEEDS, her["bag"].get("wheat_seeds", 0))) if n}
         cases.append({"name": "run %d" % (k + 1), "seed": k + 1,
-                      "beliefs": {"t": start["t"], "day_time": start["day_time"], "day": 1, "term": start.get("term", ""),
+                      "beliefs": {"until_looks": looks, "t": start["t"], "day_time": start["day_time"], "day": 1, "term": start.get("term", ""),
                                   "at": [her["x"], her["y"], her["z"]], "bag": bag, "places": places, "names": NAMES, "tasks": TASKS},
                       "world": {"places": world, "changes": own}})
     settings = manifest.get("settings") or {}
