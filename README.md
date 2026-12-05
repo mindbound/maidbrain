@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.6-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.7-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -663,6 +663,10 @@ Planner's draft (`planner/routines-phase3-spec.md`).
   (`ripe_at`, `crops_at`, `crops_seen_ago`, `hostiles_in_sight`) holds while she works, she looks around once (four
   quarter turns, three seconds) and decides again: the step ends only if it still holds, so crops that ripened behind
   her while her head was down are seen first. An until on her bag or her container memory ends at once, as before.
+  0.26.7 (your decision, with *Looking around in the background*): she no longer spends three seconds on it. In the tick
+  the until holds she glances toward each way she hasn't looked within `coverTask` (60 ticks; at most three glances, at
+  once), and it's read again: the step ends only if it still holds. Since she looks round in the background as she
+  works, most of the time no glance is needed.
 - **What she remembers of a place**, six sensors, each the number her outcome log writes for it: `containers_known`
   (place), `looked_in_ago` (place, hours since she looked into the one she looked into least lately; 100,000 for never),
   `room_at` (item, place: how many fit by her memory, in items), `ripe_at` and `crops_at` (place: ripe crops, and all
@@ -994,7 +998,9 @@ game's does: she goes round it, over it only when there's no other way. Setting:
 sideways and 4 up or down (`errands.containerRadius`, `containerHeight`; at most 24, the nearest, `containerMax`): what
 TLM counts as a chest (vanilla chests and barrels, TLM's snack cabinet), shulker boxes, and the block tag
 `maidbrain:storage` (by default also Create's item vault; add your own in a data pack, e.g. KubeJS's
-`kubejs/data/maidbrain/tags/block/storage.json`). A double chest counts once. She walks from one to the next (the
+`kubejs/data/maidbrain/tags/block/storage.json`). A double chest counts once, and is at the place when either half
+is in its reach; she remembers it by either half (0.26.7, Planner's find: one remembered by the half just outside a
+place's reach was missing there). She walks from one to the next (the
 nearest next), and opens each in plain view: she looks at it and reaches out, the lid or the barrel's front opens with
 its sound, and it's a game event (a sculk sensor hears it). She reaches in only with nothing in between (not through a
 wall), and waits up to ten seconds for a chest someone has open, then leaves it.
@@ -1043,7 +1049,8 @@ seats, doors, crops, lights, glow, fire, machines, infection, explosives, portal
 thrusters, hazards, warnings) and remembers each as she saw it. Settings in `[senses]`: `blockSight` (on),
 `passiveGlances` (on) and `glanceTicks` (10), `raysPerBlock` (3), `raysPerGlance` (160), `blockMemory` (1000),
 `fadeTicks` (24000, a game day), `recheckTicks` (60, 0.18.1), `creatureGlances` and `threatsFromSight` (both on, 0.20.0),
-`recentEvents` (on, 0.21.0).
+`recentEvents` (on, 0.21.0), `coverTask` (60), `coverIdle` (200), `aimEvery` (3) and `cropStageTicks` (5000) (0.26.7, see
+*Looking around in the background*; also in `/maidbrain sight tune`).
 
 - **When she looks:** a glance every half second wherever her head points, as she walks or works; look_around's four
   quarter turns; the glances when she arrives on an errand. A change in her view while she watches (a door closing,
@@ -1071,6 +1078,26 @@ thrusters, hazards, warnings) and remembers each as she saw it. Settings in `[se
   [maid] kind <kind>` lists the blocks of one kind she remembers, with their ids.
 - **Passive glances save work (0.18.1):** a block she saw lately just as she remembers it, or one hidden from about
   where she stands, isn't looked at again for `recheckTicks` (3 seconds); look_around always looks afresh.
+
+### Looking around in the background (0.26.7)
+
+Your idea (2026-12-05): looking is part of how she goes about things, not only a step she takes. She keeps, for eight
+directions, when each was last in the centre of her view, and one passive glance in `aimEvery` (3) goes where a fresh
+look is worth most instead of where her head points: the ways she hasn't looked lately (every way within `coverTask`,
+60 ticks, while she's busy: an errand, a routine, her TLM task at work; `coverIdle`, 200 ticks, otherwise), and during
+a Work as, where her remembered crops are likely to have ripened since she last looked that way (growth as a random
+process, a stage every `cropStageTicks`, 5,000, until she learns the real rates). A direction scores the sum, over what
+it holds, of how much it matters to what she's doing times the chance it has changed, plus how long it's gone unseen
+(active perception; the design is in *Her own initiative: plan and technical overview*, section Attention). A glance
+costs about 0.1 ms, one in three aimed costs nothing more, and her head doesn't turn: it's her attention, not a show.
+`0` for `coverTask` or `coverIdle` turns aimed glances off then. The deliberate look_around (and a routine's Look
+around) stays as it was; it's meant to become her "full look" later, with what she sees described by her AI.
+
+- **Her farm search brought forward:** TLM's farm task looks for a crop to cut on its own clock, 120 to 239 ticks after
+  a search that found nothing, and doesn't ask her memory. So she could know a crop had ripened and stand waiting for
+  her own task. Now, when her memory holds a ripe crop within her work area and her farm task has nowhere to go, its
+  next search is brought forward to now (at most every second; when that search finds nothing, not again for 10
+  seconds). In a Work as and when Farm is her own task.
 
 ### Making sense of it (0.19.0)
 
@@ -1336,7 +1363,9 @@ Planner on 2026-11-29).
   since she looked into the one she looked into least lately; none if never), `in` and `room` (by item id, for the
   items it names, as `in_containers` and `room_at`), `crops` (as a Work as line's, when she remembers crops there) and
   `boxes` (each container she remembers there, nearest the place's spot first, at most 16, then `boxes_more`: `at`,
-  `age`, `free`, `items` of the named ones). `names`: each item name and class it uses, to the ids it means now (at most
+  `age`, `free`, `items` of the named ones). 0.26.7: `master`, where she believes you are from her own senses: `at`,
+  `age` (ticks since she last saw or heard you) and `by` (`sight` or `ear`); none if she hasn't seen or heard you since
+  she last forgot. `names`: each item name and class it uses, to the ids it means now (at most
   32 a name, then `names_more`); `tasks`: each Work as's task, as written, to TLM's id.
 - `kind` `step`: one action, in the routine language's word (`op`: `go_to`, `come_to_master`, `stay`, `work_as`,
   `take`, `store`, `look_in`, `look_around`, `hand_over`, `wait_until`, and for plain errands `return`, `accompany`,
@@ -1371,6 +1400,10 @@ Planner on 2026-11-29).
     Seasons), `weather` (her own reading). 0.26.6: `cuts`, the crops she cut in the step, counted at TLM's own harvest
     call (every farm task's, add-ons' too; yours and other maids' aren't counted), and `cuts_by` (by the crop's block id);
     `until_looks`, how many times her until held and she looked around before deciding (their ticks are in `worked`).
+    0.26.7: `until_looks` counts the times she checked before deciding, now at once, and `until_glanced` the glances that
+    took; `nudged` and `nudge_saved`, how often TLM's farm search was brought forward because she knew of a ripe crop,
+    and the ticks of its wait that cut short; `crops.bounds` (and `crops_end.bounds`), the box of the crops counted,
+    `[x1, y1, z1, x2, y2, z2]`, so two places whose reach takes the same crops can be told apart.
   - 0.26.6: a step leading her master (`lead`) has a `walk` to the place, with `waited`: the ticks she stood waiting for
     him to catch up (in `actual` too).
   - Stay and Wait until: `asked` (the ticks it was to last); a Wait until that ran out of time fails with why `timeout`.
@@ -1926,6 +1959,17 @@ PC can't build.
 
 ## Versions
 
+- **0.26.7** (2026-12-05, your plan of 16:34: "the plan looks good"): **looking around in the background** (see *Looking
+  around in the background*): one passive glance in three is aimed where a look is worth most (the ways she hasn't
+  looked lately, and during a Work as where her crops have likely ripened), so every way is seen within 60 ticks while
+  she's busy and 200 while idle. With it, a Work as until her eyes feed **decides at once**, with a glance toward any way
+  not seen lately (0.26.6 had her look round for three seconds). **Her farm search brought forward** when she knows of
+  a ripe crop and TLM's farm task is waiting on its own clock (Planner's measurement of 0.26.6: its Work as steps took
+  99 to 499 ticks, from 39 to 99, mostly waiting for TLM's next search after the look). Planner's four asks after 0.26.6: a **double chest** is one container by either half (the
+  storage room's east chest was missing at the Field), `crops.bounds`, and where she believes you are (`master`) on
+  the begin line; a class's `room` stays out, as intended. Self-test (routines part) 864 of 864: an until on `crops_at`
+  ended after 160 worked ticks with one glance; a crop that ripened in her memory was cut 42 ticks later, TLM's wait cut
+  short by 125. Full self-test 1307 of 1307; client test 175 of 175.
 - **0.26.6** (2026-12-05, agreed with you at 12:09, from Planner's asks for its simulator): **the begin line** in the
   outcome log, what she believes as a run or errand begins (see *The outcome log*), for the simulator to be scored on
   your play; her **cuts** on a Work as line, counted at TLM's harvest; a lead step's **walk**, with the ticks she

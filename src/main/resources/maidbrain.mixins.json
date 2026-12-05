@@ -21,6 +21,7 @@
     "errand.MaidBrainMixin",
     "errand.MaidPanicTaskMixin",
     "errand.MaidFarmPlantTaskMixin",
+    "errand.MaidCheckRateTaskMixin",
     "doors.MaidNodeEvaluatorDoorMixin",
     "path.EntityMaidSwimMixin",
     "path.MaidMoveControlSwimMixin",

@@ -61,7 +61,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * them: Wheat, Wheat Seeds). Beside the truth in the run folder: her outcome log ({@code outcomes-Skadi.jsonl}) and a
  * recording of her senses over the whole scene ({@code senses-Skadi.jsonl}), started 20 ticks after she's spawned.
  */
-final class TestWorldHarvest extends TestWorldField {
+class TestWorldHarvest extends TestWorldField {
     static final String MAID = "Skadi", ROUTINE = "Harvest Time";
     /** The household's places as in play (the storage room and the bunker marked by her master; the Field his map's). */
     static final BlockPos STORAGE = new BlockPos(45, 66, 18), BUNKER = new BlockPos(18, 66, -15), FIELD = new BlockPos(53, 66, 9);

@@ -1113,13 +1113,21 @@ public final class WorldTools {
         if (!local.maidbrain.senses.BlockSight.enabled() || !maid.hasData(local.maidbrain.senses.BlockMemory.DATA.get())) return "";
         int r = MaidBrainConfig.CONTAINER_RADIUS.get(), h = MaidBrainConfig.CONTAINER_HEIGHT.get();
         java.util.Set<Long> known = new java.util.HashSet<>();
-        for (ContainerMemory.Seen s : opened) known.add(s.pos().asLong());
+        for (ContainerMemory.Seen s : opened) {
+            known.add(s.pos().asLong());
+            if (s.other() != null) known.add(s.other().asLong()); // 0.26.7: a double chest she looked into, by either half
+        }
+        var server = maid.getServer();
+        net.minecraft.world.level.Level level = server == null ? null : ErrandTickets.level(server, p.dim());
         java.util.Map<String, Integer> names = new java.util.LinkedHashMap<>();
         int n = 0;
         for (local.maidbrain.senses.BlockMemory.Entry e : local.maidbrain.senses.BlockMemory.of(maid).in(p.dim())) {
             if (e.kind != local.maidbrain.senses.Noticeable.Kind.CONTAINER || known.contains(e.pos)) continue;
             BlockPos q = e.blockPos();
-            if (Math.abs(q.getX() - p.pos().getX()) > r || Math.abs(q.getZ() - p.pos().getZ()) > r || Math.abs(q.getY() - p.pos().getY()) > h) continue;
+            BlockPos other = ContainerMemory.partner(level, q);
+            if (other != null && known.contains(other.asLong())) continue; // 0.26.7: one container, both halves (counted once)
+            if (!ContainerMemory.reach(q, p.pos(), r, h) && !ContainerMemory.reach(other, p.pos(), r, h)) continue;
+            known.add(e.pos);
             names.merge(e.name(), 1, Integer::sum);
             n++;
         }

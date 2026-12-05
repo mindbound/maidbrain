@@ -840,6 +840,7 @@ final class RoutineSelfTest {
         RoutineCallsSelfTest.steps(u); // 0.26.3: calls, takes, arg, Return
         RoutineEditorSelfTest.steps(u); // 0.26.4: the editor's parts, sharing between worlds
         BeginSelfTest.steps(u); // 0.26.6: the begin line, until looks around, cuts, the lead walk
+        CoverageSelfTest.steps(u); // 0.26.7: looking around in the background, the farm-search nudge, double chests, crop bounds, master
         return u;
     }
 

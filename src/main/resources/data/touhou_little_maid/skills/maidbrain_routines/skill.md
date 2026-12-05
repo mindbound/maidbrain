@@ -46,7 +46,7 @@ notes a routine has when you change it; `from` says who wrote its steps and is s
 | Go to | `{"do": "go_to", "place": "field"}` | walk to a household place |
 | Come to you | `{"do": "come_to_master"}` | walk to your master |
 | Stay | `{"do": "stay", "hours": 1}` | stay where you are |
-| Work as | `{"do": "work_as", "task": "Farm", "hours": 0.25}` | do one of your TLM tasks right where you are, in a circle of your usual work radius, as if that spot were your home; then your own task again. With `"until": CONDITION` it ends when that holds (checked as it begins and every 20 ticks you work; when it reads what you see, `ripe_at`, `crops_at`, `crops_seen_ago` or `hostiles_in_sight`, you look around once first and it ends only if it still holds), `hours` still the most |
+| Work as | `{"do": "work_as", "task": "Farm", "hours": 0.25}` | do one of your TLM tasks right where you are, in a circle of your usual work radius, as if that spot were your home; then your own task again. With `"until": CONDITION` it ends when that holds (checked as it begins and every 20 ticks you work; when it reads what you see, `ripe_at`, `crops_at`, `crops_seen_ago` or `hostiles_in_sight`, you glance at once toward any way you haven't looked lately and it ends only if it still holds), `hours` still the most |
 | Take | `{"do": "take", "items": ITEMS, "place": "pantry"}` | walk there and take from its containers (you keep it) |
 | Store | `{"do": "store", "items": ITEMS, "place": "shed"}` | walk there and put things in its containers |
 | Look in | `{"do": "look_in", "place": "shed"}` | walk there and look in every container (remembered) |

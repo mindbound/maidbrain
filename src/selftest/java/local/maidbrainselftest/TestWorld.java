@@ -94,6 +94,7 @@ final class TestWorld {
         level = server.overworld();
         scene = switch (SCENE) {
             case "field-growth" -> new TestWorldField();
+            case "lookcost" -> new TestWorldLookCost(); // measuring only (2026-12-05)
             case "harvest" -> new TestWorldHarvest();
             default -> null;
         };

@@ -119,7 +119,7 @@ final class BeginSelfTest {
                     && ls.indexOf(b) < ls.indexOf(first(ls, "step")), b + " | " + e);
         });
 
-        u.then("until (0.26.6): an until her eyes feed: when it holds she looks around once, then decides", 1800, () -> {
+        u.then("until (0.26.7): an until her eyes feed: when it holds, a glance at once toward each way not seen lately, then it decides", 1800, () -> {
             RoutineSelfTest.begin();
             RoutinePhase3SelfTest.since = level.getGameTime();
             double h = Math.floorMod(level.getDayTime() + 6000, 24000) / 1000.0;
@@ -131,12 +131,14 @@ final class BeginSelfTest {
         }, () -> Errands.get(RoutineSelfTest.aya) == null && !RoutineSelfTest.since("errand_done").isEmpty(), () -> {
             JsonObject w = step(outcomeLines(), "work_as");
             if (untilHour < 0) {
-                check("until (0.26.6): ... (near midnight: passed at once)", w != null && str(w, "ended").equals("until"), w);
+                check("until (0.26.7): ... (near midnight: passed at once)", w != null && str(w, "ended").equals("until"), w);
                 return;
             }
-            check("until (0.26.6): ... ended until, after one look around (until_looks 1, its 60 ticks within what she worked)", w != null
-                    && str(w, "ended").equals("until") && w.has("until_looks") && w.get("until_looks").getAsInt() == 1
-                    && w.get("worked").getAsInt() >= 160 && w.get("worked").getAsInt() <= 400, w);
+            // 0.26.6 looked round for 60 ticks first (worked 160 to 400); 0.26.7 checks in the tick the until holds
+            check("until (0.26.7): ... ended until, checked once (until_looks 1, until_glanced 0 to 3 glances, no ticks of its own)", w != null
+                    && str(w, "ended").equals("until") && w.has("until_looks") && w.get("until_looks").getAsInt() == 1 && w.has("until_glanced")
+                    && w.get("until_glanced").getAsInt() >= 0 && w.get("until_glanced").getAsInt() <= 3
+                    && w.get("worked").getAsInt() >= 100 && w.get("worked").getAsInt() <= 330, w);
             check("until (0.26.6): ... and her cuts are on the line (counted at TLM's harvest)", w != null && Outcomes.cutsCounted() && w.has("cuts")
                     && w.get("cuts").getAsInt() >= 0 && (w.get("cuts").getAsInt() == 0) != w.has("cuts_by"), w);
         });

@@ -32,7 +32,30 @@ public final class ContainerMemory {
     public record Kind(String id, String name, int count) {}
 
     /** One container as she last saw it: where, when (game time; day and clock for words), its slots, what was in it. */
-    public record Seen(String dim, BlockPos pos, long time, long day, String clock, int slots, int free, List<Kind> kinds) {}
+    /**
+     * 0.26.7: {@code other} is a double chest's other half, as it was when she looked (null: a single container, or one
+     * remembered before 0.26.7). A double chest is one container to her, by either half (Planner's find: the storage room's
+     * east chest, remembered by its half at 46 66 18, wasn't counted at the Field, whose reach takes only the other half).
+     */
+    public record Seen(String dim, BlockPos pos, long time, long day, String clock, int slots, int free, List<Kind> kinds,
+                       @javax.annotation.Nullable BlockPos other) {
+        /** Whether this is the container at {@code p}, by either half. */
+        public boolean is(String d, BlockPos p) {
+            return dim.equals(d) && (pos.equals(p) || p.equals(other));
+        }
+    }
+
+    /** 0.26.7: a double chest's other half, as the world has it now (null if single, or the chunk isn't loaded). */
+    @javax.annotation.Nullable
+    public static BlockPos partner(@javax.annotation.Nullable net.minecraft.world.level.Level level, BlockPos pos) {
+        if (level == null || !level.isLoaded(pos)) return null;
+        net.minecraft.world.level.block.state.BlockState st = level.getBlockState(pos);
+        if (st.getBlock() instanceof net.minecraft.world.level.block.ChestBlock && st.hasProperty(net.minecraft.world.level.block.ChestBlock.TYPE)
+                && st.getValue(net.minecraft.world.level.block.ChestBlock.TYPE) != net.minecraft.world.level.block.state.properties.ChestType.SINGLE) {
+            return pos.relative(net.minecraft.world.level.block.ChestBlock.getConnectedDirection(st)).immutable();
+        }
+        return null;
+    }
 
     private ContainerMemory() {}
 
@@ -50,11 +73,12 @@ public final class ContainerMemory {
             kinds.put(key, new Kind(id, name, (k == null ? 0 : k.count()) + s.getCount()));
         }
         List<Seen> all = new ArrayList<>(all(maid));
-        all.removeIf(x -> x.dim().equals(dim) && x.pos().equals(pos));
         var server = maid.getServer();
+        BlockPos other = partner(server == null ? null : ErrandTickets.level(server, dim), pos);
+        all.removeIf(x -> x.is(dim, pos) || other != null && x.is(dim, other)); // 0.26.7: by either half
         long now = maid.level().getGameTime();
         all.add(new Seen(dim, pos.immutable(), now, server == null ? 0 : Journal.today(server), Journal.clock(maid.level().getDayTime()), h.getSlots(),
-                Containers.free(h), List.copyOf(kinds.values())));
+                Containers.free(h), List.copyOf(kinds.values()), other));
         all.sort(Comparator.comparingLong(Seen::time));
         while (all.size() > MAX) all.removeFirst();
         save(maid, all);
@@ -72,8 +96,9 @@ public final class ContainerMemory {
                     CompoundTag kt = (CompoundTag) k;
                     kinds.add(new Kind(kt.getString("id"), kt.getString("name"), kt.getInt("n")));
                 }
+                int[] o = t.getIntArray("other"); // 0.26.7
                 out.add(new Seen(t.getString("dim"), new BlockPos(p[0], p[1], p[2]), t.getLong("t"), t.getLong("day"), t.getString("clock"),
-                        t.getInt("slots"), t.getInt("free"), kinds));
+                        t.getInt("slots"), t.getInt("free"), kinds, o.length == 3 ? new BlockPos(o[0], o[1], o[2]) : null));
             }
         } catch (RuntimeException e) {
             MaidBrain.LOG.warn("Maid Brain: {}'s memory of containers couldn't be read; forgotten", maid.getName().getString());
@@ -89,6 +114,7 @@ public final class ContainerMemory {
             CompoundTag t = new CompoundTag();
             t.putString("dim", s.dim());
             t.putIntArray("pos", new int[]{s.pos().getX(), s.pos().getY(), s.pos().getZ()});
+            if (s.other() != null) t.putIntArray("other", new int[]{s.other().getX(), s.other().getY(), s.other().getZ()});
             t.putLong("t", s.time());
             t.putLong("day", s.day());
             t.putString("clock", s.clock());
@@ -114,14 +140,26 @@ public final class ContainerMemory {
     public static List<Seen> at(EntityMaid maid, Places.Place place) {
         int r = local.maidbrain.MaidBrainConfig.CONTAINER_RADIUS.get(), h = local.maidbrain.MaidBrainConfig.CONTAINER_HEIGHT.get();
         BlockPos c = place.pos();
-        return all(maid).stream().filter(s -> s.dim().equals(place.dim()) && Math.abs(s.pos().getX() - c.getX()) <= r
-                && Math.abs(s.pos().getZ() - c.getZ()) <= r && Math.abs(s.pos().getY() - c.getY()) <= h).toList();
+        var server = maid.getServer();
+        net.minecraft.world.level.Level level = server == null ? null : ErrandTickets.level(server, place.dim());
+        // 0.26.7: a double chest by either half; for one remembered before 0.26.7, its other half as the world has it now
+        return all(maid).stream().filter(s -> s.dim().equals(place.dim()) && (reach(s.pos(), c, r, h)
+                || reach(s.other() != null ? s.other() : partner(level, s.pos()), c, r, h))).toList();
+    }
+
+    /** 0.26.7: whether a remembered container is within r across and h up or down of c, by either half. */
+    public static boolean within(Seen s, BlockPos c, int r, int h) {
+        return reach(s.pos(), c, r, h) || reach(s.other(), c, r, h);
+    }
+
+    static boolean reach(@javax.annotation.Nullable BlockPos p, BlockPos c, int r, int h) {
+        return p != null && Math.abs(p.getX() - c.getX()) <= r && Math.abs(p.getZ() - c.getZ()) <= r && Math.abs(p.getY() - c.getY()) <= h;
     }
 
     /** Whether, when she last looked, this container held the item. */
     public static boolean held(EntityMaid maid, String dim, BlockPos pos, String id) {
         for (Seen s : all(maid)) {
-            if (s.dim().equals(dim) && s.pos().equals(pos)) return s.kinds().stream().anyMatch(k -> k.id().equals(id));
+            if (s.is(dim, pos)) return s.kinds().stream().anyMatch(k -> k.id().equals(id));
         }
         return false;
     }
@@ -129,7 +167,7 @@ public final class ContainerMemory {
     /** 0.26.2: whether, when she last looked, this container held any kind of an item class. */
     public static boolean heldClass(EntityMaid maid, String dim, BlockPos pos, String cls) {
         for (Seen s : all(maid)) {
-            if (s.dim().equals(dim) && s.pos().equals(pos)) return s.kinds().stream().anyMatch(k -> ItemClass.holds(cls, k.id()));
+            if (s.is(dim, pos)) return s.kinds().stream().anyMatch(k -> ItemClass.holds(cls, k.id()));
         }
         return false;
     }

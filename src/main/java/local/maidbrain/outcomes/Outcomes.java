@@ -97,8 +97,14 @@ public final class Outcomes {
         /** 0.26.0 (Planner's spec, section 8): the step had an until; how it ended ("until" when it held, else its hours). */
         boolean until, passed;
         @Nullable String ended;
-        /** 0.26.6: the times her until held and she looked around before deciding (the lead's decision, 2026-12-05). */
-        int untilLooks;
+        /**
+         * The times her until held and she checked before deciding: 0.26.6 a 60-tick look round; 0.26.7 at once, a glance
+         * toward each way not seen within coverTask ({@code untilGlanced} counts those glances).
+         */
+        int untilLooks, untilGlanced;
+        /** 0.26.7: TLM's farm search brought forward because she knew of a ripe crop (FarmNudge), and the ticks of its wait cut short. */
+        int nudges;
+        long nudgeSaved;
         /** 0.26.6 (Planner's ask): her cuts in the step, at TLM's own harvest call, and by the crop's block id. */
         int cuts;
         final Map<String, Integer> cutsBy = new LinkedHashMap<>();
@@ -573,6 +579,16 @@ public final class Outcomes {
         o.addProperty("master_near", env.masterNear());
         o.addProperty("hostiles", (int) env.hostilesInSight());
         o.addProperty("raining", env.raining());
+        UUID master = maid.getOwnerUUID(); // 0.26.7 (Planner's want): where she believes her master is, from her own senses
+        local.maidbrain.senses.Tracks.Track mt = master == null ? null : local.maidbrain.senses.Tracks.of(maid).get(master);
+        if (mt != null && (mt.sightings > 0 || mt.heard > 0)) {
+            JsonObject mj = new JsonObject();
+            net.minecraft.world.phys.Vec3 at = mt.place();
+            if (at != null) mj.add("at", pos(BlockPos.containing(at)));
+            mj.addProperty("age", Math.max(0, now - mt.latest()));
+            mj.addProperty("by", mt.byEar() ? "ear" : "sight");
+            o.add("master", mj);
+        }
         Work ctx = new Work();
         workContext(maid, ctx, null, now);
         if (ctx.weather != null) o.addProperty("weather", ctx.weather);
@@ -762,10 +778,21 @@ public final class Outcomes {
         if (a != null && a.work != null) a.work.ended = "until";
     }
 
-    /** 0.26.6: her Work as's until held, and she looks around before she decides (for its line's {@code until_looks}). */
-    public static void untilLook(EntityMaid maid) {
+    /** Her Work as's until held and she checked before deciding: 0.26.7 with {@code glances} glances at once (its line's {@code until_looks}, {@code until_glanced}). */
+    public static void untilLook(EntityMaid maid, int glances) {
         Act a = OPEN.get(maid.getUUID());
-        if (a != null && a.work != null) a.work.untilLooks++;
+        if (a == null || a.work == null) return;
+        a.work.untilLooks++;
+        a.work.untilGlanced += glances;
+    }
+
+    /** 0.26.7: TLM's farm search was brought forward for her (FarmNudge): counted on her Work as step's line. */
+    public static void nudged(EntityMaid maid, int saved) {
+        if (!on() || maid.level().isClientSide) return;
+        Act a = OPEN.get(maid.getUUID());
+        if (a == null || a.work == null) return;
+        a.work.nudges++;
+        a.work.nudgeSaved += saved;
     }
 
     @Nullable
@@ -987,7 +1014,7 @@ public final class Outcomes {
             JsonObject b = new JsonObject();
             b.add("at", pos(c));
             ContainerMemory.Seen old = null;
-            for (ContainerMemory.Seen x : ContainerMemory.all(maid)) if (x.dim().equals(s.dim()) && x.pos().equals(c)) old = x;
+            for (ContainerMemory.Seen x : ContainerMemory.all(maid)) if (x.is(s.dim(), c)) old = x; // 0.26.7: by either half
             if (old != null) {
                 Map<String, Integer> believed = new LinkedHashMap<>();
                 for (ContainerMemory.Kind k : old.kinds()) believed.merge(k.id(), k.count(), Integer::sum);
@@ -1375,7 +1402,14 @@ public final class Outcomes {
                     o.addProperty("cuts", w.cuts);
                     if (!w.cutsBy.isEmpty()) o.add("cuts_by", counts(w.cutsBy));
                 }
-                if (w.untilLooks > 0) o.addProperty("until_looks", w.untilLooks); // 0.26.6
+                if (w.nudges > 0) { // 0.26.7
+                    o.addProperty("nudged", w.nudges);
+                    o.addProperty("nudge_saved", w.nudgeSaved);
+                }
+                if (w.untilLooks > 0) { // 0.26.6; 0.26.7: checked at once, with until_glanced glances
+                    o.addProperty("until_looks", w.untilLooks);
+                    o.addProperty("until_glanced", w.untilGlanced);
+                }
             }
             if (a.until) { // 0.26.0 (Planner's spec, section 8)
                 o.addProperty("until", true);
@@ -1672,8 +1706,7 @@ public final class Outcomes {
         BlockPos c = s.pos();
         List<ContainerMemory.Seen> out = new ArrayList<>();
         for (ContainerMemory.Seen x : ContainerMemory.all(maid)) {
-            if (x.dim().equals(s.dim()) && Math.abs(x.pos().getX() - c.getX()) <= r && Math.abs(x.pos().getZ() - c.getZ()) <= r
-                    && Math.abs(x.pos().getY() - c.getY()) <= h) out.add(x);
+            if (x.dim().equals(s.dim()) && ContainerMemory.within(x, c, r, h)) out.add(x); // 0.26.7: by either half
         }
         return out;
     }
@@ -1688,6 +1721,7 @@ public final class Outcomes {
         float r = WorkAs.radius();
         int ripe = 0, total = 0;
         long last = -1;
+        int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
         java.util.Map<String, int[]> stages = new java.util.TreeMap<>();
         for (BlockMemory.Entry en : BlockMemory.of(maid).in(BlockMemory.dim(maid.level()))) {
             if (!en.isArea() || en.centre().distSqr(at) > (double) r * r) continue;
@@ -1697,12 +1731,27 @@ public final class Outcomes {
             total += rr[1];
             last = Math.max(last, en.last);
             stages(en, stages);
+            for (long p : en.positions()) { // 0.26.7 (Planner's want): the box of the crops counted
+                if (en.stateAt(p) == null || !en.stateAt(p).startsWith("age=")) continue;
+                int x = BlockPos.getX(p), y = BlockPos.getY(p), z = BlockPos.getZ(p);
+                box[0] = Math.min(box[0], x);
+                box[1] = Math.min(box[1], y);
+                box[2] = Math.min(box[2], z);
+                box[3] = Math.max(box[3], x);
+                box[4] = Math.max(box[4], y);
+                box[5] = Math.max(box[5], z);
+            }
         }
         if (total == 0) return null;
         JsonObject o = new JsonObject();
         o.addProperty("ripe", ripe);
         o.addProperty("total", total);
         o.addProperty("age", Math.max(0, now - last));
+        if (box[0] != Integer.MAX_VALUE) {
+            JsonArray b = new JsonArray();
+            for (int v : box) b.add(v);
+            o.add("bounds", b);
+        }
         if (!stages.isEmpty()) {
             JsonObject st = new JsonObject();
             stages.forEach((k, v) -> {

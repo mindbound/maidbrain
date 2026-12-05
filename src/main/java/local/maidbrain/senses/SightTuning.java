@@ -24,6 +24,11 @@ public final class SightTuning {
         RAYS_PER_BLOCK("raysPerBlock", "lines she tries to each block until one gets through", 1, 6, () -> MaidBrainConfig.RAYS_PER_BLOCK.get(), 3),
         RAYS_PER_GLANCE("raysPerGlance", "most lines in one glance", 8, 4000, () -> MaidBrainConfig.RAYS_PER_GLANCE.get(), 160),
         GLANCE_TICKS("glanceTicks", "ticks between her passive glances", 2, 200, () -> MaidBrainConfig.GLANCE_TICKS.get(), 10),
+        // 0.26.7: looking around in the background (Coverage)
+        COVER_TASK("coverTask", "every direction seen within this during a task (ticks; 0: aimed glances off)", 0, 2400, () -> MaidBrainConfig.COVER_TASK.get(), 60),
+        COVER_IDLE("coverIdle", "every direction seen within this while idle (ticks; 0: off while idle)", 0, 12000, () -> MaidBrainConfig.COVER_IDLE.get(), 200),
+        AIM_EVERY("aimEvery", "one passive glance in this many may be aimed", 1, 10, () -> MaidBrainConfig.AIM_EVERY.get(), 3),
+        CROP_STAGE("cropStageTicks", "her guess at a crop's ticks per growth stage", 100, 72000, () -> MaidBrainConfig.CROP_STAGE_TICKS.get(), 5000),
         RECHECK("recheckTicks", "how long a block seen as she remembers it, or hidden from about the same spot, isn't looked at again (ticks; 0: every glance)",
                 0, 1200, () -> MaidBrainConfig.RECHECK_TICKS.get(), 60),
         // 0.22.0, her hearing: starting values, to tune by ear with /maidbrain sight show (no config entries yet)
@@ -126,5 +131,21 @@ public final class SightTuning {
 
     public static int glanceTicks() {
         return (int) Math.round(get(Key.GLANCE_TICKS));
+    }
+
+    public static int coverTask() {
+        return (int) Math.round(get(Key.COVER_TASK));
+    }
+
+    public static int coverIdle() {
+        return (int) Math.round(get(Key.COVER_IDLE));
+    }
+
+    public static int aimEvery() {
+        return (int) Math.round(get(Key.AIM_EVERY));
+    }
+
+    public static double cropStageTicks() {
+        return get(Key.CROP_STAGE);
     }
 }

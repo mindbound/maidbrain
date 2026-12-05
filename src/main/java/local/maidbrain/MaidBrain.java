@@ -30,6 +30,7 @@ public final class MaidBrain {
         local.maidbrain.senses.Noticeable.register(modBus); // 0.17.9: the noticeable-blocks data map (step 8, layer 2)
         local.maidbrain.research.BlockCensus.register(); // 0.17.9: /maidbrain census blocks
         local.maidbrain.senses.BlockSight.register(); // 0.18.0: her eyes for blocks (passive glances, changes seen)
+        local.maidbrain.world.FarmNudge.register(); // 0.26.7: TLM's farm search brought forward when she knows of a ripe crop
         local.maidbrain.senses.Tracks.register(); // 0.20.0: her creature memory (blows she feels)
         local.maidbrain.senses.Events.register(); // 0.21.0: her recent events
         local.maidbrain.senses.Hearing.register(); // 0.22.0: her hearing

@@ -108,15 +108,8 @@ public final class Runner {
         public long safetySince;
         /** Not saved: when a Wait until's condition was last checked. */
         public transient long waitChecked;
-        /**
-         * 0.26.6, not saved: her look around before a Work as's until decides (when it began, 0: not looking; the yaw it
-         * began at), and whether she has looked since the until last didn't hold.
-         */
-        public transient long untilLookFrom;
         /** 0.26.6, not saved: its begin line is written (it begins once; a run picked up after a reload has began set). */
         public transient boolean beginWritten;
-        public transient float untilLookStart;
-        public transient boolean untilLooked;
         /** 0.17.3, not saved: she paused it herself (cancel_errand); it picks up no sooner than this. */
         public transient long holdUntil;
         /** 0.17.2: the last thing the run did was a Report piece (its end isn't told again). */
@@ -510,25 +503,26 @@ public final class Runner {
         if (s != null) {
             Program.Step act = r.action();
             boolean workUntil = act != null && act.kind.equals("work_as") && act.params.get("until") != null && inWork;
-            if (workUntil && r.untilLookFrom > 0) { // 0.26.6: her look around before the until decides; then it's read again at once
-                if (untilLook(maid, r, now)) return true;
-                r.waitChecked = 0;
-            }
             if (workUntil && !e.workBefore.isEmpty() && now - r.waitChecked >= WAIT_CHECK) {
                 // 0.26.0 (Planner's spec, section 5): until, every 20 ticks of her work; when it holds the step ends, done
                 r.waitChecked = now;
                 r.st.values = 0;
                 try {
-                    if (!Interp.truth(Interp.eval(act.params.get("until"), r.st, GameWorld.env(maid)))) {
-                        r.untilLooked = false; // 0.26.6: the next time it holds, she looks again first
-                    } else if (local.maidbrain.routine.Spec.readsEyes(act.params.get("until")) && !r.untilLooked) {
-                        // 0.26.6 (the lead's decision): an until her eyes feed is looked over once before it ends her work
-                        r.untilLookFrom = now;
-                        r.untilLookStart = maid.getYHeadRot();
-                        local.maidbrain.outcomes.Outcomes.untilLook(maid);
-                        local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), "until held: she looks around before she stops");
-                    } else {
-                        r.untilLooked = false;
+                    Program.Value until = act.params.get("until");
+                    boolean holds = Interp.truth(Interp.eval(until, r.st, GameWorld.env(maid)));
+                    if (holds && local.maidbrain.routine.Spec.readsEyes(until)) {
+                        // 0.26.7 (the user's decision): her eyes feed it, so the ways she hasn't looked within coverTask get a
+                        // glance now, in this tick, and it's read again (0.26.6 had her look round for 60 ticks instead)
+                        int cover = local.maidbrain.senses.SightTuning.coverTask();
+                        int n = local.maidbrain.senses.Coverage.fillIn(maid, now, cover > 0 ? cover : 60);
+                        local.maidbrain.outcomes.Outcomes.untilLook(maid, n);
+                        if (n > 0) {
+                            r.st.values = 0;
+                            holds = Interp.truth(Interp.eval(until, r.st, GameWorld.env(maid)));
+                            if (!holds) local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), "until held, but a glance round showed more to do");
+                        }
+                    }
+                    if (holds) {
                         local.maidbrain.outcomes.Outcomes.untilMet(maid);
                         local.maidbrain.mind.MindTrace.routineStep(maid, r.name, Render.step(act), "until held: the work ends");
                         WorkAs.restore(maid, e);
@@ -675,35 +669,8 @@ public final class Runner {
     }
 
     /** Starts an action as errand steps; false when it can't start (it counts as failed, and the run goes on or stops). */
-    /**
-     * 0.26.6: one tick of her look around before a Work as's until decides: four quarter turns, as a Look around's, her
-     * walking held and a glance (creatures and blocks, into her memory) at the end of each quarter. False when she's done.
-     */
-    static boolean untilLook(EntityMaid maid, Run r, long now) {
-        long t = now - r.untilLookFrom;
-        int k = (int) (t / Errands.LOOK_TICKS);
-        if (k >= 4 || t < 0) {
-            r.untilLookFrom = 0;
-            r.untilLooked = true;
-            return false;
-        }
-        float yaw = r.untilLookStart + 90 * k;
-        if (maid.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET)) {
-            maid.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
-        }
-        maid.getNavigation().stop();
-        Errands.faceTo(maid, yaw); // every tick: her task may turn her head back to its work
-        if (t % Errands.LOOK_TICKS == Errands.LOOK_TICKS - 1) {
-            local.maidbrain.senses.Sight.glance(maid, yaw, 0);
-            if (local.maidbrain.senses.BlockSight.enabled()) local.maidbrain.senses.BlockSight.glance(maid, yaw, 0, true, true, null);
-        }
-        return true;
-    }
-
     static boolean start(ServerLevel level, EntityMaid maid, Errand e, Run r, Interp.Action a, long now) {
         r.lastReported = false;
-        r.untilLookFrom = 0; // 0.26.6: a look around is part of the action it began in
-        r.untilLooked = false;
         Built b = build(level, maid, r, a, now);
         String line = Render.step(a.step());
         if (b.why() != null) {

@@ -39,6 +39,7 @@ public final class MaidBrainConfig {
     /** 0.18.0: seeing blocks (step 8, layer 2). */
     public static final ModConfigSpec.BooleanValue BLOCK_SIGHT, GLANCES;
     public static final ModConfigSpec.IntValue GLANCE_TICKS, RAYS_PER_BLOCK, RAYS_PER_GLANCE, BLOCK_MEMORY, FADE_TICKS, RECHECK_TICKS;
+    public static final ModConfigSpec.IntValue COVER_TASK, COVER_IDLE, AIM_EVERY, CROP_STAGE_TICKS; // 0.26.7
     /** 0.20.0: her passive glances take in creatures; threats come from what she has seen (off: the old scan through walls). */
     public static final ModConfigSpec.BooleanValue CREATURE_GLANCES, THREATS_FROM_SIGHT, RECENT_EVENTS, HEARING;
     /** 0.23.0: the senses recording. */
@@ -283,6 +284,13 @@ public final class MaidBrainConfig {
         GLANCES = common.comment("A glance every glanceTicks ticks wherever her head points, as she walks or works (off: blocks only when she looks",
                 "around or arrives on an errand).").define("passiveGlances", true);
         GLANCE_TICKS = common.comment("Ticks between her passive glances.").defineInRange("glanceTicks", 10, 2, 200);
+        COVER_TASK = common.comment("0.26.7: looking around in the background: some passive glances are aimed where a look is worth most, so that every",
+                "direction is seen within this many ticks during a task (an errand, a routine, her TLM task at work). 0: aimed glances off.")
+                .defineInRange("coverTask", 60, 0, 2400);
+        COVER_IDLE = common.comment("0.26.7: the same while she's idle (ticks; 0: aimed glances off while idle).").defineInRange("coverIdle", 200, 0, 12000);
+        AIM_EVERY = common.comment("0.26.7: one passive glance in this many may be aimed (the others go where her head points).").defineInRange("aimEvery", 3, 1, 10);
+        CROP_STAGE_TICKS = common.comment("0.26.7: her guess at a crop's ticks per growth stage, for where to look while she works (until she learns it).")
+                .defineInRange("cropStageTicks", 5000, 100, 72000);
         RAYS_PER_BLOCK = common.comment("Lines from her eyes she tries to each block (to the faces turned towards her), until one gets through.")
                 .defineInRange("raysPerBlock", 3, 1, 6);
         RAYS_PER_GLANCE = common.comment("Most lines per glance; the nearest and most central blocks first, the rest wait for her next glance.")

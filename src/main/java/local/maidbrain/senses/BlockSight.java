@@ -382,6 +382,7 @@ public final class BlockSight {
             }
         }
         if (remember) Hazards.flush(maid); // 0.19.0: fire or infection at home, an armed explosive: told at once
+        if (remember) Coverage.saw(maid, yaw, level.getGameTime()); // 0.26.7: which ways she has looked, and when
         long ns = System.nanoTime() - t0;
         glances++;
         glanceNanos += ns;
@@ -723,10 +724,19 @@ public final class BlockSight {
         if (Math.floorMod(t + maid.getId(), 1200) < every && maid.hasData(BlockMemory.DATA.get())) BlockMemory.prune(maid, t, false);
     }
 
-    /** One passive glance wherever her head points (and the visualiser told, if someone watches her). */
+    /**
+     * One passive glance wherever her head points, or (0.26.7) where her attention aims it: the way she has looked at
+     * least lately, or where something that matters to her work has likely changed ({@link Coverage}). The visualiser
+     * told, if someone watches her.
+     */
     public static List<Look> passive(EntityMaid maid) {
         EYES_OPEN.add(maid);
         float yaw = maid.getYHeadRot(), pitch = maid.getXRot();
+        Float aimed = Coverage.aim(maid, maid.level().getGameTime());
+        if (aimed != null) {
+            yaw = aimed;
+            pitch = 0;
+        }
         Trace trace = SightShow.watched(maid) ? new Trace() : null;
         List<Look> seen = glance(maid, yaw, pitch, true, trace);
         // 0.20.0: and the creatures in the same glance (her creature memory)
