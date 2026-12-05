@@ -1,0 +1,11 @@
+{"routine": "smoke/all-steps.json", "tries": 1,
+ "cases": [
+  {"name": "no master", "seed": 1,
+   "beliefs": {"t": 1000, "day_time": 1000, "day": 3, "at": [0, 64, 0],
+               "places": {"shed": {"at": [20, 64, 0], "known": 2, "looked_at": 400, "in": {"minecraft:bread": 6}}},
+               "names": {"bread": ["minecraft:bread"]}, "tasks": {"fishing": "touhou_little_maid:fishing"}}},
+  {"name": "master known", "seed": 2,
+   "beliefs": {"t": 1000, "day_time": 1000, "day": 3, "at": [0, 64, 0], "master": [10, 64, 10],
+               "places": {"shed": {"at": [20, 64, 0], "known": 2, "looked_at": 400, "in": {"minecraft:bread": 6}}},
+               "names": {"bread": ["minecraft:bread"]}, "tasks": {"fishing": "touhou_little_maid:fishing"}}}
+ ]}

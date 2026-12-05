@@ -26,6 +26,8 @@ How it reads, where the lines leave a choice:
   - her memory of containers is judged container by container (boxes), where believed and found are of the same
     thing. A kind's believed is of every container she remembers at the place, its found only of those she opened;
   - a walk with no plan of hers is told apart: planned by TLM's pathfinder (path.tlm, 0.24.3), or not known why;
+  - the simulator's imagined lines (`imagined: true`; never in her log, read from a file of their own) are checked
+    as hers are, but for what only the executor can say: `path`, `walk.from_at`, `boxes`, `free`, `bag_left`;
   - 0.26.4: `call` also says `hash`, the called routine's own hash as saved, the same whoever calls it and with
     what; from that version on every `call` has it, and one routine has one all through a run;
   - 0.26.3 (calls): a step inside a called routine says `call` (the routine, the hash of its steps as called, the
@@ -211,6 +213,9 @@ def check(o, ids, edge=None):
 
 
 def check_step(o, ids, bad, want, edge=None):
+    # An imagined line (the simulator's, never in her log) cannot say what only the executor knows: how she planned
+    # her way, where she set off from, which containers she opened, how much was free, whether her bag was touched.
+    real = o.get("imagined") is not True
     want("op", lambda v: v in OPS)
     if want("in", lambda v: isinstance(v, str) and v) and o["in"] not in ids:
         # Work as steps are kept with no limit, their run's or errand's line only `outcomes.days` game days
@@ -231,7 +236,7 @@ def check_step(o, ids, bad, want, edge=None):
         want("caught", lambda v: v in CAUGHT)
         if o.get("outcome") != "failed":
             bad.append("caught on a step that %s" % ("is " + o["outcome"] if o.get("outcome") else "has no outcome"))
-    if want("path", lambda v: isinstance(v, dict)):
+    if want("path", lambda v: isinstance(v, dict), must=real):
         for name in ("plans", "longest", "walked", "circling"):
             want(name, lambda v: is_int(v) and v >= 0, where=o["path"])
         want("tlm", lambda v: is_int(v) and v > 0, where=o["path"], must=False)
@@ -246,7 +251,7 @@ def check_step(o, ids, bad, want, edge=None):
     if "walk" in o and want("walk", lambda v: isinstance(v, dict)):
         w = o["walk"]
         want("actual", lambda v: is_int(v) and v >= 0, where=w)
-        want("from_at", is_pos, where=w)
+        want("from_at", is_pos, where=w, must=real)
         for name in ("dist", "expected", "short", "planned_at", "first"):
             want(name, lambda v: is_int(v) and v >= 0, where=w, must=False)
         want("to_at", is_pos, where=w, must=False)
@@ -293,7 +298,7 @@ def check_step(o, ids, bad, want, edge=None):
     if "boxes" in o or "opened" in o or "known" in o:
         want("opened", lambda v: is_int(v) and v >= 0)
         want("known", lambda v: is_int(v) and v >= 0)
-        if want("boxes", lambda v: isinstance(v, list)):
+        if want("boxes", lambda v: isinstance(v, list), must=real):
             if is_int(o.get("opened")) and len(o["boxes"]) != o["opened"]:
                 bad.append("%d boxes for %d opened" % (len(o["boxes"]), o["opened"]))
             for b in o["boxes"]:
@@ -317,7 +322,7 @@ def check_step(o, ids, bad, want, edge=None):
                     elif d["believed"] == d["found"]:
                         bad.append("a diff entry that does not differ")
         if op == "store":
-            want("free", lambda v: is_int(v) and v >= 0)
+            want("free", lambda v: is_int(v) and v >= 0, must=real)
             want("fit", lambda v: isinstance(v, bool), must=False)
             want("free_believed", lambda v: is_int(v) and v >= 0, must=False)
     if op == "work_as":
@@ -335,7 +340,7 @@ def check_step(o, ids, bad, want, edge=None):
             bad.append("passed, with ticks %s, worked %s, gain %s" % (o.get("ticks"), o.get("worked"), o.get("gain")))
         if o.get("ended") == "hours" and is_int(o.get("worked")) and is_int(o.get("asked")) and o["worked"] < o["asked"] - 1:
             bad.append("ended by its hours after %d of %d ticks" % (o["worked"], o["asked"]))
-        want("bag_left", lambda v: isinstance(v, bool))
+        want("bag_left", lambda v: isinstance(v, bool), must=real)
         want("task", lambda v: isinstance(v, str), must=False)
         want("gain", is_counts, must=False)
         for name in ("crops", "crops_end"):
@@ -433,7 +438,7 @@ def reading(lines, show):
         stamped = any("planned_at" in w for w in whole)
         bare = [o for o in group if arrived(o) and "expected" not in o["walk"]]
         print("  %s (%d arrived; %d of them with nothing to set the walk against: %d planned by TLM's pathfinder, %d with no plan counted and no reason given):" % (
-            name, len(got), len(bare), sum(1 for o in bare if o["path"].get("tlm")), sum(1 for o in bare if not o["path"].get("tlm"))))
+            name, len(got), len(bare), sum(1 for o in bare if (o.get("path") or {}).get("tlm")), sum(1 for o in bare if not (o.get("path") or {}).get("tlm"))))
         print("    actual / expected, a plan that reached%s:" % ("" if stamped else " (when in the walk it was made is not in these lines)"))
         ratios = [w["actual"] / w["expected"] for w in whole]
         print("      " + quantiles(ratios))
@@ -694,8 +699,10 @@ def main():
             mod[o["_file"]] = tuple(int(x) for x in re.findall(r"\d+", o["mod"])[:3])
         bad = check(o, all_ids[o["_file"]] if o.get("kind") == "feedback" else by_file[o["_file"]], edge.get(o["_file"]))
         # 0.26.0: a routine's run goes on past a failed step only when something took the failure, and the line says what
+        # (a Wait until whose time was up is written failed with why timeout and is no failure of the run: nothing takes it)
         if (o.get("kind") == "step" and o.get("outcome") == "failed" and "caught" not in o and o["_file"] in since_0260
-                and (o["_file"], o.get("in")) in done_runs):
+                and (o["_file"], o.get("in")) in done_runs
+                and not (o.get("op") == "wait_until" and (o.get("why") or {}).get("key") == "timeout")):
             bad.append("failed with nothing to take it, in a run that is done")
         # 0.26.4: a step inside a call says the called routine's own hash, the same all through a run
         if o.get("kind") == "step" and isinstance(o.get("call"), dict):

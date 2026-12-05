@@ -1188,3 +1188,51 @@ he logged in, "no actual experiments got done". Said before they are read:
   place as its target and the ticks she waited for him, so that lead walks can be learned.
 - Nothing here for the step models.
 
+## The simulator, M1: does a try take her steps? (2026-12-05, 10:58)
+
+The first milestone of `planner/simulator-build-design.md`: the simulator runs (`planner/sim/`), with stand-in
+numbers. Its check, `planner/sim/conform.py`: for each run of a test-world folder, what she believed as it began is
+built from the truth (so belief and world agree), what changed by itself happens at its tick, the routine is played
+out once, and the imagined steps are set against her real ones (kind, place, how it ended and why, what took a
+failure, the called routine and line). Numbers are not judged. These folders have all been read before, so this
+says that the code restates the runner, not that it foretells.
+
+Said before the first run of it:
+
+1. Harvest Time with until (the 00-16-25 folder, 6 runs) and the routine with calls (16-52-09, 4 runs; 15-45-43,
+   12 runs): the steps the same in at least 8 runs of 10.
+2. Where they differ, it is one of two things. A first run, where she has not looked yet and so believes less
+   than the truth. Or a crop that ripened between the run's start and her work by a path the truth's changes do
+   not time exactly for a try whose walks take stand-in ticks.
+3. `failures.json` (3 runs): the failed Takes with their keys and what took them come out the same; the stay
+   whose hours cannot be worked out is the one I am least sure of (whether her log has a line for it).
+4. What was moved agrees less often than the steps: a cut's seeds are a stand-in average.
+
+**Scored (11:03), on all 32 folders (272 runs, twelve routines):**
+
+| # | Said | Was | |
+|---|---|---|---|
+| 1 | Harvest Time with until and the routine with calls: the steps the same in at least 8 runs of 10 | 19 of 22 on the first run of the check; 22 of 22 after one fix (below) | held |
+| 2 | Differences: a first run where she believes less than the truth, or a crop ripening before her work | every first difference was a first run, and the cause was neither: the try did not let her see the field as she arrived | half: the place right, the cause not |
+| 3 | `failures.json`: the keys and what took them the same | so, in both folders; the stay whose hours cannot be worked out leaves no line in her log either | held |
+| 4 | What was moved agrees less often than the steps | the Wheat in 186 of 272; the seeds are a draw and were left out | held |
+
+- **The steps are the same in 260 of 272 runs, the run's end in 269.** The 12 are one routine that stores at
+  the Field: in the game the Field has a container of the storage room's within its reach, which the truth
+  file does not say, so the try had no container there. The 3 are 0.26.0's runs, whose failed run said the key
+  `routine`. Neither is a fault in the restating.
+- **The one fault found: her sight on arriving.** A try kept her memory of the field as it was when the run
+  began, so in each folder's first run it found nothing ripe by her memory and passed the Work as over, where
+  she had seen two crops ripen on her way. Now a try lets her see a place's crops as she arrives, waits and
+  works there. That is an assumption about her sight, to be checked in M2 against `crops.age` as Work as begins.
+- **The Wheat moved is the same in 107 of 118 runs where the routine works until nothing is ripe, and in 65 of
+  128 where it works a fixed time.** With a fixed time, whether a crop that ripens late is cut hangs on ticks,
+  and the ticks are stand-ins. That is M2's to mend, not M1's.
+- **Every kind of step runs** (`planner/sim/smoke/`, a made-up routine): the six the harvests never use too
+  (look_in, look_around, wait_until, hand_over, come_to_master, mark and forget place). They have no real run to
+  be set against yet.
+- **The imagined lines pass the reader.** It now knows an imagined line and asks of it all that it asks of
+  hers but for what only the executor can say. On the way it showed a gap in the reader: a Wait until whose
+  time was up is written failed with why `timeout`, is no failure of the run, and nothing takes it; the
+  reader's check of 0.26.0 would have called that wrong in her log. Mended.
+

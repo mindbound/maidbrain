@@ -1,0 +1,18 @@
+{"routine": "Every step once",
+ "steps": [
+  {"do": "mark_place", "name": "start"},
+  {"do": "go_to", "place": "shed"},
+  {"do": "look_in", "place": "shed"},
+  {"do": "look_around"},
+  {"do": "wait_until", "when": {">": [{"in_bag": "Bread"}, 0]}, "hours": 0.05},
+  {"do": "if", "when": {"=": [{"last_step_why": []}, "timeout"]}, "then": [{"do": "stay", "hours": 0.03}]},
+  {"do": "wait_until", "when": {">": [{"time": []}, 7.05]}, "hours": 0.2},
+  {"do": "take", "items": {"item": "Bread", "count": 4}, "place": "shed"},
+  {"do": "try", "steps": [{"do": "hand_over", "items": {"item": "Bread", "count": 2}}], "else": [{"do": "stay", "hours": 0.02}]},
+  {"do": "try", "steps": [{"do": "come_to_master"}], "else": [{"do": "stay", "hours": 0.02}]},
+  {"do": "store", "items": "taken", "place": "shed"},
+  {"do": "go_to", "place": "start"},
+  {"do": "forget_place", "place": "start"},
+  {"do": "try", "steps": [{"do": "go_to", "place": "start"}], "else": [{"do": "stay", "hours": 0.04}]},
+  {"do": "work_as", "task": "Fishing", "hours": 0.03}
+ ]}

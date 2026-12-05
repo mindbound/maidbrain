@@ -134,6 +134,13 @@ Each try draws what is there from her belief and from her record of being wrong:
 A look sets her belief to what the try drew. So a routine that looks before it takes is worth more in the
 verdict than one that does not, by exactly as much as her memory tends to be wrong.
 
+**Her sight on the way (found in M1, 2026-12-05).** Her memory of a field is not only what she saw when the run
+began: she sees a place's crops as she arrives there and while she waits or works there. A try that left that
+out believed the field unripe on arriving and passed its work over, where she had watched two crops ripen. So a
+try refreshes her belief of a place's crops on arriving, at each check of a wait and every 10 ticks of work. How
+true that is of her sight (how far from the field, through what) is for M2 to check, against `crops.age` as
+Work as begins.
+
 Where her record of being wrong is short, the draw is wide and the verdict says so. In the test world nobody
 else touches the chests, so that part will come out near "always right" there and has to be read with that in
 mind; in play the lead's own use of a chest made her memory wrong twice.
@@ -239,7 +246,7 @@ at that tick. Slice 2 needs the same reading in memory, so the work is not throw
 | `hp`, `food`, `favorability`, `master_near`, `hostiles` | The other sensors' values | wanted |
 | `places` | One entry for each place the filled-in routine names | needed |
 | `places.<name>.exists`, `.at`, `.dim` | As `place_exists`; where it is | needed |
-| `places.<name>.known`, `.looked_in_ago` | As the sensors of those names | needed |
+| `places.<name>.known`, `.looked_in_ago` | As the sensors of those names | needed. M1 showed why: a place has every container within its reach, so the Field had the storage room's east chest, and a Store there worked where a try with no container at the Field failed |
 | `places.<name>.in`, `.room` | By item id, for the items the routine names: as `in_containers` and `room_at` | needed |
 | `places.<name>.crops` | As a Work as line's `crops`, when she remembers crops there | needed |
 | `places.<name>.boxes` | Each container she remembers there: `at`, `age`, and by named item id how many | wanted: it decides how many she opens |
@@ -255,7 +262,7 @@ the game before the stretch of play that is to test the simulator.
 | | Done when | Checked by |
 |---|---|---|
 | M0 | This design is agreed, and the begin line is in a release | The lead; a first begin line read by eye |
-| M1 It runs | `SimRun`, `SimEnv`, `Beliefs` and every step model exist with stand-in numbers; Harvest Time and the routine with calls run to their end | Given the truth as her beliefs, a try takes the steps her real run took, in order; its lines pass the reader |
+| M1 It runs. **Done 2026-12-05** (`planner/sim/`) | `SimRun`, `SimEnv`, `Beliefs` and every step model exist with stand-in numbers; Harvest Time and the routine with calls run to their end | Given the truth as her beliefs, a try takes the steps her real run took, in order; its lines pass the reader. **Was:** the steps the same in 260 of 272 runs of 32 folders, the 12 others for a container the truth file does not list; the lines pass |
 | M2 It learns | The record is built from her lines, levels mixed by their record | The record's numbers against draft 1 of the step models on the lines of play; this is draft 2 |
 | M3 It is scored | `Score` over the three sets of section 10 | The kill lines; the ranges; a table by step kind |
 | M4 The verdict | The verdict in words and as JSON | Read by the lead; then the decision on slice 2 |
@@ -359,7 +366,9 @@ rung of its own for peaceful work at a household place would keep the ladder's o
 Core.
 
 **The lead (2026-12-05, 10:45):** not sure; "Work As seems to span the ladder from 2 to 4, roughly, depending on
-the task", and he asked for Planner's view. **Planner's view (10:47, given to him and to Core; undecided):**
+the task", and he asked for Planner's view. **Planner's view (10:47, given to him and to Core). Decided by the lead at
+10:50: "Yes, I think your proposal makes perfect sense." Core told at 10:51; how the two grants look in the game
+is Core's and his:**
 
 - Not a rung for each task. The ladder is one scale of reach, and her tasks are a set that does not sort onto
   it. A table would have us class every mod's tasks by hand, and raising a rung would hand her tasks he did not

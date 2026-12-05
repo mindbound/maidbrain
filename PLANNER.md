@@ -4,7 +4,8 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-05, 10:47 (the lead's decisions: the begin line ships as 0.26.6, ahead of Core's phase 1; slice 1's code lives outside `src`; on the ladder and Work as he asked for Planner's view, given, undecided. Next: M1).
+Last updated: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
+Before that: 2026-12-05, 10:47 (the lead's decisions: the begin line ships as 0.26.6, ahead of Core's phase 1; slice 1's code lives outside `src`; on the ladder and Work as he asked for Planner's view, given, undecided. Next: M1).
 Before that: 2026-12-05, 10:34 (the lead: Planner may talk to Core whenever it is useful, without asking first; the initiative review's asks sent to Core; four lines of play on 0.26.5 read, nothing for the models).
 Before that: 2026-12-05, 10:26 (Core's design pass for her own initiative read against the simulator's design at the lead's request: the two fit; what it changes and what it asks is section 16 of `planner/simulator-build-design.md`; nothing decided).
 Before that: 2026-12-04, 23:02 (the lead's go, 22:56: the simulator, Design A, starts now, offline, without waiting for game data; its build design for slice 1 is drafted for his review, `planner/simulator-build-design.md`).
@@ -525,8 +526,29 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     to tick and empty at first: on a routine, "she may start this on her own"; on a task, the tasks she may
     use in routines of her own. The standing switch of her task stays on rung 4. The design's section 16.6
     has it.
-  - **Next: M1** (the simulator runs with stand-in numbers; given the truth as her beliefs, a try takes the
-    steps her real run took). It does not wait for the begin line.
+  - **The ladder decided (the lead, 10:50):** "Yes, I think your proposal makes perfect sense." The two
+    grants beside the ladder; Core told at 10:51. How they look in the game is Core's and his.
+  - **M1, it runs: built 2026-12-05, 11:03** (the lead's go, 10:50). `planner/sim/`: `Beliefs`, `World`,
+    `SimEnv` (the 17 sensors from her beliefs), `SimRun` (the runner's loop restated; `Calls.fill` and
+    `Interp` used as they are; a model for each kind of errand step; imagined lines in the log's shape),
+    `Numbers` with stand-ins, `Main`, `build.sh`, and its check `conform.py`. Compiled against the mod's
+    classes, outside `src`; its `README.md` says how.
+    - **The check, on all 32 test-world folders (272 runs, twelve routines), the truth as her beliefs:** the
+      steps the same in 260, the run's end in 269, the Wheat moved in 186. The 12 are one routine that stores
+      at the Field (the truth file does not list the container the Field has in its reach); the 3 are
+      0.26.0's old key for a failed run. Wheat: 107 of 118 with until, 65 of 128 with a fixed time, where it
+      hangs on stand-in ticks.
+    - **One fault found and mended:** a try did not let her see the field as she arrived, so it believed it
+      unripe. Now she sees a place's crops as she arrives, waits and works there: an assumption about her
+      sight, for M2 to check against `crops.age`.
+    - **The reader** knows imagined lines, and lost a gap: a timed-out Wait until is failed with nothing to
+      take it and is not wrong.
+    - These folders were all read before: this says the code restates the runner, not that it foretells.
+    - Core told at 11:06 (`m1796461600000-planner-sim-m1`): the two things that bear on the begin line (a
+      place's containers in reach as the game counts them; her sight on the way), and the reader's gap.
+  - **Next: M2, it learns** (the record from her lines: walks by route, ticks a container, between actions,
+    Work as's length and gain, how her memory goes wrong; levels mixed by their record), which is also
+    draft 2 of the step models. And the begin line when Core has it.
   - **Slice 2** (her beliefs from her memory, the verdict in `routine_draft` and the Mind tab) is with Core,
     after the play data, and only if slice 1 holds.
   - **Core's design pass for her own initiative** (a doc, "Her own initiative: plan and technical overview",
@@ -1277,7 +1299,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796460420000 on 2026-12-05).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796461600000 on 2026-12-05).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while
