@@ -40,6 +40,9 @@ public final class Beliefs {
     public final List<String> foods = new ArrayList<>();
     /** From 0.26.6: a Work as's until that reads her eyes is looked over before it ends the step. */
     public boolean untilLooks = true;
+    /** 0.26.7 on: she looks around in the background, so every way is seen within some 60 ticks of her work, and an until
+     *  that reads her eyes is checked by glances at once; and her farm task is nudged to search when she knows of a ripe crop. */
+    public boolean covers, nudge;
 
     public static final class Place {
         public String name = "";
@@ -137,6 +140,8 @@ public final class Beliefs {
         b.tasks.putAll(tasks);
         b.foods.addAll(foods);
         b.untilLooks = untilLooks;
+        b.covers = covers;
+        b.nudge = nudge;
         return b;
     }
 
@@ -162,6 +167,16 @@ public final class Beliefs {
         // the begin line (0.26.6) says her bag's empty slots; a slot taken as a stack of 64
         b.room = o.has("free") ? num(o, "free", 0).intValue() * 64 : num(o, "room", -1).intValue();
         if (o.has("until_looks")) b.untilLooks = o.get("until_looks").getAsBoolean();
+        if (o.has("mod")) { // the mod's version her lines were written by: which way of looking and working holds
+            String[] v = o.get("mod").getAsString().split("\\.");
+            int[] n = new int[3];
+            for (int i = 0; i < 3 && i < v.length; i++) n[i] = v[i].matches("\\d+") ? Integer.parseInt(v[i]) : 0;
+            int at = n[0] * 1000000 + n[1] * 1000 + n[2];
+            b.untilLooks = at == 26006;
+            b.covers = b.nudge = at >= 26007;
+        }
+        if (o.has("covers")) b.covers = o.get("covers").getAsBoolean();
+        if (o.has("nudge")) b.nudge = o.get("nudge").getAsBoolean();
         if (o.has("master")) { // a position; or, as the begin line has it from 0.26.7, where she last saw or heard him: at, age, by
             JsonElement m = o.get("master");
             if (m.isJsonArray()) b.master = xyz(m.getAsJsonArray());

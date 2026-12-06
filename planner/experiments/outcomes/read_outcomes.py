@@ -220,10 +220,20 @@ def check(o, ids, edge=None):
     return bad
 
 
+def is_box(v):
+    """0.26.7: the box of the crops counted, [x1, y1, z1, x2, y2, z2], its low corner first."""
+    return isinstance(v, list) and len(v) == 6 and all(is_int(x) for x in v) and all(v[i] <= v[i + 3] for i in range(3))
+
+
 def check_begin(o, bad, want):
     """0.26.6: the begin line. Its places are the ones the routine (calls filled in) or the errand names."""
     for name in ("id", "in", "what", "dim"):
         want(name, lambda v: isinstance(v, str) and v)
+    # 0.26.7: where she last saw or heard her master, how long ago, and by which sense; absent with no track of him
+    want("master", lambda v: isinstance(v, dict) and is_pos(v.get("at")) and is_int(v.get("age")) and v["age"] >= 0 and v.get("by") in ("sight", "ear"), must=False)
+    for name, pl in (o.get("places") or {}).items():
+        if isinstance(pl, dict) and isinstance(pl.get("crops"), dict) and "bounds" in pl["crops"] and not is_box(pl["crops"]["bounds"]):
+            bad.append("places.%s.crops.bounds: %r" % (name, pl["crops"]["bounds"]))
     want("day", is_int)
     want("tod", lambda v: is_int(v) and 0 <= v < 24000)
     want("at", is_pos)
@@ -438,6 +448,16 @@ def check_step(o, ids, bad, want, edge=None):
             bad.append("cuts_by with no cuts")
         if want("until_looks", lambda v: is_int(v) and v >= 1, must=False) and not o.get("until"):
             bad.append("until_looks on a Work as with no until")
+        # 0.26.7: the glances her check of an until took; how often her farm task was set to search at once, and the ticks saved
+        if want("until_glanced", lambda v: is_int(v) and v >= 0, must=False) and "until_looks" not in o:
+            bad.append("until_glanced without until_looks")
+        if want("nudged", lambda v: is_int(v) and v >= 1, must=False):
+            want("nudge_saved", lambda v: is_int(v) and v >= 0)
+        elif "nudge_saved" in o:
+            bad.append("nudge_saved without nudged")
+        for name in ("crops", "crops_end"):
+            if isinstance(o.get(name), dict) and "bounds" in o[name] and not is_box(o[name]["bounds"]):
+                bad.append("%s.bounds: %r" % (name, o[name]["bounds"]))
         want("task", lambda v: isinstance(v, str), must=False)
         want("gain", is_counts, must=False)
         for name in ("crops", "crops_end"):

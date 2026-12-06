@@ -1693,3 +1693,93 @@ What this day does and does not show:
   gone, and her farm task is nudged to search at once when she knows of a ripe crop (`nudged` 1 and
   `nudge_saved` 30 on the second run's work). Neither mattered to a work of fixed hours. Both do to the
   form with the until, and are to be built before that form is scored.
+
+## 0.26.7 in the test world: background looking, the until decides at once, the farm-search nudge (2026-12-07)
+
+Core asked for this read (2026-12-05, 17:56): the same three folders as the 0.26.6 read (Harvest Time version
+9 with six harvests, the routine with calls with four, version 7 with works of fixed hours and six
+butterflies), the same measures. What changed is in Core's README and message: one passive glance in three is
+aimed at the way she has looked at least lately, so every way is seen within some 60 ticks during a task;
+when an until that reads her eyes holds she glances at once at the ways not seen within those 60 ticks and
+the until is read again in the same tick (the 60-tick look is gone); every 20 ticks, if she remembers a ripe
+crop in her work area and her farm task has no target, TLM's wait for its next search is cut short.
+
+### Said before any run was made (00:32)
+
+1. **The lines:** 0 wrong by the reader in what it knows. No `master` on the begin lines (the scene has
+   none). `crops.bounds` on begin and Work as lines. `known` at the Field is 1 from each folder's second run
+   on. `cuts` is her Wheat gained in every work.
+2. **Works with an until (ten of them) get short again: 39 to 259 ticks, the middle 99 to 139**, where 0.26.6
+   had 99 to 499 and 0.26.5 had 39 to 99. At most one of ten runs to the step's limit. `until_looks` is 1 to 3
+   a work; `until_glanced` 0 to 3, and 0 in at least half of the works.
+3. **A ripe crop unknown to her as an until-work ends: in 1 to 3 of ten works** (0.26.6: 0 of 10; 0.26.5: 54 of
+   249). The glance at the end only goes where she has not looked for 60 ticks, so a crop that ripened since
+   her last glance that way can be missed.
+4. **From a crop's ripening during a work to her cut: a middle of 40 to 70 ticks, nine in ten within 150**
+   (0.26.6: 113; 0.26.0: 70 and 262). `nudged` is 0 to 4 on a work with an until and 2 to 8 on a work of fixed
+   hours.
+5. **Runs of version 9 take 600 to 800 ticks, the middle near 680** (0.26.6: 672 to 1,060; 0.26.5: 606 to 652).
+6. **The six works of fixed hours cut within a quarter of the 68 crops they cut on 0.26.6** (51 to 85): the
+   nudge gets her to a ripe crop sooner, but how many ripen is the butterflies'.
+
+### Scored (00:43): the three folders, read
+
+`harvest-2026-12-07_00-33-17` (version 9), `_00-33-58` (the routine with calls), `_00-34-35` (version 7, six
+butterflies); 16 runs, all ended well.
+
+1. The lines: **held.** 0 lines wrong; no `master`; `crops.bounds` on every begin and Work as line; `known`
+   at the Field 0 in a folder's first run and 1 after; `cuts` is her Wheat gained in 16 of 16 works.
+2. Works with an until: **shorter than I said.** 38 to 119 ticks (39, 39, 99, 99, 39, 59, 39, 38, 119, 99),
+   the middle 49 where I said 99 to 139. None ran to the step's limit. `until_looks` 1 or 2; `until_glanced`
+   0, 1 or 2, and 0 in four of ten works (I said at least half).
+3. A ripe crop unknown to her as an until-work ends: **held, 2 of 10.** One ripened 12 ticks before the end,
+   in a way she had looked within the 60 ticks; the other in the very tick the work ended.
+4. From ripening during a work to her cut: **held.** 33 crops ripened during a work and 27 were cut in it:
+   a middle of 56 ticks, nine in ten within 101, the longest 131 (0.26.6: 113 in the middle). `nudged` 0 to 2
+   on works with an until, as said; 1 to 3 on works of fixed hours, where I said 2 to 8.
+5. Runs of version 9: **shorter than I said.** 580 to 658 ticks, the middle 605 (I said 600 to 800, near
+   680). That is 0.26.5's 606 to 652 again, with the crops known that 0.26.5 left unseen.
+6. The six works of fixed hours cut 64 crops (68 on 0.26.6): **held.**
+
+**For Core's question, whether 60 and 200 are the right targets:** nothing here speaks against them. The
+works are as short as before the look existed, a ripened crop is cut within a middle of 56 ticks, and the one
+real miss in ten works is a crop 12 ticks old. A target under 60 would only buy that one.
+
+### The simulator taught 0.26.7's way (00:43), on these three folders
+
+- **Which way holds comes from the version her lines were written by** (`mod` in a case's beliefs; the
+  drivers set it). 0.26.6: the 60-tick look. 0.26.7 on: no look; an until that reads her eyes ends at the
+  check where it holds (`until_looks` counts it); a crop that changed is noticed by a passing glance as
+  before and at the latest 60 ticks on; every 20 ticks, if she knows of a ripe crop and her task has no
+  target, its wait is cut to nothing (`nudged`, `nudge_saved` on the imagined line).
+- **The ticks from one cut to the next are learned by how far apart ripe crops stand** (the root of crops to
+  a ripe one). Her lines say 11 to 13 ticks a cut with seven to ten ripe and 18 to 20 with two, and one
+  number for both made every short work come out long. **This is the fault behind "short runs with an until
+  come out a few dozen ticks long"** of 2026-12-05.
+- **Walks she was turned back on are left out of the fits** and counted (8 plans or more and at least twice
+  the way walked): the three of Day 68, none in any test-world folder. See below.
+- **A flaw in how I set up the scoring on 2026-12-05, found here:** the folders I gave the simulator as "her
+  log from before" mixed scenes with two and with six butterflies. Its rate for crops ripening while she
+  works then came out too high for a two-butterfly folder, and the tries cut a crop more and ran a check
+  longer. That added to "too long in 20 of 28 runs". In play there is one world, so it does not arise there.
+
+Version 9's folder, the tries' middle against the run's length and how many runs lie inside the range: with
+all folders as her log from before and one number for the ticks between cuts, 8.9% off and 1 of 6; with the
+spread, 5.2% and 3 of 6; with only two-butterfly folders as her log from before, 3.8% and 4 of 6. The routine
+with calls: 3.6% off, 2 of 4. Version 7, all folders: 1.9% off, 2 of 6. Older folders and the
+smoke routine give what they gave; Day 68 gives the same table (the scores above stand as scored).
+
+Still off, and known: a try starts her walk after a Work as from the place's middle, where she really stands
+at the crop she cut last (the Store at the bunker comes out 13 to 18 ticks long); the ranges of runs with
+works of fixed hours are some 35 ticks wide and miss by a few ticks; a first run in a world she knows nothing
+of.
+
+### The turned-back walks of Day 68: the cause, and the lead's decision (00:30)
+
+Core found it (`m1796595900000-core-follow-jumps`): TLM Personality 1.7.0's follow movement. For a maid in
+follow mode whose master is more than 3 blocks off it looks up to 5 blocks along the line to him and, where
+there is a gap with a safe landing, jumps her across it toward him, at most every 20 ticks. It runs outside
+her brain, so Maid Brain's hold on TLM's own following during an errand does not reach it; in home mode it
+stops for a maid whose task is not idle. Each landing restarted her walk. **The lead: nothing to change; home
+mode is the natural fit for running errands.** For the simulator: such walks are not what a routine's run is
+about, so the record leaves them out and counts them. Her mode is not on her lines; asked of Core.

@@ -114,11 +114,17 @@ Brier 0.000; the tries' middle 2.0% off the run's length; inside the range of 8 
 was put away inside its range in 14 of 14; most tries take her steps in 7 of 7. Two runs were slowed by
 walks turned back near her master (not in the simulator; told to Core). Seven easy runs; the line wants fifty.
 
-**0.26.7 is not built in yet:** the 60-tick look is gone again (an until that holds is checked by glances at
-once) and her farm task is nudged to search when she knows of a ripe crop. `play.py` turns the look off for
-runs after 0.26.6; the nudge is not tried. Both matter only to works with an until.
+## How her work is tried
 
-## How her work is tried (0.26.6)
+Which way holds comes from the version her lines were written by (`mod` in a case's beliefs; the drivers set it).
+
+**0.26.7 on:** an until that reads her eyes ends at the 20-tick check where it holds, with no look (`until_looks`
+counts the check). A crop that changed is noticed by a passing glance (one in three) and at the latest 60 ticks
+on, as her background looking has it. Every 20 ticks, if she knows of a ripe crop and her task has no target,
+its wait is cut to nothing (`nudged`, `nudge_saved`). The ticks from one cut to the next are learned by how far
+apart ripe crops stand (the root of crops to a ripe one), and only from lines that count her crops.
+
+**0.26.6:**
 
 As TLM's farm task paces it (its source, and a trace of four works): after a cut the next search comes 5 ticks
 later; a search that finds no ripe crop is followed by the next 120 to 239 ticks later. An until is read every
@@ -136,5 +142,9 @@ works at the rate her lines give for her works, kept apart from the rate while s
   never waits longer than 239 ticks in a try (336 seen).
 - Ripening within a work is one rate over the whole work. In the test scene the butterflies are topped up as a
   run starts, so most of it falls early in her work.
-- The ranges are too narrow at the low end: short runs with an until come out a few dozen ticks long.
+- After a Work as a try starts her next walk from the place's middle; she stands at the crop she cut last.
+- Walks she was turned back on (8 plans or more, twice the way walked: a following maid jumped toward her master
+  by TLM Personality) are left out of the record's fits and counted.
+- When folders of different scenes are given as her log from before (two and six butterflies), the rate of
+  ripening comes out wrong for both. Give a folder its own kind.
 - After a Work as a try puts her at the place's middle.

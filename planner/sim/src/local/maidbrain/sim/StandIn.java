@@ -44,7 +44,7 @@ public final class StandIn implements Numbers {
     }
 
     @Override
-    public double workNext(Random r, String task, String place) {
+    public double workNext(Random r, String task, String place, double spread) {
         return workNext;
     }
 

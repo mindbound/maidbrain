@@ -52,6 +52,9 @@ public final class Record implements Numbers {
      */
     public final Rate ripens = new Rate("a crop turning ripe outright", 1.0 / 20000);
     public final Map<String, double[]> growthLog = new HashMap<>();
+    /** Walks left out of the fits because she was turned back on them, and from how many plans on that is taken to be so. */
+    public int turnedBack;
+    static final int TURNED_PLANS = 8;
     /** By place and item name as asked: the ids a Take there got, counted. */
     public final Map<String, Map<String, Integer>> got = new HashMap<>();
     /** Why walks failed, counted; the items a task has gained at a place. */
@@ -134,7 +137,12 @@ public final class Record implements Numbers {
                 fail.add(seq, walkFailed ? 1 : 0, 1, route, "to|" + to, "walk");
                 if (walkFailed) failKeys.merge(why, 1, Integer::sum);
             }
-            if (clean && !walkFailed && w.has("dist")) {
+            // A walk she was turned back on again and again (many plans, more than twice the way walked): a following maid
+            // jumped back toward her master by another mod (2026-12-07). Not what a routine's walk is; counted, not learned from
+            JsonObject path = o.has("path") && o.get("path").isJsonObject() ? o.getAsJsonObject("path") : null;
+            boolean turned = path != null && dist >= NEAR && num(path, "plans") >= TURNED_PLANS && num(path, "walked") >= 2 * dist;
+            if (turned) turnedBack++;
+            if (clean && !walkFailed && !turned && w.has("dist")) {
                 // a route's ticks as they were under this version of the mod and under any; then her pace on the route,
                 // to the place from anywhere, and over all her walks
                 // (and, where the question comes with the pathfinder's estimate, her ticks for each tick it said, under this version)
@@ -242,8 +250,10 @@ public final class Record implements Numbers {
             JsonObject at = o.getAsJsonObject("gain_at");
             boolean ripe = begin == null || begin[begin.length - 1] > 0;
             if (ripe) first.add(seq, num(at, "first"), 1, "work|" + task + "|" + place, "work|" + task);
-            if (ready && cuts >= 2 && num(at, "last") > num(at, "first")) {
-                next.add(seq, (num(at, "last") - num(at, "first")) / (cuts - 1), 1, "work|" + task + "|" + place, "work|" + task);
+            // from one cut to the next she walks to the nearest ripe crop: the fewer are ripe, the farther apart they stand.
+            // So the ticks between cuts are learned by that spread, and only from lines that count her crops
+            if (ready && begin != null && cuts >= 2 && num(at, "last") > num(at, "first")) {
+                next.add(seq, (num(at, "last") - num(at, "first")) / (cuts - 1), spread(begin), 0, "work|" + task + "|" + place, "work|" + task);
             }
         }
     }
@@ -434,9 +444,20 @@ public final class Record implements Numbers {
         return p.none() ? blind("work: first", none.workFirst(r, task, place)) : whole(p.draw(r));
     }
 
+    /** How far apart ripe crops stand, as a scale for the ticks between cuts: the root of crops to a ripe one. */
+    public static double spread(int total, int ripe) {
+        return Math.sqrt(Math.max(1, total) / (double) Math.max(1, ripe));
+    }
+
+    private static double spread(int[] stages) {
+        int total = 0;
+        for (int n : stages) total += n;
+        return spread(total, stages[stages.length - 1]);
+    }
+
     @Override
-    public double workNext(Random r, String task, String place) {
-        Mix.Pred p = next.of(1, "work|" + task + "|" + place, "work|" + task);
+    public double workNext(Random r, String task, String place, double spread) {
+        Mix.Pred p = next.of(spread, "work|" + task + "|" + place, "work|" + task);
         return p.none() ? blind("work: next", none.workNext) : Math.max(1, p.draw(r));
     }
 

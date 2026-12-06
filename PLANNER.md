@@ -4,7 +4,7 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-07, 00:08 (a first day of play on 0.26.7 scored, seven runs of Harvest Time as her routine; three walks turned back with her home mode off, told to Core; before that, 2026-12-05, 15:22, M3's test-world part).
+Last updated: 2026-12-07, 00:44 (0.26.7 read in the test world and built into the simulator; the walks turned back on Day 68 were TLM Personality's follow jumps, nothing to change by the lead's word; before that, 00:08, the first day of play scored).
 Before that: 2026-12-05, 11:57 (the lead asked where Design B is written: "Design B in brief" is brought up to date, the simulator's design note says what the names mean, and one wrong reference in it is put right).
 Before that: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
 Before that: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
@@ -670,17 +670,27 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     - **Still asked of the lead (2026-12-05):** the form with the until, run once four to six times
       (`claude-tmp\planner\harvest-until-done.json`); Lookout two or three times; one run with the seeds
       taken out of the storage room behind her back, and one after they are put back.
-  - **0.26.7 (Core, 1918695) is in the game and not yet in the simulator:** the 60-tick look before an until
-    ends is gone (the until is checked by glances at once: `until_looks`, `until_glanced`), her farm task is
-    nudged to search when she knows of a ripe crop (`nudged`, `nudge_saved`), she looks around in the
-    background. `play.py` turns the look off for runs after 0.26.6; the nudge is not tried. **Before the form
-    with the until is scored in play: build both in, on test-world folders of 0.26.7 that are read.** Core
-    asked (2026-12-05, 17:56) for the test-world re-read of Harvest Time with 0.26.7, the measures of the
-    0.26.6 read; the reader learns the new fields then. Wanted of Core, not yet asked: her mode (home or
-    following) on the begin line.
-  - **Next, in this order:** (1) the 0.26.7 re-read in the test world, and the simulator taught 0.26.7's
-    way; then **more play**, read through the shifted copy (run `shift_outcomes.py` again first; it moves
-    `crops.bounds` since 2026-12-07), guesses before; (2) the ranges' low end; (3) set 2's gaps: routines with look_in, wait_until, mark and forget
+  - **The turned-back walks: cause found, nothing to change (the lead, 2026-12-07, 00:30).** TLM Personality
+    1.7.0's follow movement jumps a maid in follow mode across a gap toward her master, from outside her brain;
+    each landing restarted her walk (Core, `m1796595900000-core-follow-jumps`). The lead: home mode is the
+    natural fit for running errands. The record leaves such walks out of its fits and counts them (8 plans or
+    more, at least twice the way walked). Her mode on the begin and run lines is asked of Core (00:44).
+  - **0.26.7 is read in the test world and built into the simulator (2026-12-07, 00:43;**
+    `planner/step-models.md`, "0.26.7 in the test world"). Works with an until are short again (38 to 119
+    ticks, the middle 49; 0.26.6: 99 to 499), a crop that ripens during a work is cut in a middle of 56 ticks
+    (113), one real miss of a ripe crop in ten works. Sent to Core at 00:44, who had asked for it
+    (`m1796597050000-planner-0267-read`). The simulator takes the way of working from the version her lines
+    were written by (`mod`): no look, the until's check at once, the nudge. **The ticks between cuts are now
+    learned by how far apart ripe crops stand; that was the fault behind short until-runs coming out long.**
+    The reader checks the fields of 0.26.7.
+    - **A flaw in the scoring of 2026-12-05:** folders with two and with six butterflies were mixed as "her
+      log from before", which put the rate of ripening at work too high for the two-butterfly folders. Give a
+      folder its own kind as her log from before.
+    - Still off: a try starts her walk after a Work as from the place's middle (the Store after it comes out 13
+      to 18 ticks long); the ranges of runs with fixed-hours works are too narrow by a few ticks.
+  - **Next, in this order:** (1) **more play**, read through the shifted copy (run `shift_outcomes.py` again
+    first; it moves `crops.bounds` since 2026-12-07), guesses before: the form with the until above all, now
+    that the simulator knows 0.26.7's way; (2) the ranges' low end; (3) set 2's gaps: routines with look_in, wait_until, mark and forget
     place, one that fails only some of the time, and a scene that lets her beliefs go stale (asked of Core's
     scene: her kept out of sight of the field between runs); (4) the table by step kind for tries from her
     beliefs; then M4, the verdict.
@@ -1434,7 +1444,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796594850000 on 2026-12-07).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796597060000 on 2026-12-07).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

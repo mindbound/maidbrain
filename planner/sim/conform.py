@@ -102,7 +102,7 @@ def job_for(folder, also):
         her = start["her"]
         bag = {i: n for i, n in ((WHEAT, her["bag"].get("wheat", 0)), (SEEDS, her["bag"].get("wheat_seeds", 0))) if n}
         cases.append({"name": "run %d" % (k + 1), "seed": k + 1,
-                      "beliefs": {"until_looks": looks, "t": start["t"], "day_time": start["day_time"], "day": 1, "term": start.get("term", ""),
+                      "beliefs": {"mod": ".".join(str(x) for x in mod), "t": start["t"], "day_time": start["day_time"], "day": 1, "term": start.get("term", ""),
                                   "at": [her["x"], her["y"], her["z"]], "bag": bag, "places": places, "names": NAMES, "tasks": TASKS},
                       "world": {"places": world, "changes": own}})
     settings = manifest.get("settings") or {}

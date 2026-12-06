@@ -80,7 +80,8 @@ public final class RecordMain {
         if (r.look.count("look") > 0) row("a look around", r.look.count("look"), r.look.of(1, "look"), "");
         System.out.println("WORK AS: ticks to the first gain, and from one gain to the next (task | place)");
         for (String k : r.first.keys()) if (k.split("\\|").length == 3) row("first, " + k.substring(5), r.first.count(k), r.first.of(1, k, k.substring(0, k.lastIndexOf('|'))), "");
-        for (String k : r.next.keys()) if (k.split("\\|").length == 3) row("next, " + k.substring(5), r.next.count(k), r.next.of(1, k, k.substring(0, k.lastIndexOf('|'))), "");
+        if (r.turnedBack > 0) System.out.println("  walks left out, she was turned back on them (many plans, twice the way walked): " + r.turnedBack);
+        for (String k : r.next.keys()) if (k.split("\\|").length == 3) row("next, " + k.substring(5), r.next.count(k), r.next.of(1, k, k.substring(0, k.lastIndexOf('|'))), " (a ripe crop in each: times the root of crops to a ripe one)");
         System.out.println("WORK AS: what a cut gains (task | place | term | item); the cuts are an estimate from her counts by stage");
         for (String k : r.gain.keys()) {
             String[] p = k.split("\\|");

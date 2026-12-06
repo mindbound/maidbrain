@@ -829,7 +829,7 @@ This is a flat test world with scripted walks: it says how the two numbers relat
 that the reader should look at the difference as well as the ratio. It is not a statistic of play, and none is
 fixed from it.
 
-## 0.26.7 (Core, 2026-12-05; commit 1918695; seen in play on 2026-12-07, not yet read in the test world)
+## 0.26.7 (Core, 2026-12-05; commit 1918695; seen in play and read in the test world on 2026-12-07)
 
 | Where | Field | What it is |
 |---|---|---|
@@ -839,7 +839,9 @@ fixed from it.
 | Work as line | `nudged`, `nudge_saved` | How often her farm task was set to search at once because she knew of a ripe crop, and the ticks of TLM's wait that were left, summed. In play: 1 and 30 on one work |
 | Work as line with an until | `until_looks`, `until_glanced` | The times the until held and she checked (at 0 ticks now; the 60-tick look of 0.26.6 is gone), and the glances that took. Not yet seen |
 
-The reader does not check these yet. Wanted, not yet asked: her mode (home or following) on the begin line.
+The reader checks them (the box's low corner first; `nudge_saved` with `nudged`; `until_glanced` only with
+`until_looks`). In the test world: `until_looks` 1 or 2 and `until_glanced` 0 to 2 on works with an until, `nudged`
+up to 3. Asked of Core on 2026-12-07: her mode (home or following) on the begin and run lines.
 
 ## Examples
 

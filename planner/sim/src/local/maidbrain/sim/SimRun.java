@@ -31,6 +31,8 @@ public final class SimRun {
     static final double ARRIVE = 2.5;
     /** How often what she sees of the field she works in reaches her memory (her passive glances). */
     static final int GLANCE = 10;
+    /** 0.26.7: every way is seen within this many ticks of a task; and how often her farm task may be nudged. */
+    static final int COVER = 60, NUDGE = 20;
     /**
      * The share of a field a passing glance takes in while she works: her head follows the crop she works on, and only
      * what lies within 60 degrees either side of it goes into her memory (`senses.centreAngle`), a third of the way round.
@@ -710,8 +712,14 @@ public final class SimRun {
         }
         // to the first crop, and from finding a crop to cutting it: her record's; the searches' pacing is TLM's
         int reachFirst = Math.max(1, n.workFirst(rnd, s.task(), b.place) - rnd.nextInt(GAIN_LOOK));
-        int reach = (int) Math.max(1, Math.round(n.workNext(rnd, s.task(), b.place)) - SEARCH_SOON);
-        boolean eyes = until != null && b.untilLooks && Spec.readsEyes(until);
+        int ripeNow = 0;
+        if (field) for (int c : sp.crops) if (c >= sp.ripeStage) ripeNow++;
+        double spread = field ? Record.spread(sp.crops.length, ripeNow) : 1;
+        int reach = (int) Math.max(1, Math.round(n.workNext(rnd, s.task(), b.place, spread)) - SEARCH_SOON);
+        boolean eyes = until != null && b.untilLooks && !b.covers && Spec.readsEyes(until);
+        boolean glances = until != null && b.covers && Spec.readsEyes(until); // 0.26.7: checked by glances at once, no ticks
+        int[] unseen = field ? new int[seen.length] : new int[0]; // for how long each crop has not been what she believes
+        int nudged = 0, nudgeSaved = 0;
         int first = -1, last = -1, cuts = 0, looks = 0, wait = 0, target = -1;
         long arrive = -1, lookEnds = -1, checkAt = WAIT_CHECK;
         boolean looked = false;
@@ -754,8 +762,20 @@ public final class SimRun {
                         }
                     }
                 }
-                if (!looking && k % GLANCE == 0) {
-                    for (int i = 0; i < seen.length; i++) if (seen[i] != sp.crops[i] && rnd.nextDouble() < SEE) seen[i] = sp.crops[i];
+                for (int i = 0; i < seen.length; i++) unseen[i] = seen[i] == sp.crops[i] ? 0 : unseen[i] + 1;
+                if (!looking && k % GLANCE == 0) { // a passing glance; from 0.26.7 some are aimed, so no way goes unseen for long
+                    for (int i = 0; i < seen.length; i++) {
+                        if (seen[i] != sp.crops[i] && (rnd.nextDouble() < SEE || b.covers && unseen[i] >= COVER)) seen[i] = sp.crops[i];
+                    }
+                }
+                if (b.nudge && k % NUDGE == 0 && target < 0 && wait > 0) { // she knows of a ripe crop and her task has no target: search now
+                    boolean knows = false;
+                    for (int i = 0; i < seen.length && !knows; i++) knows = seen[i] >= sp.ripeStage && sp.crops[i] >= sp.ripeStage;
+                    if (knows) {
+                        nudged++;
+                        nudgeSaved += wait;
+                        wait = 0;
+                    }
                 }
                 if (k == lookEnds) seen = sp.crops.clone(); // four quarter turns: the whole field
                 believes(pl, sp);
@@ -769,6 +789,7 @@ public final class SimRun {
                 } catch (RuntimeException ex) {
                     // asked again next time
                 }
+                if (holds && glances) looks++; // she checks the ways not seen lately, in this tick; what a try's glances cover she already knows
                 if (!holds) looked = false;
                 else if (eyes && !looked && k != lookEnds) { // she looks around once, and it is read again as the look ends
                     lookEnds = k + LOOK;
@@ -788,6 +809,10 @@ public final class SimRun {
         line.addProperty("worked", t - start);
         line.addProperty("cuts", cuts);
         if (looks > 0) line.addProperty("until_looks", looks);
+        if (nudged > 0) {
+            line.addProperty("nudged", nudged);
+            line.addProperty("nudge_saved", nudgeSaved);
+        }
         if (!gain.isEmpty()) {
             line.add("gain", counts(gain));
             JsonObject at = new JsonObject();

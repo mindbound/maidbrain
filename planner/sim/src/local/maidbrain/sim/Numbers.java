@@ -26,7 +26,7 @@ public interface Numbers {
     int workFirst(Random r, String task, String place);
 
     /** Work as: ticks from one thing done to the next, for one stretch of work. */
-    double workNext(Random r, String task, String place);
+    double workNext(Random r, String task, String place, double spread);
 
     /** Work as: what one thing done (a crop cut) gains, by item id. */
     Map<String, Integer> workGain(Random r, String task, String place, String term);

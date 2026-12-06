@@ -46,8 +46,7 @@ def score(log, first, tries):
         cases = []
         for k, run in enumerate(mine):
             b = {key: v for key, v in begins[run["id"]].items() if key != "_line"}
-            # the look of 60 ticks before an until ends was 0.26.6's alone
-            b["until_looks"] = version[run["id"]].startswith("0.26.6")
+            b["mod"] = version[run["id"]]  # which way of looking and working holds (the 60-tick look was 0.26.6's alone)
             cases.append({"name": run["id"], "seed": (k + 1) * 100000, "before": b["t"], "beliefs": b})
         with tempfile.TemporaryDirectory() as tmp:
             routine, jobfile, out = (os.path.join(tmp, f) for f in ("routine.json", "job.json", "imagined.jsonl"))

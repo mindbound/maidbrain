@@ -47,7 +47,8 @@ def score(folder, also, train, tries):
         b = begins.get(run["id"])
         if b is None:
             continue
-        job["cases"].append({"name": "run %d" % (k + 1), "seed": (k + 1) * 100000, "before": b["t"], "beliefs": b})
+        mod = (json.load(open(os.path.join(folder, "manifest.json"), encoding="utf-8")).get("mods") or {}).get("maidbrain", "0.26.6")
+        job["cases"].append({"name": "run %d" % (k + 1), "seed": (k + 1) * 100000, "before": b["t"], "beliefs": dict(b, mod=mod)})
     with tempfile.TemporaryDirectory() as tmp:
         routine = os.path.join(tmp, "routine.json")
         open(routine, "w", encoding="utf-8").write(job.pop("routine_text"))
