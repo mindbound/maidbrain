@@ -499,7 +499,12 @@ next starts. While she's on an errand:
   (a boat, a minecart, a horse, a ship's seat) the errand is refused, naming it, and her AI is told to get off first
   (`get_off`, below) if you want her to go;
 - making her sit, switching between following and home mode, or a teleport stops the errand and drops what's waiting;
-  when one fails (no way, too long), the next waiting one still starts.
+  when one fails (no way, too long), the next waiting one still starts;
+- **errands and routines around the home go best in home mode**; follow mode is for her following you. In follow mode,
+  TLM Personality's follow movement (its `[maid] followOptimization`, on by default) makes her jump a gap toward you
+  whenever you're more than 3 blocks away, on an errand too. With a ditch between her and you, she can go back and forth
+  for minutes: at the Field's corner on 2026-12-06 her way to the storage room took four to five times as long, three
+  times in two runs (your decision: home mode for such work, nothing changed in Maid Brain).
 
 You hear how it went as a report (in her conversation, as a toast, worded in her voice with `wording.errands`, and into
 her journal): arrived (to stay, and until when), done ("Went to the storeroom and came back", "Brought you 2 Bread and 1

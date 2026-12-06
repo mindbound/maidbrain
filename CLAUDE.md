@@ -2202,6 +2202,22 @@ history). The user plans to remove Tell Maids once Maid Brain works in game.
 - Personality 1.6.0 (checked 2026-11-20 in its jar): its Kuudere trait keeps harmful effects off a maid (the self-test
   clears her rolls before applying Mycelium). Its log shows three recipes failing to load ("No key id":
   `potato_carnival`, `ice_blade`, `red_balloon`), seen in the self-test's log; not reported yet.
+- **Personality 1.7.0's follow movement and errands in follow mode** (found 2026-12-07 from the user's Day 68 run of
+  Harvest Time on 0.26.7, Planner's read `m1796594840000-planner-play-0267`, and the senses recording; checked with
+  javap in its jar). `follow/MaidFollowOptimizationFeature` (config `[maid] followOptimization`, default on) runs from
+  TLM's `MaidTickEvent` for every maid, outside her brain, so Maid Brain's hold on TLM's following doesn't reach it.
+  `idleFollow` returns at once only in home mode with a non-idle task; otherwise, with her owner more than 3 blocks
+  away, `maybeJumpGap` looks up to 5 blocks along the flat line to him for a gap with a safe landing and makes her jump
+  it toward him (a scripted arc, `FollowJump*` keys in her persistent data, cooldown 20 ticks). On the slow walks she
+  shuttled between two spots about 4.5 blocks apart at the Field's corner: walking south at ground level, then jump
+  arcs north (y up to +1.7, yaw toward the user, who stood about 4 north and 3 up); each landing restarted her walk (the
+  same 10-block plan about every 35 ticks), until he moved past her. Three walks took 537, 616 and 814 ticks for about
+  150 expected; `circling` stays 0 (she moves more than 1.5 blocks). The same addon's `MaidFollowOverride` calls
+  `restrictTo(owner, …)` on a following maid every tick (harmless: `hasRestriction()` is home mode). Its other parts:
+  vacuum pickup every 20 ticks, hazard avoidance every 4 (all maids, any mode), an idle speed cap. **The user's
+  decision (2026-12-07): nothing to change**: follow mode is for her following him, work around the home goes in home
+  mode first. If it's ever wanted: a `@Pseudo` mixin cancelling `idleFollow` while `Errands.busy` (option A of that
+  day), or `followOptimization = false` (B).
 
 ## Build, test, release
 
