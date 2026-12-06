@@ -24,6 +24,7 @@ drawn afresh for each try. Nothing is scored as foretelling yet: that is M3, on 
 | `conform.py` | M1's check against a test-world folder: stand-in numbers, the steps and their order |
 | `learned.py` | M2's check against a test-world folder: each run tried with numbers learned from the runs before it |
 | `m3.py` | M3's score against test-world folders of 0.26.6 or later: her begin line as her beliefs, the record of her lines from before as the numbers, a world drawn for each try |
+| `play.py` | M3's score against a log of play (the shifted copy): every run with a begin line, tried from it and from the record of her lines before |
 | `shift_outcomes.py` | Copies an outcome log with every position shifted by one fixed offset (for the log of play; see `PLANNER.md`) |
 | `smoke/` | A made-up routine that uses every kind of step once, and a job for it |
 
@@ -38,6 +39,7 @@ java -cp "$CP" local.maidbrain.sim.RecordMain LOG.jsonl [LOG.jsonl ...] [--backt
 python3 planner/sim/conform.py RUN_FOLDER [...] [--also FOLDER_OF_CALLED_ROUTINES]
 python3 planner/sim/learned.py RUN_FOLDER [...] [--also FOLDER] [--tries N] [--rows]
 python3 planner/sim/m3.py RUN_FOLDER [...] [--train FOLDER ...] [--also FOLDER] [--tries N] [--rows]
+python3 planner/sim/play.py LOG.jsonl [--from LINE] [--tries N]
 ```
 
 A job file may name `"records"`: logs read whole before each case's own `"record"` (what she had logged before).
@@ -104,6 +106,17 @@ from before (`planner/step-models.md`, "The simulator, M3"): Brier for "ends wel
 the tries' middle 7.5% off the run's length (the line is 50%); most tries take her steps in 45 of 52 runs; what
 was put away inside its range in 88 of 93; **the run's length inside the range of 8 in 10 tries in only 29 of
 52**. Play on 0.26.6 is still to be scored, and that is the score that counts.
+
+## Play's score so far (2026-12-07)
+
+One day shift of Harvest Time as her routine on 0.26.7, seven runs (`planner/step-models.md`, "M3, set 3"):
+Brier 0.000; the tries' middle 2.0% off the run's length; inside the range of 8 in 10 tries in 4 of 7; what
+was put away inside its range in 14 of 14; most tries take her steps in 7 of 7. Two runs were slowed by
+walks turned back near her master (not in the simulator; told to Core). Seven easy runs; the line wants fifty.
+
+**0.26.7 is not built in yet:** the 60-tick look is gone again (an until that holds is checked by glances at
+once) and her farm task is nudged to search when she knows of a ripe crop. `play.py` turns the look off for
+runs after 0.26.6; the nudge is not tried. Both matter only to works with an until.
 
 ## How her work is tried (0.26.6)
 

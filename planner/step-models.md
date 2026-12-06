@@ -1583,3 +1583,113 @@ some of the time, and a scene that lets her beliefs go stale. Set 3, **the score
 0.26.6**: runs of her routines in the lead's world with their begin lines. Her log had no such run when this
 was written. The table by step kind is made for tries from the truth (`conform.py`, `learned.py`), not yet for
 tries from her beliefs.
+
+## M3, set 3: play on 0.26.7, a first day (2026-12-07)
+
+The lead ran Harvest Time as her routine for one day shift (Day 68) and sent three screenshots with the
+word that it was done. The form he ran is the older one: Take 16 Wheat Seeds at the storage room, go to the
+Field, Farm for half an hour, report her Wheat, Store all Wheat at the bunker, Store what she took at the
+storage room. No until, so the look of 0.26.6 and what replaced it in 0.26.7 are not tested by this day. The
+game had 0.26.7 (Core's of 2026-12-05, 17:56: background looking, the farm-search nudge, `crops.bounds`,
+`master` on the begin line), which I had not read in the test world; the simulator is the one scored at
+15:20 on 2026-12-05, made for 0.26.6.
+
+### Said before any new line was read (00:02)
+
+**What I had already seen**, from the screenshots (her Journal and a Trace) and so cannot guess blind: seven
+runs, all reported; her Wheat at each report 24, 3, 6, 3, 2, 0, 0; "usually 52 s" a run (about 1,040 ticks)
+and one of 1.6 min; in that one she planned the same 10-block way to the storage room over and over for
+some 600 ticks, in follow mode, at a corner of the field. Her log had 114 lines before and has 173 now.
+
+What I say of the lines and of the score:
+
+1. **The lines:** seven begin lines, each before its run's first step, and no line the reader calls wrong
+   but for the fields new in 0.26.7, which it does not know yet. `cuts` on each Work as is her Wheat gained
+   (24, 3, 6, 3, 2, 0, 0, a wheat a cut).
+2. **Ends well:** all seven ended well and the tries say so: 0.85 to 0.97 for each (her log has one failed
+   Take in ten runs), a Brier score under 0.02. Seven runs say little; the line wants fifty.
+3. **Length:** the tries' middle within 10% of the six usual runs, their middle error under 6%. The slow run
+   is missed: the tries some 45% short, the run outside their range. Nothing in the simulator can stand
+   still at a corner.
+4. **Inside the range of 8 in 10 tries: 3 or 4 of 7.** The fixed-hours ranges were narrow in the test world
+   and play's walks vary more.
+5. **Wheat put away inside its range in 4 or 5 of 7.** I expect the misses in the first run, if her belief
+   of the field was old as it began, and in the runs after it: the record's rate for the Field comes from
+   her counts on 0.25 and 0.26.5, and a field cut bare at 09:50 that gives 3 and 6 again by noon grows
+   faster than a stage at a time would have it. Wheat Seeds put away is 16 in every run, said so in 7 of 7.
+6. **Most tries take her steps in 7 of 7**: the routine is one line of steps without a branch.
+7. **The slow run's Store line** shows the trouble in its walk: far more ticks than the pathfinder's
+   estimate, and progress checks that failed without the step giving up.
+
+### Scored (00:06), once
+
+Her log was read through the shifted copy (`shift_outcomes.py`, which now also moves `crops.bounds`). 59 new
+lines: a version line (0.26.7), nine begin lines, 39 steps, eight runs, an errand, a feedback line. The
+reader finds 0 lines wrong of 173. Scored with `planner/sim/play.py`, new, and the simulator as left on
+2026-12-05 at 15:08 but for one line: it could not read `master` on the begin line as 0.26.7 writes it
+(`at`, `age`, `by` where 0.26.6 had nothing), and now can.
+
+| run | took | the tries' middle (8 in 10) | Wheat put away, said | ends well, said | her steps |
+|---|---|---|---|---|---|
+| 1 | 1,958 | 1,139 (1,107 to 1,167) | 24, 25 (20 to 31) | 0.99 | 99% |
+| 2 | 1,700 | 982 (934 to 1,028) | 3, 2 (1 to 4) | 0.99 | 97% |
+| 3 | 1,017 | 997 (954 to 1,056) | 6, 5 (3 to 8) | 0.98 | 98% |
+| 4 | 997 | 988 (898 to 1,052) | 3, 1 (1 to 3) | 0.99 | 92% |
+| 5 | 1,005 | 985 (950 to 1,181) | 2, 2 (1 to 4) | 0.99 | 98% |
+| 6 | 662 | 673 (645 to 1,028) | 0, 0 (0 to 2) | 0.99 | 61% |
+| 7 | 615 | 654 (638 to 997) | 0, 0 (0 to 2) | 0.99 | 72% |
+
+Seven runs: Brier 0.000; the tries' middle 2.0% off the run's length in the middle and 42% at worst; the
+length inside the range of 8 in 10 tries in 4 of 7; what was put away inside its range in 14 of 14; most
+tries take her steps in 7 of 7. An eighth run, the next morning, the lead stopped from the Mind tab; it is
+left out.
+
+Against what I said:
+
+1. The lines: **held, but for the count.** Eight begin lines for the routine (the eighth run I did not know
+   of) and one for an errand, each before its first step. `cuts` is her Wheat gained in 8 of 8 works.
+2. Ends well: **held.** The tries said 0.98 to 0.99, a little above the 0.85 to 0.97 I gave.
+3. Length: the usual runs **held** (0.9 to 6.3% off, 2.0% in the middle). **There were two slow runs, not
+   one** (the Journal's line names only the slowest): 1,958 and 1,700 ticks, the tries 42% short of both, both
+   outside their range, as said of the one.
+4. Inside the range, 3 or 4 of 7: **held, 4.** The misses are the two slow runs and the seventh, 23 ticks
+   under the low end: the same side as in the test world.
+5. Wheat inside its range in 4 or 5 of 7: **missed, it is better: 7 of 7.** I expected her belief of the
+   field to be old as the first run began; it was 11 ticks old, and 1 to 81 in the others, because she
+   stands in sight of the field. And the field does not grow a stage at a time: after the first run cut all
+   24, two stood ripe at the next begin with the other 22 at stage 0. The record already had that way of
+   growing from her earlier counts. Wheat Seeds 16 in 7 of 7, as said.
+6. Her steps in 7 of 7: **held.** In the two runs without Wheat she skips the bunker, and 61 and 72% of the
+   tries do; the others have a crop ripen and go there.
+7. The slow Store's line: **held in what matters, wrong in the detail.** The walk took 616 and 814 ticks
+   where the pathfinder expected 156. The line has no count of failed progress checks; it has `path`, and
+   that tells more (below).
+
+**The slow walks.** Three steps, all of them her way from the bunker's side to the storage room, 42 or 43
+blocks: the first run's Take (537 ticks walked, 147 expected) and Store (616, 156), the second run's Store
+(814, 156). From the third run on the same way took 162. On the slow ones `path.plans` is 17, 17 and 20
+(2 otherwise) and `path.walked` is 160, 181 and 242 blocks (55 otherwise); `circling` is 0. So she did not
+stand: she walked four to six times the way's length, out and back, planning the same last 10 blocks each
+time (the Trace). Her master was within 2 to 4 blocks of her at some point in each of those steps and in her
+sight for most of it. In the third run he was still 5 to 9 blocks from her and the walk was as expected; from
+the fourth on he was 13 or more away as the run began. The lead saw it at one corner of the field, and only
+with her home mode off (his screenshot during the second run's slow Store shows Following, a later one
+Staying home). The lines do not say her mode, and cannot say what turned her back. A guess, no more:
+something that keeps a following maid near her master sets her walking back as she passes a set distance
+from him, and the errand sends her on again. That is Core's to find; told at 00:07
+(`m1796594840000-planner-play-0267`, and a correction after it).
+
+What this day does and does not show:
+
+- On a routine her log knows well, in her own world, the simulator says the run's steps, its end, what is
+  put away and its length as well as it did in the test world.
+- It is **seven runs of the easiest kind**: fixed hours, no branch, nothing doubtful, her beliefs fresh.
+  The line for "ends well" wants fifty runs and some whose end is in doubt. The other three things asked of
+  the lead on 2026-12-05 (the form with the until, Lookout, the seeds taken out behind her back) are still
+  to come.
+- A walk turned back by something outside the routine is not in the simulator. Her record now holds three
+  such walks on that way, so its range for it is wider from here on.
+- **The simulator is still 0.26.6's** in two things 0.26.7 changed: the 60-tick look before an until ends is
+  gone, and her farm task is nudged to search at once when she knows of a ripe crop (`nudged` 1 and
+  `nudge_saved` 30 on the second run's work). Neither mattered to a work of fixed hours. Both do to the
+  form with the until, and are to be built before that form is scored.

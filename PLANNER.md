@@ -4,7 +4,7 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-05, 15:22 (the simulator scored on test-world runs it had not seen: M3's test-world part; before that, 14:50, Core's 0.26.6 read in the test world).
+Last updated: 2026-12-07, 00:08 (a first day of play on 0.26.7 scored, seven runs of Harvest Time as her routine; three walks turned back with her home mode off, told to Core; before that, 2026-12-05, 15:22, M3's test-world part).
 Before that: 2026-12-05, 11:57 (the lead asked where Design B is written: "Design B in brief" is brought up to date, the simulator's design note says what the names mean, and one wrong reference in it is put right).
 Before that: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
 Before that: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
@@ -658,9 +658,29 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
       Core at 15:21 (`m1796476900000-planner-sim-m3`), no ask.
     - **The scene's top-up** puts new butterflies by the field as each run starts, so crops ripen just as she
       works; `-Ptwtopup=1500` moves that into the gap.
-  - **Next, in this order:** (1) **play on 0.26.6**, the third set and the score that counts: runs of her
-    routines in the lead's world, read through the shifted copy (run `shift_outcomes.py` again first), guesses
-    before; (2) the ranges' low end; (3) set 2's gaps: routines with look_in, wait_until, mark and forget
+  - **Play, a first day (2026-12-07, 00:06;** `planner/sim/play.py`; `planner/step-models.md`, "M3, set 3").
+    The lead ran Harvest Time (the older form, half an hour of fixed work) as her routine for one day shift on
+    0.26.7: seven runs scored, guesses first. **Brier 0.000; the tries' middle 2.0% off the run's length; inside
+    the range of 8 in 10 tries in 4 of 7; put away inside its range in 14 of 14; her steps in 7 of 7.** Seven
+    easy runs: the line wants fifty, and some in doubt.
+    - **Two runs were slow** (1,958 and 1,700 ticks for about 1,000): three walks to the storage room took 4
+      to 5 times their estimate, 17 to 20 plans each, 160 to 242 blocks walked on a 42-block way, her master a
+      few blocks off, her home mode off (the lead's word). Not in the simulator. Told to Core at 00:07
+      (`m1796594840000-planner-play-0267`), as a finding, with a guess at the cause.
+    - **Still asked of the lead (2026-12-05):** the form with the until, run once four to six times
+      (`claude-tmp\planner\harvest-until-done.json`); Lookout two or three times; one run with the seeds
+      taken out of the storage room behind her back, and one after they are put back.
+  - **0.26.7 (Core, 1918695) is in the game and not yet in the simulator:** the 60-tick look before an until
+    ends is gone (the until is checked by glances at once: `until_looks`, `until_glanced`), her farm task is
+    nudged to search when she knows of a ripe crop (`nudged`, `nudge_saved`), she looks around in the
+    background. `play.py` turns the look off for runs after 0.26.6; the nudge is not tried. **Before the form
+    with the until is scored in play: build both in, on test-world folders of 0.26.7 that are read.** Core
+    asked (2026-12-05, 17:56) for the test-world re-read of Harvest Time with 0.26.7, the measures of the
+    0.26.6 read; the reader learns the new fields then. Wanted of Core, not yet asked: her mode (home or
+    following) on the begin line.
+  - **Next, in this order:** (1) the 0.26.7 re-read in the test world, and the simulator taught 0.26.7's
+    way; then **more play**, read through the shifted copy (run `shift_outcomes.py` again first; it moves
+    `crops.bounds` since 2026-12-07), guesses before; (2) the ranges' low end; (3) set 2's gaps: routines with look_in, wait_until, mark and forget
     place, one that fails only some of the time, and a scene that lets her beliefs go stale (asked of Core's
     scene: her kept out of sight of the field between runs); (4) the table by step kind for tries from her
     beliefs; then M4, the verdict.
@@ -1414,7 +1434,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796476900000 on 2026-12-05).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796594850000 on 2026-12-07).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

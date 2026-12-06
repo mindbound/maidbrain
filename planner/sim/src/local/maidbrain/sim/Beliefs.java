@@ -162,7 +162,11 @@ public final class Beliefs {
         // the begin line (0.26.6) says her bag's empty slots; a slot taken as a stack of 64
         b.room = o.has("free") ? num(o, "free", 0).intValue() * 64 : num(o, "room", -1).intValue();
         if (o.has("until_looks")) b.untilLooks = o.get("until_looks").getAsBoolean();
-        if (o.has("master")) b.master = xyz(o.getAsJsonArray("master"));
+        if (o.has("master")) { // a position; or, as the begin line has it from 0.26.7, where she last saw or heard him: at, age, by
+            JsonElement m = o.get("master");
+            if (m.isJsonArray()) b.master = xyz(m.getAsJsonArray());
+            else if (m.isJsonObject() && m.getAsJsonObject().has("at")) b.master = xyz(m.getAsJsonObject().getAsJsonArray("at"));
+        }
         if (o.has("places")) {
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("places").entrySet()) {
                 JsonObject po = e.getValue().getAsJsonObject();

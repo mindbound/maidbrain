@@ -18,8 +18,10 @@ else:
     json.dump({"dx": dx, "dz": dz}, open(off, "w"))
 
 POS = re.compile(r"(^|_)(at|pos|from|to|home|where|spot|centre|center|target)$")
+BOX = re.compile(r"(^|_)(bounds|box|area)$")  # 0.26.7: crops.bounds, [x1, y1, z1, x2, y2, z2]
 TRIPLE = re.compile(r"(-?\d+(?:\.\d+)?)(\s*,\s*)(-?\d+(?:\.\d+)?)(\s*,\s*)(-?\d+(?:\.\d+)?)")
-count = {"lines": 0, "positions moved": 0, "triples in text moved": 0, "three numbers left alone (key)": {}}
+count = {"lines": 0, "positions moved": 0, "boxes moved": 0, "triples in text moved": 0, "three numbers left alone (key)": {},
+         "six numbers left alone (key)": {}}
 
 
 def is_triple(v):
@@ -42,6 +44,12 @@ def walk(v, key=""):
             count["positions moved"] += 1
             return [v[0] + dx, v[1], v[2] + dz]
         count["three numbers left alone (key)"][key] = count["three numbers left alone (key)"].get(key, 0) + 1
+        return v
+    if isinstance(v, list) and len(v) == 6 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v):
+        if BOX.search(key):
+            count["boxes moved"] += 1
+            return [v[0] + dx, v[1], v[2] + dz, v[3] + dx, v[4], v[5] + dz]
+        count["six numbers left alone (key)"][key] = count["six numbers left alone (key)"].get(key, 0) + 1
         return v
     if isinstance(v, dict):
         if set(v) >= {"x", "y", "z"} and all(isinstance(v[k], (int, float)) for k in "xyz"):

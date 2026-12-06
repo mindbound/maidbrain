@@ -298,7 +298,7 @@ the game before the stretch of play that is to test the simulator.
 | M0 | This design is agreed, and the begin line is in a release | The lead; a first begin line read by eye |
 | M1 It runs. **Done 2026-12-05** (`planner/sim/`) | `SimRun`, `SimEnv`, `Beliefs` and every step model exist with stand-in numbers; Harvest Time and the routine with calls run to their end | Given the truth as her beliefs, a try takes the steps her real run took, in order; its lines pass the reader. **Was:** the steps the same in 260 of 272 runs of 32 folders, the 12 others for a container the truth file does not list; the lines pass |
 | M2 It learns. **Done 2026-12-05** | The record is built from her lines, levels mixed by their record | The record's numbers against draft 1 of the step models on the lines of play; this is draft 2. **Was:** a step's ticks within 2.7 for half and 32 for nine in ten, where draft 1, told the pathfinder's estimate, had 1.0 and 19; in the test world, tries with learned numbers within 10% of a run's length in 181 of 208 runs |
-| M3 It is scored. **The test-world part done 2026-12-05** (sets 1 and 2 of section 10, set 2 in part); play on 0.26.6 (set 3) is to come | `Score` over the three sets of section 10 (`planner/sim/m3.py`) | The kill lines; the ranges; a table by step kind |
+| M3 It is scored. **The test-world part done 2026-12-05** (sets 1 and 2 of section 10, set 2 in part). **Set 3, play: a first day scored 2026-12-07** (seven runs on 0.26.7, `planner/sim/play.py`); more is to come | `Score` over the three sets of section 10 (`planner/sim/m3.py`) | The kill lines; the ranges; a table by step kind |
 | M4 The verdict | The verdict in words and as JSON | Read by the lead; then the decision on slice 2 |
 
 ## 13. Slice 2, in brief

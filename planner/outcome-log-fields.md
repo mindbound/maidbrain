@@ -829,6 +829,18 @@ This is a flat test world with scripted walks: it says how the two numbers relat
 that the reader should look at the difference as well as the ratio. It is not a statistic of play, and none is
 fixed from it.
 
+## 0.26.7 (Core, 2026-12-05; commit 1918695; seen in play on 2026-12-07, not yet read in the test world)
+
+| Where | Field | What it is |
+|---|---|---|
+| begin line | `master` | `at`, `age` (ticks since she last saw or heard him), `by` (`sight` or `ear`); absent if she has no track of him. In play: sight in 9 of 9, 1 to 81 ticks old |
+| begin line, Work as line | `crops.bounds`, `crops_end.bounds` | `[x1, y1, z1, x2, y2, z2]`, the box of the crops counted. Two places near one field carry the same box, which says they are one field |
+| begin line | `known`, `in`, `room` at a place | A double chest counts when either half is in the place's reach (the Field's `known` is 1 in play) |
+| Work as line | `nudged`, `nudge_saved` | How often her farm task was set to search at once because she knew of a ripe crop, and the ticks of TLM's wait that were left, summed. In play: 1 and 30 on one work |
+| Work as line with an until | `until_looks`, `until_glanced` | The times the until held and she checked (at 0 ticks now; the 60-tick look of 0.26.6 is gone), and the glances that took. Not yet seen |
+
+The reader does not check these yet. Wanted, not yet asked: her mode (home or following) on the begin line.
+
 ## Examples
 
 A routine's `take`:
