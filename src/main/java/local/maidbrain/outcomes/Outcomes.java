@@ -145,6 +145,8 @@ public final class Outcomes {
         int lastSeq = Integer.MIN_VALUE;
         @Nullable Walk walk;
         int plans, longest, circling, tlm;
+        /** 0.26.8: the times she was set back on her way (SetBack). */
+        int setBack;
         /** 0.24.4: what her navigation did with each path asked of it during the action, for a walk with no plan of hers. */
         final Map<String, Integer> asks = new LinkedHashMap<>();
         double walked;
@@ -1265,6 +1267,12 @@ public final class Outcomes {
         if (a != null) a.circling++;
     }
 
+    /** 0.26.8: she was set back on her way (back within 1.5 blocks of where she was 30 or more ticks before, after having been 2 or more blocks nearer her goal). */
+    public static void setBack(EntityMaid maid) {
+        Act a = OPEN.get(maid.getUUID());
+        if (a != null) a.setBack++;
+    }
+
     // --- the lines -------------------------------------------------------------------------------------------------------
 
     /** Her action under way, for the hooks inside a step. */
@@ -1315,6 +1323,7 @@ public final class Outcomes {
             path.addProperty("longest", a.longest);
             path.addProperty("walked", (int) Math.round(a.walked));
             path.addProperty("circling", a.circling);
+            if (a.setBack > 0) path.addProperty("set_back", a.setBack); // 0.26.8
             if (a.tlm > 0) path.addProperty("tlm", a.tlm);
             o.add("path", path);
             if (a.walk != null) {

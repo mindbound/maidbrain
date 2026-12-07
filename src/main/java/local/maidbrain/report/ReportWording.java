@@ -44,7 +44,8 @@ public final class ReportWording {
     /** Starts history entries for reports in her TLM history; Maid Brain hides these pairs in its conversation view. */
     public static final String MARKER = "[Maid Brain event, not said by your master] ";
     /** Kinds never worded: a dead maid can't speak. */
-    private static final Set<String> NEVER = Set.of("death", "tombstone");
+    /** 0.26.8: also the two notes about her follow mode (advice to her master, best in exact words, and no LLM call). */
+    private static final Set<String> NEVER = Set.of("death", "tombstone", "routine_waits", "walk_set_back");
 
     public record Request(EntityMaid maid, ServerPlayer owner, ReportStore.Entry entry, boolean tools) {
         public Request(EntityMaid maid, ServerPlayer owner, ReportStore.Entry entry) {

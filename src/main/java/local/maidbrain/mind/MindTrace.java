@@ -88,6 +88,8 @@ public final class MindTrace {
         EVENTS.clear();
         FULL.clear();
         FLOWS.clear();
+        ROUNDS.clear();
+        USED.clear();
         PENDING_YOU.clear();
         PENDING_REPORT.clear();
     }
@@ -170,8 +172,70 @@ public final class MindTrace {
                 for (ToolCall c : m.toolCalls()) full.append("→ ").append(c.getFunction().getName()).append(" ").append(c.getFunction().getArguments()).append('\n');
             }
         }
+        String parts; // 0.26.8: by part, and the tool list's size
+        try {
+            parts = " (" + local.maidbrain.context.RequestTrims.parts(maid, messages) + ")";
+            if (cb.needAddTools) {
+                int[] tl = local.maidbrain.context.RequestTrims.toolList(maid);
+                parts += " · tool list " + tl[0] + " tools, " + String.format("%,d", tl[1]) + " characters";
+            }
+        } catch (RuntimeException | LinkageError e) {
+            parts = "";
+        }
+        ROUNDS.merge(cb, 1, Integer::sum);
         add(maid, flow, "request", what, tools, "to " + site + " (" + model + ") · " + messages.size() + " messages (" + history + " not system) · "
-                + full.length() + " characters", full.toString(), () -> diagnostics(maid, what, messages));
+                + full.length() + " characters" + parts, full.toString(), () -> diagnostics(maid, what, messages));
+    }
+
+    /** 0.26.8: each callback's requests so far, and the one whose usage was traced last (an answer may come in twice). */
+    private static final Map<LLMCallback, Integer> ROUNDS = new java.util.WeakHashMap<>(), USED = new java.util.WeakHashMap<>();
+
+    /** 0.26.8: the token usage her LLM site reported with an answer, as a line in her trace and the game log. */
+    public static synchronized void usage(LLMCallback cb, @Nullable String body) {
+        EntityMaid maid = cb.getMaid();
+        if (maid == null) return;
+        String text = usageText(body);
+        if (text == null) return;
+        int round = ROUNDS.getOrDefault(cb, 0);
+        Integer done = USED.get(cb);
+        if (done != null && done == round) return;
+        USED.put(cb, round);
+        add(maid, flow(cb), "usage", text, label(cb), "", null);
+    }
+
+    /**
+     * "49,212 tokens in (31,488 from the cache, 17,724 not), 186 out", from an answer's {@code usage}: DeepSeek's
+     * {@code prompt_cache_hit_tokens} and {@code prompt_cache_miss_tokens}, else OpenAI's
+     * {@code prompt_tokens_details.cached_tokens}; without either, no cache figures. Null without a usage.
+     */
+    @Nullable
+    public static String usageText(@Nullable String body) {
+        if (body == null || body.isBlank()) return null;
+        try {
+            JsonElement root = JsonParser.parseString(body);
+            if (!root.isJsonObject() || !root.getAsJsonObject().has("usage") || !root.getAsJsonObject().get("usage").isJsonObject()) return null;
+            JsonObject u = root.getAsJsonObject().getAsJsonObject("usage");
+            long in = num(u, "prompt_tokens"), out = num(u, "completion_tokens");
+            if (in <= 0 && out <= 0) return null;
+            long hit = -1, miss = -1;
+            if (u.has("prompt_cache_hit_tokens") || u.has("prompt_cache_miss_tokens")) {
+                hit = num(u, "prompt_cache_hit_tokens");
+                miss = u.has("prompt_cache_miss_tokens") ? num(u, "prompt_cache_miss_tokens") : Math.max(0, in - hit);
+            } else if (u.has("prompt_tokens_details") && u.get("prompt_tokens_details").isJsonObject()
+                    && u.getAsJsonObject("prompt_tokens_details").has("cached_tokens")) {
+                hit = num(u.getAsJsonObject("prompt_tokens_details"), "cached_tokens");
+                miss = Math.max(0, in - hit);
+            }
+            String cache = hit < 0 ? " (no cache figures)" : " (" + String.format("%,d", hit) + " from the cache, " + String.format("%,d", miss) + " not)";
+            return String.format("%,d", in) + " tokens in" + cache + ", " + String.format("%,d", out) + " out";
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static long num(JsonObject o, String key) {
+        JsonElement e = o.get(key);
+        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsLong() : 0;
     }
 
     /** A request's message longer than this is cut in the game log. */

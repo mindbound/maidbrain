@@ -108,7 +108,8 @@ class H(BaseHTTPRequestHandler):
             reply = f"Dinner at seven, understood! I'll set the table early. (reply {n})"
         out = {"id": f"stub-{n}", "object": "chat.completion", "created": int(time.time()), "model": req.get("model", "stub"),
                "choices": [{"index": 0, "message": {"role": "assistant", "content": reply if diary else reply + "---" + reply}, "finish_reason": "stop"}],
-               "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150}}
+               # 0.26.8: DeepSeek's cache figures, for the Mind trace's usage line
+               "usage": {"prompt_tokens": 120, "completion_tokens": 30, "total_tokens": 150, "prompt_cache_hit_tokens": 96, "prompt_cache_miss_tokens": 24}}
         data = json.dumps(out).encode()
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')

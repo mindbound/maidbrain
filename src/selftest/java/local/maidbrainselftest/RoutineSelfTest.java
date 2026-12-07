@@ -131,6 +131,7 @@ final class RoutineSelfTest {
         aya.getMaidInv().setStackInSlot(0, new ItemStack(Items.WHEAT_SEEDS, 8));
         aya.setFavorability(384); // level 3: her 9 × 9 grid
         MaidBrainConfig.ROUTINE_RESTART_SECONDS.set(1);
+        MaidBrainConfig.ROUTINE_FOLLOW_WAITS.set(false); // 0.26.8: Aya follows her master here; FollowSelfTest has it on
     }
 
     static long now() {
@@ -841,6 +842,7 @@ final class RoutineSelfTest {
         RoutineEditorSelfTest.steps(u); // 0.26.4: the editor's parts, sharing between worlds
         BeginSelfTest.steps(u); // 0.26.6: the begin line, until looks around, cuts, the lead walk
         CoverageSelfTest.steps(u); // 0.26.7: looking around in the background, the farm-search nudge, double chests, crop bounds, master
+        FollowSelfTest.steps(u); // 0.26.8: her routine task waits while she follows, set back on her way, the shift line
         return u;
     }
 

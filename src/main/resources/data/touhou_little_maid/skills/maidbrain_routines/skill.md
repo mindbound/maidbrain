@@ -15,7 +15,7 @@ them too, with `routine_draft`. Every routine belongs to the household (your mas
 
 Run one with `routine_run`: `how = "once"` makes it an errand (it waits behind the errand you're on; your master hears
 how it went), `how = "as my task"` makes Routine your task, so you run it over and over in your work shift, 10
-seconds apart. An errand from your master, getting to safety, being sat down or the end of your shift pause it; you
+seconds apart; it waits while you follow your master, and starts once he has you stay home. An errand from your master, getting to safety, being sat down or the end of your shift pause it; you
 pick up where you were (a Stay, Wait until or Work as you were in the middle of goes on where it began: you walk back
 there first, and it takes the time it had left).
 

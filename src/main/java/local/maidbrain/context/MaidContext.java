@@ -51,6 +51,8 @@ public final class MaidContext {
         }
         if (local.maidbrain.senses.Events.enabled()) // 0.21.0: her recent events
             register.registerContext(CATEGORY, item("maidbrain_events", "What she noticed lately", local.maidbrain.senses.Events::lately));
+        if (MaidBrainConfig.CONTEXT_SELF_TALK_HEARD.get() && local.maidbrain.server.SelfTalkLines.installed()) // 0.26.8
+            register.registerContext(CATEGORY, item("maidbrain_self_talk", "Her self-talk", m -> SELF_TALK_HEARD));
 
         if (MaidBrainConfig.CONTEXT_PERSONALITY.get() && ModList.get().isLoaded(PersonalityContext.MOD_ID)) {
             String why = PersonalityContext.whyNot();
@@ -59,6 +61,13 @@ public final class MaidContext {
         }
         PackContext.register(register);
     }
+
+    /**
+     * 0.26.8, with Maid Self-Talk: whether her master hears her self-talk. Self-Talk's own prompt asks, with her master
+     * near, for what she'd think and now and then mutter under her breath, and alone, for what she'd say out loud; the
+     * game shows both as her bubbles. Claude's choice, the user having left it open (2026-12-07): heard when he's near.
+     */
+    public static final String SELF_TALK_HEARD = "what she says to herself (in <maid-self-chat>) is muttered half aloud; her master hears it when he's near";
 
     /** Whether the Personality line is registered (for the promptInject notice's wording). */
     public static volatile boolean personalityActive;
@@ -182,6 +191,7 @@ public final class MaidContext {
             case "maidbrain_place" -> place(maid);
             case "maidbrain_hazards" -> local.maidbrain.senses.Hazards.nearby(maid);
             case "maidbrain_events" -> local.maidbrain.senses.Events.lately(maid);
+            case "maidbrain_self_talk" -> SELF_TALK_HEARD;
             default -> throw new IllegalArgumentException(key);
         };
     }

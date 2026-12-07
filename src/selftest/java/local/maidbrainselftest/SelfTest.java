@@ -828,6 +828,7 @@ public final class SelfTest {
             ContextSelfTest.run(server);
             WeatherSelfTest.run(server);
             LanguageSelfTest.run(server);
+            RequestsSelfTest.run(server); // 0.26.8
             SeatSelfTest.run(server); // 0.17.5
             ItemIndexSelfTest.run(); // 0.17.7
             BlockKindsSelfTest.run(server); // 0.17.9

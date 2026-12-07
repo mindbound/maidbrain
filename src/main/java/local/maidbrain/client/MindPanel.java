@@ -359,6 +359,7 @@ final class MindPanel {
     private void event(Payloads.MindEvent e, boolean starter, long group, boolean opened, List<Row> out, int w) {
             boolean show = opened || details;
             if (e.kind().equals("request") && !show && !starter && e.text().equals("chat")) return; // an ordinary chat request: only when opened
+            if (e.kind().equals("usage") && !show) return; // 0.26.8: the tokens her site counted, only when opened
             String glyph;
             int gc, tc;
             String text;
@@ -368,6 +369,7 @@ final class MindPanel {
                 case "request" -> { glyph = "→"; gc = GREY; tc = GREY; text = "asked her site: " + e.text() + " (" + e.note() + ")"; }
                 case "call" -> { glyph = "→"; gc = tc = CYAN; text = e.text(); }
                 case "result" -> { glyph = "←"; gc = tc = GREY; text = e.text(); indent = 1; }
+                case "usage" -> { glyph = "←"; gc = tc = GREY; text = "her site counted " + e.text() + (e.note().isEmpty() ? "" : ", for the " + e.note()); indent = 1; }
                 case "said" -> { glyph = "«"; gc = PINK; tc = TEXT; text = maidName + ": “" + e.text() + "”"; }
                 case "self" -> { glyph = "«"; gc = tc = LAV; text = maidName + ", to herself: “" + e.text() + "”"; }
                 case "report" -> { // 0.21.4: ⚠ for alarms, ✉ for news (the report's kind is the entry's note)

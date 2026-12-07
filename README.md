@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.7-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.8-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -216,6 +216,10 @@ Maid Brain adds to both through TLM's own extension API, in plain words:
   injection gave her, but in each message's context rather than written into her persona, so with Personality's
   `promptInject = false` (in `config/touhou_little_maid_personality-common.toml`) her persona stays clean and a persona
   file can apply again. The **Notices** section says so while `promptInject` is on.
+- **Her self-talk** (0.26.8, with Maid Self-Talk installed): *what she says to herself (in `<maid-self-chat>`) is
+  muttered half aloud; her master hears it when he's near*. Self-Talk's own prompt asks her, with you near, for what
+  she'd think and now and then mutter under her breath, and alone for what she'd say out loud, and the game shows both
+  as her bubbles; this tells her you may have heard it. Setting `context.selfTalkHeard`.
 - **Season** (with Ecliptic Seasons): *Season* ("mid spring (solar term Spring equinox, day 1 of 7)").
 - **Weather** (0.17.1, TLM's own *Weather* line, rewritten): her sense of the weather where she is, instead of TLM's
   world-wide sunny, raining or thundering. With Create: Atmospherics it reads Atmospherics' regional weather at her spot
@@ -244,6 +248,20 @@ Each value is computed when TLM builds the request; anything that can't be read 
 breaking the chat. Only the newest message carries the block (TLM doesn't keep it in her history), so it adds roughly
 100 to 300 tokens per request, most of it Personality's text, about what Personality's own injection added. Each part
 can be switched off (*Settings*).
+
+**Keeping each request lean (0.26.8).** A chat sent about 49,500 tokens in your save, seven tenths of it old
+conversation (the analysis: [her LLM requests](https://claude.ai/artifact/WDP7CucBHff4DMPKYcqT11)). Two trims, in the
+request only (TLM's history and Self-Talk's archive stay whole):
+- Self-Talk's lines go in only from as far back as her TLM history reaches (TLM keeps her last 512 messages). Self-Talk
+  merges all its kept lines, up to 512, into every chat and self-talk request; the ones from before her oldest message
+  (116 of 203 in your save, about 6,200 tokens) went in as a block of their own, growing with every line. Her journal covers
+  those days. Setting `requests.selfTalkWithinHistory`.
+- A tool's result further back than 128 messages goes as a stub: *(earlier result of look_around, 770 characters:
+  left out to keep this short)*. Her own words about it stay; results of 200 characters or less stay whole. About
+  5,000 tokens in your save. Setting `requests.toolResultsWhole` (0: every result whole).
+
+With both, a chat comes to about 38,000 tokens and stays there. The Mind tab and the game log tell what each request
+carried and what your LLM site counted (*The Mind tab*).
 
 ## Skills
 
@@ -504,7 +522,19 @@ next starts. While she's on an errand:
   TLM Personality's follow movement (its `[maid] followOptimization`, on by default) makes her jump a gap toward you
   whenever you're more than 3 blocks away, on an errand too. With a ditch between her and you, she can go back and forth
   for minutes: at the Field's corner on 2026-12-06 her way to the storage room took four to five times as long, three
-  times in two runs (your decision: home mode for such work, nothing changed in Maid Brain).
+  times in two runs (your decision: home mode for such work; follow mode itself is left as it is). Since 0.26.8 (your
+  decision, 2026-12-07):
+  - **her routine as her task waits while she follows you** (`routines.taskWaitsWhileFollowing`, on): she tells you once
+    ("Her routine "Harvest Time" waits while she follows you: set her to Stay home and she starts on it"), and starts, or
+    picks up where a switch to follow mode paused it, as soon as she stays home. Besides the jumps, in follow mode
+    TLM's following takes her back to you between runs (from about 12 blocks with Personality's return distance of 14;
+    teleported from about 16). Making it her routine in the editor says so there instead;
+  - **Run once** in the editor, while she follows you and Personality's follow movement is on, adds a line saying she
+    may be set back toward you on her way;
+  - **set back on her way**: on a walk of an errand, she's back within 1.5 blocks of where she was at least 30 ticks
+    before, after having been 2 or more blocks nearer where she's going: progress lost. At the third time in one errand (a routine run is one), she tells
+    you once: "On her way to storage room, she keeps being set back (3 times, near 45, 66, 8)", with the likely reason
+    when she follows you. Her trace notes each, and the outcome log counts them (`path.set_back`).
 
 You hear how it went as a report (in her conversation, as a toast, worded in her voice with `wording.errands`, and into
 her journal): arrived (to stay, and until when), done ("Went to the storeroom and came back", "Brought you 2 Bread and 1
@@ -930,8 +960,11 @@ that started it (your message, a report, an errand, her talking to herself), eve
 » your message, → her tool calls (the tool and its arguments in words: "go_to_place · Beach · return · look around"),
 ← what they returned, « her words, ⚠ and ✉ reports (alarms and news) and their wording, ● errands asked, ✕ what went wrong (a failed request,
 a tool call written out as text). A click on a line's time (▸) opens that conversation: everything in full, the
-requests to her LLM site (what for, whether tools were offered, how many messages), the raw data (a call's JSON and
-id), and "show the whole request": exactly what was sent (her character setting, the summary, her history, your
+requests to her LLM site (what for, whether tools were offered, how many messages; with Details, since 0.26.8, its
+characters by part: "system 9,512, history 82,700, Self-Talk lines 24,314 (87; 116 older left out), newest 10,020" and
+the tool list's size, "34 tools, 30,860 characters"), what your LLM site counted for each answer (0.26.8: "her site
+counted 49,212 tokens in (31,488 from the cache, 17,724 not), 186 out, for the chat", from DeepSeek's cache figures, or
+OpenAI's), the raw data (a call's JSON and id), and "show the whole request": exactly what was sent (her character setting, the summary, her history, your
 message with its context), with "back to the trace". Kept in memory: her last 80 events and the whole of her last 8
 requests, gone when the game closes. Ordinary chat requests show only when opened or with Details.
 
@@ -1095,6 +1128,8 @@ process, a stage every `cropStageTicks`, 5,000, until she learns the real rates)
 it holds, of how much it matters to what she's doing times the chance it has changed, plus how long it's gone unseen
 (active perception; the design is in *Her own initiative: plan and technical overview*, section Attention). A glance
 costs about 0.1 ms, one in three aimed costs nothing more, and her head doesn't turn: it's her attention, not a show.
+0.26.8, for trying in game (your idea, meant to go again later): `senses.aimTurnsHead` (off) turns her head the way an
+aimed glance looks, over a few ticks; her task or you may turn it back.
 `0` for `coverTask` or `coverIdle` turns aimed glances off then. The deliberate look_around (and a routine's Look
 around) stays as it was; it's meant to become her "full look" later, with what she sees described by her AI.
 
@@ -1378,7 +1413,8 @@ Planner on 2026-11-29).
   a place and the Take there are one `take`, as a routine's Take is. `in` is the id of its errand or run, `line` its
   line in the routine. Each has `place`, `dim`, `at` and `path` (`plans` her pathfinder made, the `longest` in blocks,
   blocks `walked`, not counting a jump such as a teleport, `circling`; 0.24.3: `tlm`, how often TLM's pathfinder planned
-  her walk instead, a ship on the way or her own pathfinder off, only when it did), and as fits:
+  her walk instead, a ship on the way or her own pathfinder off, only when it did; 0.26.8: `set_back`, the times she was
+  set back on her way, only when she was), and as fits:
   - `master` (0.24.3, only when she saw her master during the step, from her sight alone): `seen` (ticks she had him in
     sight, as her recent events count "seen now"; 0.25.2: at most the step's `ticks`, where it could be a tick or two
     over) and `nearest` (the nearest she saw him, in blocks).
@@ -1467,6 +1503,8 @@ then kept in memory as they're written (those of the last `outcomes.trackDays` g
   happened, importance 2, or 3 when a run failed or stopped. The same words go at the end of the shift-over report (on
   the all-day schedule, a "Dusk" report of its own), so she puts them in her own words and they reach her chat history;
   her diary, written right after, has them. Routines run once and plain errands aren't in it: each has its own report.
+  0.26.8 (Planner's find: Day 68 had two slow runs, the line named one): with two or more unusually long runs, it names
+  each, slowest first ("2 took longer: 1.6 min (her way 249 blocks longer) and 85 s").
 
   ```
   Day shift: the routine "Harvest the Field" as her task: 14 runs done (usually 2.0 min), 1 failed at 14:00 at "store all Wheat at shed": there was no room for it at shed, one took 3.3 min: her way was 100 blocks longer; stored 420 Wheat.
@@ -1541,7 +1579,10 @@ In game: *Mods → Maid Brain → Config*, or the files:
   remembered for when you're offline; or a Minecraft language code such as `en_us`, or `off`; Self-Talk's own
   `selfTalkLanguage` should match; since 0.20.1 a request whose last message is in Chinese characters (Self-Talk's
   prompts) also gets a short reply-language reminder at its end, unless the language is Chinese; takes effect at once), `context.reportHours` (12: how long her latest report counts as news, in game
-  hours), `context.sight` (on, 0.19.0: *Where she is* and *Hazards she's seen nearby*, with `senses.blockSight` on). The other `context` settings are read at startup (TLM registers context once), so they take a restart.
+  hours), `context.sight` (on, 0.19.0: *Where she is* and *Hazards she's seen nearby*, with `senses.blockSight` on), `context.selfTalkHeard` (on, 0.26.8: with Self-Talk, *Her self-talk*). The other `context` settings are read at startup (TLM registers context once), so they take a restart.
+  `requests.selfTalkWithinHistory` (on, 0.26.8: Self-Talk's lines in a request only from as far back as her TLM history
+  reaches), `requests.toolResultsWhole` (128: tool results further back in a request go as a stub; 0: all whole);
+  both take effect at once.
   `crank.*` (with Create): `priority` (5), `centerSearchRadius` and `maidSearchRadius` (0: her home or follow radius,
   and the reach radius), `reachRadius` (4), `claimsBeforehand` (on), `randomWalk` (on), `itemFrameInteraction` (on),
   `bubbleInterval` (600 ticks), `operationInterval` (8 ticks), `operationDuration` (10 ticks), `baseStress` (256 SU),
@@ -1956,7 +1997,7 @@ PC can't build.
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
   result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.26.6): 175 of 175**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.8): 176 of 176**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -1964,6 +2005,18 @@ PC can't build.
 
 ## Versions
 
+- **0.26.8** (2026-12-07; your choices at 00:33 and 10:18): from Day 68's finding (Personality's follow jumps set her
+  back at the Field's corner while she followed you; see *Errands and places*): **her routine task waits while she
+  follows you** (`routines.taskWaitsWhileFollowing`, on: she says so once and starts once you have her stay home),
+  **Run once says** a run may go astray in follow mode while Personality's follow jumps are on, and a **set-back
+  watch**: a walk on which she loses ground she had made three times in one errand is reported once, and
+  `path.set_back` in the outcome log counts them. **The shift line names every slow run**, slowest first (Planner's
+  find: Day 68 had two, the line named one). **Lean requests** (the token analysis of the day): Self-Talk's lines go in
+  only from as far back as her history reaches, a tool's result further back than 128 messages as a short stub, and
+  the Mind trace says what each request carried and what your LLM site counted, the cache's share included (see
+  *Keeping each request lean*); **her self-talk heard**: a line in her context tells her you hear it when you're near.
+  For trying in game, `senses.aimTurnsHead` (off) turns her head where her aimed glances look. Full self-test 1335 of
+  1335; client test 176 of 176.
 - **0.26.7** (2026-12-05, your plan of 16:34: "the plan looks good"): **looking around in the background** (see *Looking
   around in the background*): one passive glance in three is aimed where a look is worth most (the ways she hasn't
   looked lately, and during a Work as where her crops have likely ripened), so every way is seen within 60 ticks while
@@ -2675,6 +2728,13 @@ From the first planning chat (2026-11-20), all open:
 - Links that tie chatting to things in the pack that have no single-player use yet, such as Create Interoperable's
   telephones or CC: Computer Energistics' radios, with online/offline status and a maid picking up the call, building
   on the always-on direct link of 0.1.
+
+From the token analysis (2026-12-07, [her LLM requests](https://claude.ai/artifact/WDP7CucBHff4DMPKYcqT11)), left open:
+
+- Routine and shift-end reports kept out of her chat history (they're in her journal): she would remember about a
+  quarter further back of your talk, but not telling you each routine's result. Your call.
+- A history start that stays put and moves in steps, so DeepSeek's cache can serve most of each request: worth it only
+  if the Mind trace's usage lines show few tokens from the cache, and the cents matter.
 
 ## License
 

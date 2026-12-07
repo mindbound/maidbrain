@@ -736,6 +736,10 @@ public final class BlockSight {
         if (aimed != null) {
             yaw = aimed;
             pitch = 0;
+            if (MaidBrainConfig.AIM_TURNS_HEAD.get()) { // 0.26.8, the user's temporary switch: her head turns that way too
+                double r = Math.toRadians(aimed);
+                maid.getLookControl().setLookAt(maid.getX() - Math.sin(r) * 8, maid.getEyeY(), maid.getZ() + Math.cos(r) * 8);
+            }
         }
         Trace trace = SightShow.watched(maid) ? new Trace() : null;
         List<Look> seen = glance(maid, yaw, pitch, true, trace);

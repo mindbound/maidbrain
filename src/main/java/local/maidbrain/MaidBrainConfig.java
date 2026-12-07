@@ -24,6 +24,7 @@ public final class MaidBrainConfig {
     public static final ModConfigSpec.IntValue ERRAND_TRAVEL_MINUTES, ERRAND_STAY_HOURS, CONTEXT_PLACES;
     /** 0.17.0: routines. */
     public static final ModConfigSpec.BooleanValue ROUTINES;
+    public static final ModConfigSpec.BooleanValue ROUTINE_FOLLOW_WAITS; // 0.26.8
     public static final ModConfigSpec.IntValue ROUTINE_ROUNDS, ROUTINE_ACTIONS, ROUTINE_VALUES, ROUTINE_RESTART_SECONDS;
     public static final ModConfigSpec.IntValue CONTAINER_RADIUS, CONTAINER_HEIGHT, CONTAINER_MAX;
     public static final ModConfigSpec.BooleanValue MAP_WAYPOINTS;
@@ -40,6 +41,7 @@ public final class MaidBrainConfig {
     public static final ModConfigSpec.BooleanValue BLOCK_SIGHT, GLANCES;
     public static final ModConfigSpec.IntValue GLANCE_TICKS, RAYS_PER_BLOCK, RAYS_PER_GLANCE, BLOCK_MEMORY, FADE_TICKS, RECHECK_TICKS;
     public static final ModConfigSpec.IntValue COVER_TASK, COVER_IDLE, AIM_EVERY, CROP_STAGE_TICKS; // 0.26.7
+    public static final ModConfigSpec.BooleanValue AIM_TURNS_HEAD; // 0.26.8, temporary
     /** 0.20.0: her passive glances take in creatures; threats come from what she has seen (off: the old scan through walls). */
     public static final ModConfigSpec.BooleanValue CREATURE_GLANCES, THREATS_FROM_SIGHT, RECENT_EVENTS, HEARING;
     /** 0.23.0: the senses recording. */
@@ -68,6 +70,9 @@ public final class MaidBrainConfig {
     public static final ModConfigSpec.IntValue HAZARD_COOLDOWN;
     /** 0.19.0: her context gets what she sees: where she is and hazards in sight. */
     public static final ModConfigSpec.BooleanValue CONTEXT_SIGHT;
+    public static final ModConfigSpec.BooleanValue CONTEXT_SELF_TALK_HEARD;
+    public static final ModConfigSpec.BooleanValue SELF_TALK_WINDOW;
+    public static final ModConfigSpec.IntValue OLD_TOOL_RESULTS;
     public static final ModConfigSpec.BooleanValue CONTEXT;
     public static final ModConfigSpec.BooleanValue CONTEXT_PERSONALITY;
     public static final ModConfigSpec.BooleanValue CONTEXT_PACK;
@@ -179,6 +184,22 @@ public final class MaidBrainConfig {
                 .comment("0.19.0: with senses.blockSight on, two more lines: where she is (\"a small room, windows to the north\", \"a cave\",",
                         "\"outdoors, water to the east\") and hazards in her sight now (fire, infection, armed explosives...). Read at startup.")
                 .define("sight", true);
+        CONTEXT_SELF_TALK_HEARD = common
+                .comment("0.26.8: with Maid Self-Talk installed, one more line: her self-talk (the lines marked <maid-self-chat>) is muttered",
+                        "half aloud, so her master hears it when he's near. Read at startup.")
+                .define("selfTalkHeard", true);
+        common.pop();
+        common.comment("0.26.8: what goes into each request to her LLM site, kept lean (the request only: what TLM and Self-Talk keep",
+                "stays whole).").push("requests");
+        SELF_TALK_WINDOW = common
+                .comment("With Maid Self-Talk installed: its lines go in only from as far back as her TLM history reaches (TLM keeps her",
+                        "last 512 messages). Older lines, which Self-Talk would put in as a block before them, stay out; her journal",
+                        "covers those days.")
+                .define("selfTalkWithinHistory", true);
+        OLD_TOOL_RESULTS = common
+                .comment("A tool's result further back in a request than this many messages goes as a short stub naming the tool and",
+                        "its length, when it's longer than 200 characters (her own words about it stay). 0: every result whole.")
+                .defineInRange("toolResultsWhole", 128, 0, 4096);
         common.pop();
         common.comment("Her journal: one per maid, in the world's data/maidbrain/journal/<her uuid>.jsonl (plain text, only ever added",
                 "to). Written by Maid Brain's sensors (what she reports), by her AI (the journal_write tool) and by her end-of-day",
@@ -291,6 +312,9 @@ public final class MaidBrainConfig {
         AIM_EVERY = common.comment("0.26.7: one passive glance in this many may be aimed (the others go where her head points).").defineInRange("aimEvery", 3, 1, 10);
         CROP_STAGE_TICKS = common.comment("0.26.7: her guess at a crop's ticks per growth stage, for where to look while she works (until she learns it).")
                 .defineInRange("cropStageTicks", 5000, 100, 72000);
+        AIM_TURNS_HEAD = common.comment("0.26.8, temporary (to see in game whether it looks natural): an aimed passive glance also turns her head that",
+                "way, through her look control, over a few ticks (her task or her master may turn it back). Off: she looks without turning.")
+                .define("aimTurnsHead", false);
         RAYS_PER_BLOCK = common.comment("Lines from her eyes she tries to each block (to the faces turned towards her), until one gets through.")
                 .defineInRange("raysPerBlock", 3, 1, 6);
         RAYS_PER_GLANCE = common.comment("Most lines per glance; the nearest and most central blocks first, the rest wait for her next glance.")
@@ -328,6 +352,10 @@ public final class MaidBrainConfig {
         ROUTINE_VALUES = common.comment("Most value pieces worked out in one tick (the rest waits for the next tick).").defineInRange("valuesPerTick", 200, 50, 5000);
         ROUTINE_RESTART_SECONDS = common.comment("As her task: seconds between the end of one run and the start of the next.")
                 .defineInRange("restartSeconds", 10, 1, 3600);
+        ROUTINE_FOLLOW_WAITS = common.comment("0.26.8 (the user's decision): her routine as her task waits while she follows you (home mode off): between",
+                "runs Touhou Little Maid's following takes her back to you, and Touhou Little Maid Personality's follow movement can set her",
+                "back on her way. She tells you once; set her to Stay home and she starts. Off: she runs it in follow mode too.")
+                .define("taskWaitsWhileFollowing", true);
         common.pop();
         common.comment("The outcome log (0.24.0, roadmap step 12): Maid Brain counts how her errands, routine runs and their steps turn",
                 "out, one line each in data/maidbrain/outcomes/<her uuid>.jsonl in the world. Since 0.25.0 she sees what it adds up to:",

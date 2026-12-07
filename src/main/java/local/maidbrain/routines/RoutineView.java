@@ -186,6 +186,7 @@ public final class RoutineView {
                     case QUEUED -> her + " runs \"" + e.name() + "\" once after what she's doing (" + t.position() + " in line).";
                     case REFUSED -> her + " can't run it now: " + mine(t.detail()) + ".";
                 };
+                if (t.how() != Errands.How.REFUSED) text += followNote(maid); // 0.26.8
                 result(player, maid, e.name(), t.how() != Errands.How.REFUSED, text, List.of());
             }
             case MAKE_TASK -> {
@@ -196,7 +197,12 @@ public final class RoutineView {
                 }
                 Runner.setTaskRoutine(maid, e.name());
                 if (!Runner.onTask(maid)) maid.setTask(RoutineTools.taskInstance());
-                result(player, maid, e.name(), true, "\"" + e.name() + "\" is " + her + "'s routine now: she runs it over and over in her work shift.", List.of());
+                String waits = "";
+                if (Runner.waitsWhileFollowing(maid)) { // 0.26.8: said here, so no report says it again
+                    Runner.toldWaiting(maid);
+                    waits = " She's following you, so it waits: set her to Stay home and she starts.";
+                }
+                result(player, maid, e.name(), true, "\"" + e.name() + "\" is " + her + "'s routine now: she runs it over and over in her work shift." + waits, List.of());
             }
             case STOP -> { // 0.17.3: the same stop as her cancel_errand "routine" (Idle also in a Work as step)
                 local.maidbrain.outcomes.Outcomes.endBy(maid, "master", "stop"); // 0.24.0
@@ -313,4 +319,15 @@ public final class RoutineView {
     public static boolean enabled() {
         return MaidBrainConfig.ROUTINES.get();
     }
+
+    /**
+     * 0.26.8: for Run once while she follows her master and Touhou Little Maid Personality's follow movement is on: it jumps
+     * a following maid over gaps toward her master, also on her way somewhere ("" otherwise).
+     */
+    static String followNote(EntityMaid maid) {
+        if (local.maidbrain.routines.WorkAs.realHomeMode(maid) || !Boolean.TRUE.equals(local.maidbrain.server.Alerts.followJumps.get())) return "";
+        return " She's following you: on her way she may be set back toward you (Touhou Little Maid Personality's follow movement jumps"
+                + " a following maid over gaps toward you). For work around the home, set her to Stay home first.";
+    }
+
 }

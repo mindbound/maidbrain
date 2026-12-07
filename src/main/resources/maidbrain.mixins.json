@@ -9,6 +9,7 @@
     "crank.KineticBlockEntityMixin",
     "crank.ItemFrameMixin",
     "seat.SeatBlockMixin",
+    "selftalk.SelfTalkHistoryAssemblerMixin",
     "tlm.UserPromptContextsMixin",
     "tlm.LLMCallbackMixin",
     "tlm.LLMOpenAIClientMindMixin",

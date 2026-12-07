@@ -22,7 +22,14 @@ public final class MaidBrainMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.startsWith("local.maidbrain.mixin.seat.")) return local.maidbrain.create.SeatSupport.active(); // 0.17.5
+        if (mixinClassName.startsWith("local.maidbrain.mixin.selftalk.")) return selfTalk(); // 0.26.8
         return !mixinClassName.startsWith("local.maidbrain.mixin.crank.") || CrankSupport.active();
+    }
+
+    /** 0.26.8: Maid Self-Talk installed (its mixins target its classes). */
+    static boolean selfTalk() {
+        net.neoforged.fml.loading.LoadingModList mods = net.neoforged.fml.loading.LoadingModList.get();
+        return mods != null && mods.getModFileById("maid_self_talk") != null;
     }
 
     @Override public String getRefMapperConfig() { return null; }

@@ -24,7 +24,12 @@ public final class Alerts {
     public static final String PROMPT_INJECT = "personality_prompt_inject";
 
     /** Personality's {@code ai.promptInject} as loaded now; null when Personality or the value isn't there. A seam for the self-test. */
-    public static Supplier<Boolean> promptInject = Alerts::readPromptInject;
+    public static Supplier<Boolean> promptInject = () -> readBool("ai.promptInject");
+    /**
+     * 0.26.8: Personality's {@code maid.followOptimization} (its follow movement: among other things it makes a maid in
+     * follow mode jump gaps toward her master, also on an errand); null when Personality or the value isn't there. A seam.
+     */
+    public static Supplier<Boolean> followJumps = () -> readBool("maid.followOptimization");
 
     private Alerts() {}
 
@@ -54,12 +59,12 @@ public final class Alerts {
     public static Supplier<String> crankWhyNot = () -> local.maidbrain.create.CrankSupport.noCreate() ? null : local.maidbrain.create.CrankSupport.whyNot();
 
     @Nullable
-    static Boolean readPromptInject() {
+    static Boolean readBool(String path) {
         if (!ModList.get().isLoaded(PERSONALITY)) return null;
         try {
             for (ModConfig config : ModConfigs.getModConfigs(PERSONALITY)) {
                 if (config.getType() != ModConfig.Type.COMMON || config.getLoadedConfig() == null) continue;
-                Object value = config.getLoadedConfig().config().get("ai.promptInject");
+                Object value = config.getLoadedConfig().config().get(path);
                 if (value instanceof Boolean b) return b;
             }
         } catch (RuntimeException | LinkageError e) {

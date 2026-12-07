@@ -1082,6 +1082,7 @@ public final class Errands {
         }
         double flat = Math.sqrt(dx * dx + dz * dz);
         if (flat <= arrive && Math.abs(dy) <= 3) return Walk.ARRIVED;
+        if (entity == null && !WorldTools.SAFETY.equals(e.kind)) SetBack.watch(maid, e, pos, now); // 0.26.8
         Brain<EntityMaid> brain = maid.getBrain();
         // 0.26.0 (Planner's find in the test world: 9 of 27 walks from the Field to the bunker started 19 to 41 ticks
         // slow): a walk target that isn't her errand's (TLM's walk back into her home area at 0.3, set as her brain is

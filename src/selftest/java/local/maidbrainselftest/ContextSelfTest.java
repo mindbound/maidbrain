@@ -62,13 +62,16 @@ final class ContextSelfTest {
             SelfTest.spawned.add(ran);
             List<String> line = GameContextRegister.getContext(MaidContext.CATEGORY, ran);
             boolean mca = net.neoforged.fml.ModList.get().isLoaded("mca");
+            boolean selfTalk = local.maidbrain.server.SelfTalkLines.installed(); // 0.26.8: her self-talk heard
+            int st = selfTalk ? 1 : 0;
             check("context: Maid Brain's category registered with TLM: food, favorability, threats, latest report, where she is, hazards she's seen (0.19.0), "
-                            + "what she noticed lately (0.21.0)" + (mca ? ", her master (with MCA)" : ""),
-                    line.size() == (mca ? 8 : 7) && line.get(0).startsWith("- Food she carries: ") && line.get(1).startsWith("- Favorability: ")
+                            + "what she noticed lately (0.21.0)" + (selfTalk ? ", her self-talk (0.26.8, with Self-Talk)" : "") + (mca ? ", her master (with MCA)" : ""),
+                    line.size() == (mca ? 8 : 7) + st && line.get(0).startsWith("- Food she carries: ") && line.get(1).startsWith("- Favorability: ")
                             && line.get(2).startsWith("- Threats near her: ") && line.get(3).startsWith("- Her latest report: ")
                             && line.get(4).startsWith("- Where she is: ") && line.get(5).equals("- Hazards she's seen nearby: none")
                             && line.get(6).equals("- What she noticed lately: nothing lately")
-                            && (!mca || line.get(7).startsWith("- Her master: ")), line);
+                            && (!selfTalk || line.get(7).equals("- Her self-talk: " + MaidContext.SELF_TALK_HEARD))
+                            && (!mca || line.get(7 + st).startsWith("- Her master: ")), line);
             String message = UserPromptContexts.addContext(ran, "Hello");
             check("context: in the <context> block TLM puts before her message",
                     message.startsWith("<context>") && message.contains("- Food she carries: nothing to heal with")

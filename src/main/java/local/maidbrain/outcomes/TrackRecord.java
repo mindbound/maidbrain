@@ -686,13 +686,28 @@ public final class TrackRecord {
             }
             if (cancelled > 0) parts.add(cancelled + " cancelled");
             if (slowest != null && usual.size() >= 6 && active(slowest) > factor * usualT && active(slowest) - usualT >= 200) {
-                long w = num(slowest, "walked_sum");
                 List<Long> ws = new ArrayList<>();
                 for (JsonObject o : lines)
                     if ("run".equals(str(o, "kind")) && e.getKey().equals(str(o, "routine")) && "done".equals(str(o, "outcome"))) ws.add(num(o, "walked_sum"));
                 long usualW = median(ws);
-                String way = w > factor * Math.max(usualW, 1) && w - usualW >= 10 ? ": her way was " + (w - usualW) + " blocks longer" : "";
-                parts.add("one took " + duration(active(slowest)) + way);
+                // 0.26.8 (Planner's find, Day 68: two slow runs, the line named one): every done run that took unusually long,
+                // slowest first
+                List<JsonObject> slow = new ArrayList<>();
+                for (JsonObject o : runs)
+                    if ("done".equals(str(o, "outcome")) && active(o) > factor * usualT && active(o) - usualT >= 200) slow.add(o);
+                slow.sort((a, b) -> Long.compare(active(b), active(a)));
+                if (slow.size() <= 1) {
+                    long w = num(slowest, "walked_sum");
+                    String way = w > factor * Math.max(usualW, 1) && w - usualW >= 10 ? ": her way was " + (w - usualW) + " blocks longer" : "";
+                    parts.add("one took " + duration(active(slowest)) + way);
+                } else {
+                    List<String> each = new ArrayList<>();
+                    for (JsonObject o : slow) {
+                        long w = num(o, "walked_sum");
+                        each.add(duration(active(o)) + (w > factor * Math.max(usualW, 1) && w - usualW >= 10 ? " (her way " + (w - usualW) + " blocks longer)" : ""));
+                    }
+                    parts.add(slow.size() + " took longer: " + local.maidbrain.world.Errands.and(each));
+                }
             }
             sb.append(String.join(", ", parts));
             List<String> items = new ArrayList<>();

@@ -307,7 +307,8 @@ public final class RoutineTools {
         if (how != null && how.toLowerCase(java.util.Locale.ROOT).contains("task")) {
             Runner.setTaskRoutine(maid, e.name());
             if (!Runner.onTask(maid)) maid.setTask(taskInstance());
-            return "Your task is now Routine: you run \"" + e.name() + "\" over and over in your work shift.";
+            return "Your task is now Routine: you run \"" + e.name() + "\" over and over in your work shift."
+                    + (Runner.waitsWhileFollowing(maid) ? " It waits while you follow your master: you start on it once he has you stay home." : "");
         }
         Errands.Taken t = Runner.runOnce(maid, e.name(), e.now().json());
         return switch (t.how()) {

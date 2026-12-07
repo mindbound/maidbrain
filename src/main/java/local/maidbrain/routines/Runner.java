@@ -423,6 +423,11 @@ public final class Runner {
         if ((now + maid.getId()) % 10 != 0) return;
         String name = taskRoutineNow(maid); // 0.17.2: follows renames
         if (name.isEmpty()) return;
+        if (waitsWhileFollowing(maid)) { // 0.26.8 (the user's decision): her routine task is her work around the home
+            followWait(maid, name);
+            return;
+        }
+        WAITING.remove(maid.getUUID());
         Run r = taskRun(maid);
         if (r != null && r.between && now < r.restartAt) return;
         if (r != null && now < r.holdUntil) return; // 0.17.3: she paused it herself; the errand she calls next comes first
@@ -454,6 +459,31 @@ public final class Runner {
         e.carried.addAll(r.carried);
         e.run = r;
         Errands.startOwn(maid, e);
+    }
+
+    /** 0.26.8: maids whose routine task waits because she follows her master, and who have been told so (not saved). */
+    private static final java.util.Set<java.util.UUID> WAITING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** 0.26.8: whether her routine task waits now: she follows her master (home mode off) and the setting says it waits. */
+    public static boolean waitsWhileFollowing(EntityMaid maid) {
+        return MaidBrainConfig.ROUTINE_FOLLOW_WAITS.get() && !WorkAs.realHomeMode(maid);
+    }
+
+    /**
+     * 0.26.8: her routine task waits while she follows her master: in follow mode Touhou Little Maid's following takes her
+     * back to him between runs (beyond its return distance; teleported further off), and Touhou Little Maid Personality's
+     * follow movement jumps her over gaps toward him on her way (the user's Day 68: her walks took 4 to 5 times as long).
+     * Told once each time it starts waiting; a run paused by the switch picks up where it was once she stays home.
+     */
+    static void followWait(EntityMaid maid, String name) {
+        if (!WAITING.add(maid.getUUID())) return;
+        local.maidbrain.mind.MindTrace.routineStep(maid, name, "her task", "waits: she's following you (Stay home and she starts)");
+        ReportTriggers.report(maid, "routine_waits", ReportText.tr("maidbrain.report.routine_waits", name));
+    }
+
+    /** 0.26.8: she's been told her routine waits (the editor said so as it was made her routine): no report for it. */
+    public static void toldWaiting(EntityMaid maid) {
+        WAITING.add(maid.getUUID());
     }
 
     /** Where the action she's to pick up goes (a place), or null. */

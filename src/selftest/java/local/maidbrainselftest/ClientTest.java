@@ -917,6 +917,10 @@ final class ClientTest {
                     check("Mind: an opened conversation shows its requests, the call's JSON and id, and a link to the whole request",
                             rows.stream().anyMatch(r -> r.contains("→ asked her site: chat (tools offered)")) && rows.stream().anyMatch(r -> r.contains("{} · call_stub_"))
                                     && rows.stream().anyMatch(r -> r.contains("show the whole request")), rows);
+                    String opened = String.join(" ", rows).replaceAll("\\s+", " ");
+                    check("Mind (0.26.8): an opened conversation shows what her site counted for each answer: none for the tool call's, the cache's share for the last",
+                            opened.contains("her site counted 120 tokens in (no cache figures), 30 out, for the chat")
+                                    && opened.contains("her site counted 120 tokens in (96 from the cache, 24 not), 30 out, for the chat"), rows);
                     check("Mind (0.21.4): an errand's news is marked ✉, alarms (hurt) keep ⚠",
                             rows.stream().anyMatch(r -> r.contains("✉ Report: Went to mind field"))
                                     && rows.stream().filter(r -> r.contains("Report: Went to")).allMatch(r -> r.contains("✉ Report"))
@@ -1826,7 +1830,7 @@ final class ClientTest {
                     net.neoforged.neoforge.network.PacketDistributor.sendToServer(new local.maidbrain.net.RoutinePayloads.Do((java.util.UUID) field(s, "maid"), "",
                             local.maidbrain.net.RoutinePayloads.Act.IMPORT_SHARED, "ct refused"));
                 }
-                case 4655 -> {
+                case 4656 -> { // 0.26.8: at 4655 the server's answer came a tick late in two runs (the screenshot at 4656 had it)
                     Object s = mc.screen;
                     check("routines (0.26.6): a refused shared import opens in the editor unsaved: back from the shared list, as a new routine under its name",
                             !(boolean) field(s, "sharedView") && "".equals(field(s, "loaded")) && (boolean) field(s, "dirty")
@@ -1834,7 +1838,7 @@ final class ClientTest {
                             field(s, "sharedView") + " " + field(s, "loaded") + " " + field(s, "dirty"));
                     java.nio.file.Files.deleteIfExists(local.maidbrain.routines.SharedRoutines.folder().resolve("ct refused.json"));
                 }
-                case 4656 -> frameShot("58_routine_import_refused");
+                case 4657 -> frameShot("58_routine_import_refused");
                 case 4660 -> mc.setScreen(null);
                 case 4680 -> {
                     SelfTest.LOG.info("[CLIENTTEST] DONE: {} passed, {} failed", pass, fail);
