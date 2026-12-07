@@ -143,8 +143,9 @@ works at the rate her lines give for her works, kept apart from the rate while s
 - Ripening within a work is one rate over the whole work. In the test scene the butterflies are topped up as a
   run starts, so most of it falls early in her work.
 - After a Work as a try starts her next walk from the place's middle; she stands at the crop she cut last.
-- Walks she was turned back on (8 plans or more, twice the way walked: a following maid jumped toward her master
-  by TLM Personality) are left out of the record's fits and counted.
+- Walks she was turned back on (a following maid jumped toward her master by TLM Personality) are left out of the
+  record's fits and counted: `path.set_back` of 3 or more on lines of 0.26.8 or later, 8 plans or more and twice
+  the way walked on older ones. `play.py` shows a run's `mode` (0.26.9), and a switch during it.
 - When folders of different scenes are given as her log from before (two and six butterflies), the rate of
   ripening comes out wrong for both. Give a folder its own kind.
 - After a Work as a try puts her at the place's middle.

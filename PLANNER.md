@@ -4,7 +4,7 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-07, 00:44 (0.26.7 read in the test world and built into the simulator; the walks turned back on Day 68 were TLM Personality's follow jumps, nothing to change by the lead's word; before that, 00:08, the first day of play scored).
+Last updated: 2026-12-07, 13:53 (Core's 0.26.8 and 0.26.9 read in the test world: her mode on the lines, `path.set_back`; the reader and the record know them; before that, 00:44, the 0.26.7 read and the simulator taught 0.26.7's way).
 Before that: 2026-12-05, 11:57 (the lead asked where Design B is written: "Design B in brief" is brought up to date, the simulator's design note says what the names mean, and one wrong reference in it is put right).
 Before that: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
 Before that: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
@@ -674,7 +674,11 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     1.7.0's follow movement jumps a maid in follow mode across a gap toward her master, from outside her brain;
     each landing restarted her walk (Core, `m1796595900000-core-follow-jumps`). The lead: home mode is the
     natural fit for running errands. The record leaves such walks out of its fits and counts them (8 plans or
-    more, at least twice the way walked). Her mode on the begin and run lines is asked of Core (00:44).
+    more, at least twice the way walked; from 0.26.8 the line's own `path.set_back` of 3 or more).
+    **Core's 0.26.8 and 0.26.9 (2026-12-07; read in the test world at 13:53, all four guesses held):** a run
+    as her task waits while she follows; `path.set_back` on action lines; **her mode (`home`, `follow`) on the
+    begin, run and errand lines, as asked**; the shift line names every slow run. The reader checks both.
+    The game had 0.26.7 at 13:48; her log stood at 173 lines.
   - **0.26.7 is read in the test world and built into the simulator (2026-12-07, 00:43;**
     `planner/step-models.md`, "0.26.7 in the test world"). Works with an until are short again (38 to 119
     ticks, the middle 49; 0.26.6: 99 to 499), a crop that ripens during a work is cut in a middle of 56 ticks
@@ -1444,7 +1448,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796597060000 on 2026-12-07).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796644410000 on 2026-12-07).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

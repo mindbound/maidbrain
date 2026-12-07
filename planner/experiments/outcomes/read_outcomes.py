@@ -204,6 +204,7 @@ def check(o, ids, edge=None):
             bad.append("items is %r" % (it,))
     want("bag", is_counts, must=False)
     want("hp", lambda v: isinstance(v, list) and len(v) == 2 and all(is_int(x) for x in v), must=False)
+    want("mode", lambda v: v in MODES, must=False)  # 0.26.9: home or follow as her master set it, at the run's or errand's end
     if kind == "errand":
         want("errand", lambda v: isinstance(v, str) and v)
         want("at", is_pos)
@@ -220,6 +221,9 @@ def check(o, ids, edge=None):
     return bad
 
 
+MODES = ("home", "follow")
+
+
 def is_box(v):
     """0.26.7: the box of the crops counted, [x1, y1, z1, x2, y2, z2], its low corner first."""
     return isinstance(v, list) and len(v) == 6 and all(is_int(x) for x in v) and all(v[i] <= v[i + 3] for i in range(3))
@@ -229,6 +233,7 @@ def check_begin(o, bad, want):
     """0.26.6: the begin line. Its places are the ones the routine (calls filled in) or the errand names."""
     for name in ("id", "in", "what", "dim"):
         want(name, lambda v: isinstance(v, str) and v)
+    want("mode", lambda v: v in MODES, must=False)  # 0.26.9: as the run or errand begins
     # 0.26.7: where she last saw or heard her master, how long ago, and by which sense; absent with no track of him
     want("master", lambda v: isinstance(v, dict) and is_pos(v.get("at")) and is_int(v.get("age")) and v["age"] >= 0 and v.get("by") in ("sight", "ear"), must=False)
     for name, pl in (o.get("places") or {}).items():
@@ -332,6 +337,7 @@ def check_step(o, ids, bad, want, edge=None):
         for name in ("plans", "longest", "walked", "circling"):
             want(name, lambda v: is_int(v) and v >= 0, where=o["path"])
         want("tlm", lambda v: is_int(v) and v > 0, where=o["path"], must=False)
+        want("set_back", lambda v: is_int(v) and v > 0, where=o["path"], must=False)  # 0.26.8: the times she lost ground she had made
     if "master" in o and want("master", lambda v: isinstance(v, dict)):
         want("seen", lambda v: is_int(v) and v > 0, where=o["master"])
         want("nearest", lambda v: is_int(v) and v >= 0, where=o["master"], must=False)
@@ -827,6 +833,9 @@ def main():
             bad.append("failed with nothing to take it, in a run that is done")
         # 0.26.6: a begin line comes before every step of its run or errand, once; a run that began under 0.26.6 has one;
         # a Work as that was not passed over says her cuts
+        # 0.26.9: a begin, run or errand line says her mode
+        if not o.get("imagined") and mod.get(o["_file"], (0,)) >= (0, 26, 9) and o.get("kind") in ("begin", "run", "errand") and "mode" not in o:
+            bad.append("no mode on a %s line of 0.26.9 or later" % o["kind"])
         if not o.get("imagined") and mod.get(o["_file"], (0,)) >= (0, 26, 6):
             if o.get("kind") == "begin" and isinstance(o.get("in"), str):
                 if o["in"] in begun[o["_file"]]:

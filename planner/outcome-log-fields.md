@@ -841,7 +841,19 @@ fixed from it.
 
 The reader checks them (the box's low corner first; `nudge_saved` with `nudged`; `until_glanced` only with
 `until_looks`). In the test world: `until_looks` 1 or 2 and `until_glanced` 0 to 2 on works with an until, `nudged`
-up to 3. Asked of Core on 2026-12-07: her mode (home or following) on the begin and run lines.
+up to 3. Her mode, asked of Core on 2026-12-07, is in 0.26.9 (below).
+
+## 0.26.8 and 0.26.9 (Core, 2026-12-07; commits 4f6bf5a and 061f6b4; read in the test world at 13:53)
+
+| Where | Field | What it is |
+|---|---|---|
+| an action's line | `path.set_back` | 0.26.8. When above 0: the times she lost ground she had made on a walk to a fixed spot (within 1.5 blocks of a spot she passed 30 or more ticks before, while 2 or more blocks farther from the goal than the nearest she had been since). At the third in one errand she reports it (`walk_set_back`). Not seen in the test world |
+| begin line | `mode` | 0.26.9, asked by Planner. `home` or `follow`, TLM's home mode as her master set it, as the run or errand begins. A Work as's own home mode does not count |
+| run line, errand line | `mode` | 0.26.9. The same at the run's or errand's end; on a run line right after `as`. Differs from the begin line's when her master switched it during the run |
+
+Beside the lines: since 0.26.8 a run as her task does not start while she follows, and one paused by the
+switch picks up when she stays home; Run once still runs. So `follow` should turn up mostly on Run once runs
+and plain errands.
 
 ## Examples
 

@@ -54,7 +54,7 @@ public final class Record implements Numbers {
     public final Map<String, double[]> growthLog = new HashMap<>();
     /** Walks left out of the fits because she was turned back on them, and from how many plans on that is taken to be so. */
     public int turnedBack;
-    static final int TURNED_PLANS = 8;
+    static final int TURNED_PLANS = 8, TURNED_SET_BACK = 3;
     /** By place and item name as asked: the ids a Take there got, counted. */
     public final Map<String, Map<String, Integer>> got = new HashMap<>();
     /** Why walks failed, counted; the items a task has gained at a place. */
@@ -140,7 +140,9 @@ public final class Record implements Numbers {
             // A walk she was turned back on again and again (many plans, more than twice the way walked): a following maid
             // jumped back toward her master by another mod (2026-12-07). Not what a routine's walk is; counted, not learned from
             JsonObject path = o.has("path") && o.get("path").isJsonObject() ? o.getAsJsonObject("path") : null;
-            boolean turned = path != null && dist >= NEAR && num(path, "plans") >= TURNED_PLANS && num(path, "walked") >= 2 * dist;
+            // (from 0.26.8 the line counts it itself: path.set_back, the times she lost ground she had made; three is where she reports it)
+            boolean turned = path != null && dist >= NEAR
+                    && (num(path, "plans") >= TURNED_PLANS && num(path, "walked") >= 2 * dist || path.has("set_back") && num(path, "set_back") >= TURNED_SET_BACK);
             if (turned) turnedBack++;
             if (clean && !walkFailed && !turned && w.has("dist")) {
                 // a route's ticks as they were under this version of the mod and under any; then her pace on the route,

@@ -1783,3 +1783,42 @@ her brain, so Maid Brain's hold on TLM's own following during an errand does not
 stops for a maid whose task is not idle. Each landing restarted her walk. **The lead: nothing to change; home
 mode is the natural fit for running errands.** For the simulator: such walks are not what a routine's run is
 about, so the record leaves them out and counts them. Her mode is not on her lines; asked of Core.
+
+## 0.26.8 and 0.26.9 in the test world: `path.set_back`, her mode on the lines (2026-12-07)
+
+Core's of today (4f6bf5a, 061f6b4). For the lines: `path.set_back` on an action's line when above 0 (the
+times she lost ground she had made on a walk to a fixed spot); `mode`, `home` or `follow`, on the begin line
+(as the run begins) and on the run and errand lines (at the end), which I had asked for. Beside the lines: a
+run as her task waits while she follows; the shift line names every slow run. Two small folders of Harvest
+Time version 9: four harvests as the scene is (home mode round the map's Home), three with `-Ptwhome=off`.
+
+### Said before either run was made (13:49)
+
+1. `mode` is on every begin and every run line: `home` in the first folder, `follow` in the second, the same
+   on a run's begin line and its run line.
+2. No `path.set_back` on any line: nothing in the scene sets her back.
+3. Nothing else in the lines differs from 0.26.7: the reader finds 0 wrong in what it knows, and the works
+   with an until take 38 to 119 ticks.
+4. With home mode off the runs are no slower: there is no master in the scene to be jumped toward.
+
+### Scored (13:53)
+
+`harvest-2026-12-07_13-50-38` (home mode, four harvests) and `_13-51-29` (`-Ptwhome=off`, three); seven runs,
+all ended well. All four held.
+
+1. `mode` is on all seven begin lines and all seven run lines, right after `as` on a run line: `home` in the
+   first folder, `follow` in the second, the same at a run's begin and end.
+2. No `path.set_back` on any of 35 step lines.
+3. The reader finds 0 lines wrong; the works with an until took 39 or 59 ticks.
+4. With home mode off the runs took 568 to 642 ticks, with it on 560 to 628.
+
+The reader now checks `mode` (`home` or `follow`; a begin, run or errand line of 0.26.9 or later must have
+it) and `path.set_back` (above 0 where it stands), tried on lines spoiled on purpose. The record takes a walk
+as turned back from the line's own count too (`set_back` of 3 or more, where she reports it), beside the rule
+of 8 plans and twice the way for older lines. `play.py` shows a run's mode, and a switch during it.
+
+**A look at yesterday's changes on these two folders, not a score** (no guesses were written for it): with
+the two 0.26.7 two-butterfly folders as her log from before, from a folder's second run on the tries' middle
+is 1 to 8% off the run's length and the length lies inside the range of 8 in 10 tries in 3 of 5 runs; the two
+misses are runs 8 and 10 ticks under the low end (on 2026-12-05 such misses were 3 to 66 ticks). The two
+first runs, in a world she knows nothing of, stay poor: 0.41 to end well, and far too short.

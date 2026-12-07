@@ -77,7 +77,9 @@ def score(log, first, tries):
             for item in sorted(set(moved) | set(stored)):
                 xs = moved.get(item, [0] * tries)
                 items[item] = (stored.get(item, 0), statistics.median(xs), quantile(xs, 0.1), quantile(xs, 0.9))
+            modes = [m for m in (begins[run["id"]].get("mode"), run.get("mode")) if m]  # 0.26.9: as it began, as it ended
             rows.append({"line": begins[run["id"]]["_line"], "routine": run["routine"], "as": run.get("as", ""), "mod": version[run["id"]], "outcome": run["outcome"],
+                         "mode": "" if not modes else modes[0] if len(set(modes)) == 1 else " to ".join(modes),
                          "why": (run.get("why") or {}).get("key", ""), "p": ends / tries, "same": same / tries, "ticks": run["ticks"],
                          "said": statistics.median(ticks), "lo": quantile(ticks, 0.1), "hi": quantile(ticks, 0.9), "items": items,
                          "most": max(shapes, key=shapes.get), "real": real})
@@ -86,8 +88,8 @@ def score(log, first, tries):
 
 def table(rows, tries):
     for r in rows:
-        print("line %4d %s (%s, %s): %s%s, said %.2f to end well; her steps in %3.0f%%; took %5d, said %6.0f (%.0f to %.0f); %s" % (
-            r["line"], r["routine"], r["as"], r["mod"], r["outcome"], " (%s)" % r["why"] if r["why"] else "", r["p"], 100 * r["same"], r["ticks"], r["said"], r["lo"], r["hi"],
+        print("line %4d %s (%s, %s%s): %s%s, said %.2f to end well; her steps in %3.0f%%; took %5d, said %6.0f (%.0f to %.0f); %s" % (
+            r["line"], r["routine"], r["as"], r["mod"], ", " + r["mode"] if r["mode"] else "", r["outcome"], " (%s)" % r["why"] if r["why"] else "", r["p"], 100 * r["same"], r["ticks"], r["said"], r["lo"], r["hi"],
             "; ".join("%s %d, said %.0f (%.0f to %.0f)" % (i.split(":")[-1], v[0], v[1], v[2], v[3]) for i, v in r["items"].items())))
         if r["same"] <= 0.5:
             print("            hers:  %s" % " > ".join("%s %s %s" % (s[0], s[1], s[2]) for s in r["real"]))
