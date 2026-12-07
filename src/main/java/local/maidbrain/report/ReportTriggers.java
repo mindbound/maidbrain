@@ -143,6 +143,11 @@ public final class ReportTriggers {
             if (!eventWritten) maid.getAiChatManager().addUserHistory(ReportWording.eventLine(entry));
             maid.getAiChatManager().addAssistantHistory(chat + "---" + tts);
         }
+        if (entry != null && maid != null && local.maidbrain.server.Welcome.KIND.equals(entry.kind())) { // 0.26.9: her greeting, over her head when he's near
+            ServerPlayer near = owners.apply(server, owner);
+            double r = local.maidbrain.server.Welcome.BUBBLE_RANGE;
+            if (near != null && near.level() == maid.level() && near.distanceToSqr(maid) <= r * r) maid.getChatBubbleManager().addTextChatBubble(chat);
+        }
         Pending p = PENDING.remove(reportId);
         ServerPlayer player = p == null ? null : owners.apply(server, p.owner());
         if (player != null) ChatSessions.out.send(player, new Payloads.Report(p.maid(), p.maidName(), p.kind(), p.text(), chat));

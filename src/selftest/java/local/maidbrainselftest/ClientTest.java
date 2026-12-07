@@ -240,7 +240,16 @@ final class ClientTest {
                 if (liveSeen.isEmpty() || !liveSeen.getLast().endsWith(" " + at)) liveSeen.add(tick + " " + at);
             }
             switch (tick) {
+                case 30 -> {
+                    check("welcome (0.26.9): joining noted the login for her greeting (the real login event)",
+                            local.maidbrain.server.Welcome.login(mc.player.getUUID()) != null, local.maidbrain.server.Welcome.login(mc.player.getUUID()));
+                    // 0.26.9: Self-Talk's own welcome as the user switches it off (the dev client's Self-Talk config has its default,
+                    // on); the notices' checks below count Personality's notice alone
+                    local.maidbrain.server.Alerts.selfTalkWelcome = () -> false;
+                }
                 case 40 -> server.execute(() -> {
+                    // 0.26.9: this login's greetings would land amid the conversation checks; the welcome is checked at 4662 instead
+                    local.maidbrain.server.Welcome.reset();
                     ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
                     ServerLevel level = p.serverLevel();
                     p.setGameMode(GameType.SURVIVAL);
@@ -1840,7 +1849,43 @@ final class ClientTest {
                 }
                 case 4657 -> frameShot("58_routine_import_refused");
                 case 4660 -> mc.setScreen(null);
-                case 4680 -> {
+                case 4662 -> {
+                    unread().clear();
+                    server.execute(() -> { // 0.26.9: her welcome, as if he had just joined (no time saved: she greets him)
+                    ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+                    local.maidbrain.server.Presence.get(server).forget(p.getUUID());
+                    local.maidbrain.server.Welcome.onLogin(p);
+                    EntityMaid m = (EntityMaid) server.overworld().getEntity(reimu);
+                    if (m != null) m.teleportTo(p.getX() + 2, p.getY(), p.getZ() + 2); // within 16 blocks: her bubble
+                    });
+                }
+                case 4830 -> {
+                    Object[] got = new Object[3];
+                    server.submit(() -> {
+                        ServerPlayer p = server.getPlayerList().getPlayers().getFirst();
+                        EntityMaid m = (EntityMaid) server.overworld().getEntity(reimu);
+                        got[0] = local.maidbrain.report.ReportStore.get(server).of(p.getUUID(), reimu).stream()
+                                .filter(x -> x.kind().equals(local.maidbrain.server.Welcome.KIND)).toList();
+                        got[1] = m == null ? -1 : m.getChatBubbleManager().getChatBubbleDataCollection().size();
+                        got[2] = local.maidbrain.journal.Journal.entries(server, reimu).stream().filter(x -> x.text().contains(" came back")).count();
+                    }).join();
+                    List<?> welcomes = (List<?>) got[0];
+                    check("welcome (0.26.9): Reimu greeted him once, in her words through TLM's site", welcomes.size() == 1
+                            && welcomes.getFirst() instanceof local.maidbrain.report.ReportStore.Entry we && we.words().contains("(reply ")
+                            && we.text().getString().startsWith("You're back."), welcomes);
+                    check("welcome (0.26.9): a bubble over her head (she's near him) and a line in her journal", (int) got[1] > 0 && (long) got[2] == 1, got[1] + " " + got[2]);
+                    boolean asked = false;
+                    try {
+                        for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of("/tmp/stub-requests.jsonl"))) {
+                            if (line.contains("You're back.") && line.contains("Greet him in one or two short sentences") && !line.contains("\"tools\"")) asked = true;
+                        }
+                    } catch (java.io.IOException ex) {
+                        asked = false;
+                    }
+                    check("welcome (0.26.9): the request asked for a greeting, without tools", asked, "stub log");
+                    check("welcome (0.26.9): the report reached his side (the dot after her name; the toast with the screen closed)", unread().contains(reimu), unread());
+                }
+                case 4840 -> {
                     SelfTest.LOG.info("[CLIENTTEST] DONE: {} passed, {} failed", pass, fail);
                     mc.stop();
                 }

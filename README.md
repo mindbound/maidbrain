@@ -76,7 +76,7 @@ The plan for what comes next is the [Maid Brain roadmap](https://claude.ai/artif
 write-up for study, not a plan (2026-11-26): [two technical sketches for her own initiative](docs/design/own-initiative-sketches.md),
 a goal executive with authored methods and a forward planner behind the same goal records, with how each would fit in.
 
-Install: `maidbrain-0.26.8-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
+Install: `maidbrain-0.26.9-neoforge-1.21.1.jar` into `mods` (in place of an earlier one), and take out
 `MaidUseHandCrank_1.6.2-neoforge_21.1.219-1.21.1.jar` (while it's there, Maid Brain's Hand Crank task stays off). Needs Touhou Little Maid 1.5.3 or later 1.5.x. Once you're
 happy with it, take out `tlm_tell_maids-1.1.2.jar` (the two don't conflict, so there's no hurry).
 
@@ -148,6 +148,23 @@ Death and tombstone reports are never worded. It costs tokens like a short chat 
 it can be turned off, or limited to some kinds, in the settings. Wording a report offers her no tools: she can talk
 about it, not act on it (an answer with a tool call written out as text is dropped, and the report keeps its own text;
 see *A tool call written out as text*).
+
+**Her welcome (0.26.9).** When you join the world, each of your maids that the chat reaches (loaded, within
+`chat.range` in your dimension) greets you once, in her own words: one a second, from two seconds after you join until
+30 seconds (`welcome.seconds`). It's a report of its own: a ✉ line in her conversation with her words, a toast while
+the screen is closed, a bubble over her head when she's within 16 blocks of you, and the event and her words in her AI
+history, so she remembers greeting you. What she's told: how long you were away by the clock (saved when you leave, and
+once a minute while you play, so a crash still leaves a time), that in single player nothing moved in the world
+meanwhile (the world stands still while you're away; on a server, how long it ran on and what she reported meanwhile,
+the last three reports and her journal's line count), and where things stand: her errand, else her routine or task,
+and whether she's at home, following you or sitting. Her instruction asks for one or two short sentences in character
+and nothing the event doesn't say. Not while she's asleep (she greets you if she wakes within the 30 seconds), not
+without TLM's AI working for her, not with the report wording off (it's a greeting in her words or none), and not after
+an absence shorter than 10 minutes (`welcome.minMinutes`); the first time, with no time saved, she greets you. A line
+goes into her journal: "*Bob came back after about 2 days away.*" It costs a short request per maid, like a worded
+report. It takes over Maid Self-Talk's welcome (the roadmap's *Taking over from Self-Talk*, phase 2): set
+`enabled = false` under `[welcome]` in `config/maid_self_talk-common.toml`, or both greet you; while both are on, the
+Notices section says so.
 
 **A tool call written out as text (0.12.1).** DeepSeek writes its tool calls in its own markup (DSML). When a call
 doesn't come through as a real one, the markup arrives as her words: in play, asked to word a report (where she has no
@@ -1388,15 +1405,18 @@ Planner on 2026-11-29).
   errand's why key: `no_way`, `nothing_found`, `no_room`, ...; not when done), `by` and `how` for one called off (her,
   with `cancel_errand`; her master, with `sit`, `follow`, `stay_home`, `stop`; `safety`; the game), `ticks` from start
   to end and `paused` of them (her routine task set aside for an errand, the end of her shift, getting to safety).
-- `kind` `errand`: a plain errand (`errand`: its kind, `fetch_items`), its `place`, `dim`, `at` (where she stood), `bag`
+- `kind` `errand`: a plain errand (`errand`: its kind, `fetch_items`), `mode` (0.26.9, Planner's ask: `home` or
+  `follow`, TLM's home mode as you set it, at the errand's end), its `place`, `dim`, `at` (where she stood), `bag`
   (what she had, by item id) and `hp` (her health then and at the end), and `items` its steps moved (`taken`,
   `stored`, `given`, by item id).
-- `kind` `run`: a routine run (`routine`, `hash` of its JSON, `as`: `once` or `task`), its `actions`, `ended` (the line
+- `kind` `run`: a routine run (`routine`, `hash` of its JSON, `as`: `once` or `task`, `mode` (0.26.9: `home` or
+  `follow` at the run's end, read past a Work as's own home mode)), its `actions`, `ended` (the line
   it stopped at), `bag`, `hp`, `items`. The first time a routine's hash comes up in her file, a `def` line with its
   JSON goes in before it, so a run can be read again after the routine has changed.
 - `kind` `begin` (0.26.6, for Planner's simulator, section 11 of its build design): what she believes as a run begins
   (its calls filled in, before its first step) or as a plain errand begins; `in` is the run's or errand's id, `what` the
-  routine's name or the errand's kind. Herself and the moment: `at`, `dim`, `place` (the household place she's at),
+  routine's name or the errand's kind. Herself and the moment: `mode` (0.26.9: `home` or `follow` as it begins), `at`,
+  `dim`, `place` (the household place she's at),
   `bag` and `hands` (by item id), `free` (empty slots in her bag), `hp`, `food`, `favorability`, `master_near`,
   `hostiles`, `raining` (as the sensors give them), `weather`, `season`, `term`. `places`, one entry for each place the
   routine names: `exists`, `at`, `dim`, `known` (the containers she remembers within its reach), `looked_age` (ticks
@@ -1580,6 +1600,8 @@ In game: *Mods → Maid Brain → Config*, or the files:
   `selfTalkLanguage` should match; since 0.20.1 a request whose last message is in Chinese characters (Self-Talk's
   prompts) also gets a short reply-language reminder at its end, unless the language is Chinese; takes effect at once), `context.reportHours` (12: how long her latest report counts as news, in game
   hours), `context.sight` (on, 0.19.0: *Where she is* and *Hazards she's seen nearby*, with `senses.blockSight` on), `context.selfTalkHeard` (on, 0.26.8: with Self-Talk, *Her self-talk*). The other `context` settings are read at startup (TLM registers context once), so they take a restart.
+  `welcome.enabled` (on, 0.26.9: her greeting when you join; see *Her welcome*), `welcome.seconds` (30),
+  `welcome.minMinutes` (10);
   `requests.selfTalkWithinHistory` (on, 0.26.8: Self-Talk's lines in a request only from as far back as her TLM history
   reaches), `requests.toolResultsWhole` (128: tool results further back in a request go as a stub; 0: all whole);
   both take effect at once.
@@ -1996,8 +2018,10 @@ PC can't build.
   a conversation opened; the whole request; back to Chat); 0.14.0: a report she acts on, through TLM's real tool path:
   an errand to a place named "STEP PLEASE", whose done report's wording the stand-in answers with a real `go_to_place`
   call to "dock" and then her words: the dock errand starts and counts as her own, her history reads event, call,
-  result, words, the report gets her words, and the request offered tools.
-  Screenshots go to `run-client/screenshots`. **Last run (0.26.8): 176 of 176**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
+  result, words, the report gets her words, and the request offered tools; 0.26.9: her welcome: the real join noted,
+  and at the end a greeting worded through TLM's site (the request without tools), with the bubble over her head, her
+  journal line and the dot on your side.
+  Screenshots go to `run-client/screenshots`. **Last run (0.26.9): 181 of 181**; before that 0.15.0: 93 of 93 (0.13.0: the Mind tab; its
   screenshots `26_mind_plan` to `30_mind_full`, copied to `docs/screenshots/`) (no Create
   in `run-client/mods`: the crank mixins stay off there). In the 0.2.0 run the requests the stand-in received showed
   TLM building the character settings for "Reimu" and "Marisa" with the model's description (the Tell Maids difference
@@ -2005,6 +2029,13 @@ PC can't build.
 
 ## Versions
 
+- **0.26.9** (2026-12-07; your choices at 11:50 and after): **her welcome** (the roadmap's *Taking over from
+  Self-Talk*, phase 2): when you join, each of your maids within chat range greets you once in her own words, with how
+  long you were away by the clock and where things stand (on a server, also what she reported meanwhile), like a
+  worded report with a bubble over her head when she's near; switch Self-Talk's own welcome off (see *Her welcome*).
+  Planner's ask: **her mode** (`home` or `follow`) on the outcome log's begin, run and errand lines. Full self-test
+  1355 of 1355 (17 checks for the welcome, 3 for the mode field); client test 181 of 181 (the welcome noted on a real
+  join, then worded through TLM's site, with the bubble, the journal line and the dot on your side).
 - **0.26.8** (2026-12-07; your choices at 00:33 and 10:18): from Day 68's finding (Personality's follow jumps set her
   back at the Field's corner while she followed you; see *Errands and places*): **her routine task waits while she
   follows you** (`routines.taskWaitsWhileFollowing`, on: she says so once and starts once you have her stay home),

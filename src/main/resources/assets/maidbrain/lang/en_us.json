@@ -276,6 +276,7 @@
   "message.maidbrain.crank.master2.1": "Ask not what %s provides you, ask what you provide %s",
   "maidbrain.alert.crank_muhc": "Maid Use Hand Crank is still installed. Maid Brain has its own Hand Crank task now (the same work, and her AI is told what it does), but keeps it off while that mod is there: remove muhc's jar, then give your cranking maids the Hand Crank task again.",
   "maidbrain.alert.crank_off": "Maid Brain's Hand Crank task is off: %s. Maids can't turn cranks until that's sorted out.",
+  "maidbrain.alert.welcome_twice": "Maid Self-Talk greets you too when you join (enabled under [welcome] in config/maid_self_talk-common.toml), so your maids greet you twice. Maid Brain greets you now, with how long you were away: set Self-Talk's to false, or Maid Brain's welcome.enabled in config/maidbrain-common.toml if you'd rather keep Self-Talk's.",
   "maidbrain.alert.errands_off": "Maid Brain's errands are off: %s. Her place and item tools still answer, but she can't walk anywhere on her own or bring you things from afar until that's sorted out (likely a Touhou Little Maid update).",
   "maidbrain.screen.journal.tooltip": "Read %s's journal (read only): what she noted, what happened to her, and her diary",
   "maidbrain.screen.journal.loading": "Opening her journal…",

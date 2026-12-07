@@ -30,6 +30,9 @@ public final class Alerts {
      * follow mode jump gaps toward her master, also on an errand); null when Personality or the value isn't there. A seam.
      */
     public static Supplier<Boolean> followJumps = () -> readBool("maid.followOptimization");
+    /** 0.26.9: Self-Talk's {@code welcome.enabled} (its greeting when a player joins); null when Self-Talk or the value isn't there. A seam. */
+    public static final String SELF_TALK = "maid_self_talk", WELCOME_TWICE = "welcome_twice";
+    public static Supplier<Boolean> selfTalkWelcome = () -> readBool(SELF_TALK, "welcome.enabled");
 
     private Alerts() {}
 
@@ -44,6 +47,12 @@ public final class Alerts {
         if (crank != null) {
             out.add(new Payloads.Alert(CRANK, crank.startsWith("Maid Use Hand Crank") ? ReportText.tr("maidbrain.alert.crank_muhc")
                     : ReportText.tr("maidbrain.alert.crank_off", crank)));
+        }
+        try { // 0.26.9: both greet him
+            if (local.maidbrain.MaidBrainConfig.WELCOME.get() && Boolean.TRUE.equals(selfTalkWelcome.get()))
+                out.add(new Payloads.Alert(WELCOME_TWICE, ReportText.tr("maidbrain.alert.welcome_twice")));
+        } catch (RuntimeException notLoaded) {
+            // the config isn't loaded yet
         }
         String errands = errandsWhyNot.get();
         if (errands != null) out.add(new Payloads.Alert(ERRANDS, ReportText.tr("maidbrain.alert.errands_off", errands)));
@@ -60,9 +69,14 @@ public final class Alerts {
 
     @Nullable
     static Boolean readBool(String path) {
-        if (!ModList.get().isLoaded(PERSONALITY)) return null;
+        return readBool(PERSONALITY, path);
+    }
+
+    /** A common config's boolean of another mod, as loaded now; null when the mod or the value isn't there (0.26.9: any mod). */
+    static Boolean readBool(String mod, String path) {
+        if (!ModList.get().isLoaded(mod)) return null;
         try {
-            for (ModConfig config : ModConfigs.getModConfigs(PERSONALITY)) {
+            for (ModConfig config : ModConfigs.getModConfigs(mod)) {
                 if (config.getType() != ModConfig.Type.COMMON || config.getLoadedConfig() == null) continue;
                 Object value = config.getLoadedConfig().config().get(path);
                 if (value instanceof Boolean b) return b;

@@ -563,6 +563,7 @@ public final class Outcomes {
     private static void begin(EntityMaid maid, String in, String what, Set<String> placeNames, Set<String> itemNames,
                               Map<String, String> tasks, long now) {
         JsonObject o = head(maid, newId("b", now), in, "begin", what, now);
+        o.addProperty("mode", mode(maid)); // 0.26.9 (Planner's ask): home or follow, as her master set it
         o.addProperty("dim", dim(maid));
         o.add("at", pos(maid.blockPosition()));
         String here = placeAt(maid, maid.blockPosition(), 6);
@@ -947,6 +948,7 @@ public final class Outcomes {
             String sh = stepsHash(r.expanded != null ? r.expanded : r.json); // 0.26.3: what ran, with its calls filled in
             if (sh != null) o.addProperty("steps_hash", sh); // 0.26.0: the same while only its notes or its layout change
             o.addProperty("as", r.task ? "task" : "once");
+            o.addProperty("mode", mode(maid)); // 0.26.9: at the run's end (the begin line has it at its start)
             tail(o, out, why != null ? why : whyText == null ? null : new Errands.Why(whyKey == null || whyKey.isEmpty() ? "routine" : whyKey, whyText), who, how);
             if (why == null && stepWhy != null && out.equals("failed")) o.add("why", stepWhy.deepCopy()); // 0.26.1
             o.addProperty("ticks", Math.max(0, now - r.began));
@@ -1453,6 +1455,7 @@ public final class Outcomes {
         Totals t = ERRANDS.get(e);
         JsonObject o = head(maid, errandId(e, now), null, "errand", e.what, now);
         o.addProperty("errand", e.kind);
+        o.addProperty("mode", mode(maid)); // 0.26.9: at the errand's end, as on run lines
         for (Errand.Step s : e.steps) {
             String p = s.pos() == null ? null : placeName(maid, s.label());
             if (p != null) {
@@ -1472,6 +1475,15 @@ public final class Outcomes {
         o.add("hp", hp);
         if (t != null) items(o, t.taken, t.stored, t.given);
         write(maid, o, null, now);
+    }
+
+    /**
+     * 0.26.9 (Planner's ask, 2026-12-07; the user: "let's make it into 0.26.9"): her mode as her master set it, "home" or
+     * "follow" (TLM's home mode, read past Work as's stand-in), so runs of a following maid can be told apart (Day 68's
+     * slow walks came from Personality's follow jumps).
+     */
+    public static String mode(EntityMaid maid) {
+        return local.maidbrain.routines.WorkAs.realHomeMode(maid) ? "home" : "follow";
     }
 
     private static JsonObject head(EntityMaid maid, String id, @Nullable String in, String kind, String what, long now) {

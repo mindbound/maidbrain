@@ -612,7 +612,12 @@ public final class SelfTest {
         }
     }
 
+    /** 0.26.9: Self-Talk's welcome setting as read from its config; the notices' own checks run as if it were off (the user switches it off). */
+    static java.util.function.Supplier<Boolean> selfTalkWelcomeReal;
+
     private static void runChecks(MinecraftServer server) {
+        selfTalkWelcomeReal = local.maidbrain.server.Alerts.selfTalkWelcome;
+        local.maidbrain.server.Alerts.selfTalkWelcome = () -> false;
         Recorder rec = new Recorder();
         ChatSessions.Out original = ChatSessions.out;
         ChatSessions.out = rec;
@@ -833,6 +838,7 @@ public final class SelfTest {
             ItemIndexSelfTest.run(); // 0.17.7
             BlockKindsSelfTest.run(server); // 0.17.9
             JournalSelfTest.run(server, rec);
+            WelcomeSelfTest.run(server); // 0.26.9
 
             // --- codecs -----------------------------------------------------------------------------------------
             Payloads.Command cmd = new Payloads.Command(List.of(reimu.getUUID()), Payloads.Action.TASK, "touhou_little_maid:grass");

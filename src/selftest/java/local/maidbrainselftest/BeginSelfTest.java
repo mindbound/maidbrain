@@ -78,6 +78,10 @@ final class BeginSelfTest {
                     && str(b, "in").equals(str(runLine, "id")) && str(b, "what").equals("rt begin") && ls.indexOf(b) < ls.indexOf(look)
                     && ls.stream().filter(o -> str(o, "kind").equals("begin") && str(o, "in").equals(str(runLine, "id"))).count() == 1, b);
             if (b == null) return;
+            String mode = RoutineSelfTest.aya.isHomeModeEnable() ? "home" : "follow";
+            check("begin (0.26.9): ... her mode on the begin line and the run line (Planner's ask), as her master set it",
+                    str(b, "mode").equals(mode) && runLine != null && str(runLine, "mode").equals(mode) && Outcomes.mode(RoutineSelfTest.aya).equals(mode),
+                    mode + " | " + str(b, "mode") + " | " + (runLine == null ? null : str(runLine, "mode")));
             check("begin (0.26.6): ... herself and the moment: where, her bag and free slots, health, food, favorability, master, hostiles, rain, weather",
                     b.has("at") && b.has("dim") && b.has("bag") && b.get("free").getAsInt() >= 0 && b.get("hp").getAsDouble() > 0 && b.has("food")
                             && b.has("favorability") && b.get("master_near").isJsonPrimitive() && b.get("hostiles").getAsInt() >= 0 && b.has("raining") && b.has("weather"), b);
@@ -117,6 +121,9 @@ final class BeginSelfTest {
             check("begin (0.26.6): ... in the errand, before its steps, with the place it goes to", e != null && b != null && str(b, "in").equals(str(e, "id"))
                     && b.getAsJsonObject("places").has("rt a") && b.getAsJsonObject("places").getAsJsonObject("rt a").get("exists").getAsBoolean()
                     && ls.indexOf(b) < ls.indexOf(first(ls, "step")), b + " | " + e);
+            String mode = RoutineSelfTest.aya.isHomeModeEnable() ? "home" : "follow";
+            check("begin (0.26.9): ... the errand's begin and end lines say her mode", e != null && b != null && str(b, "mode").equals(mode) && str(e, "mode").equals(mode),
+                    mode + " | " + (b == null ? null : str(b, "mode")) + " | " + (e == null ? null : str(e, "mode")));
         });
 
         u.then("until (0.26.7): an until her eyes feed: when it holds, a glance at once toward each way not seen lately, then it decides", 1800, () -> {

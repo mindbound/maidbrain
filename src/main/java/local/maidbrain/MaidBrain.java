@@ -43,6 +43,7 @@ public final class MaidBrain {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.TagsUpdatedEvent e) -> local.maidbrain.senses.BlockKinds.clear());
         local.maidbrain.path.PathShow.register(); // 0.16.0: /maidbrain path show|hide|stats
         NeoForge.EVENT_BUS.addListener(ChatSessions::onServerTick);
+        local.maidbrain.server.Welcome.register(); // 0.26.9: her greeting when her master joins (Self-Talk takeover, phase 2)
         NeoForge.EVENT_BUS.addListener(ChatSessions::onLogout);
         NeoForge.EVENT_BUS.addListener(local.maidbrain.routines.RoutineView::onServerTick); // 0.17.0: the editor's live view
         NeoForge.EVENT_BUS.addListener(local.maidbrain.routines.RoutineView::onLogout);

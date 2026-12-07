@@ -73,6 +73,9 @@ public final class MaidBrainConfig {
     public static final ModConfigSpec.BooleanValue CONTEXT_SELF_TALK_HEARD;
     public static final ModConfigSpec.BooleanValue SELF_TALK_WINDOW;
     public static final ModConfigSpec.IntValue OLD_TOOL_RESULTS;
+    public static final ModConfigSpec.BooleanValue WELCOME;
+    public static final ModConfigSpec.IntValue WELCOME_SECONDS;
+    public static final ModConfigSpec.IntValue WELCOME_MIN_MINUTES;
     public static final ModConfigSpec.BooleanValue CONTEXT;
     public static final ModConfigSpec.BooleanValue CONTEXT_PERSONALITY;
     public static final ModConfigSpec.BooleanValue CONTEXT_PACK;
@@ -200,6 +203,17 @@ public final class MaidBrainConfig {
                 .comment("A tool's result further back in a request than this many messages goes as a short stub naming the tool and",
                         "its length, when it's longer than 200 characters (her own words about it stay). 0: every result whole.")
                 .defineInRange("toolResultsWhole", 128, 0, 4096);
+        common.pop();
+        common.comment("0.26.9: when you join the world, each of your maids that Maid Brain's chat reaches (loaded, within chat.range in",
+                "your dimension, awake, her LLM set up) greets you once, in her voice, with how long you were away by the clock and",
+                "where things stand (on a server, also what she reported meanwhile): a report she words, a bubble over her head when",
+                "she's near you, remembered in her history. It takes over Self-Talk's welcome: set [welcome] enabled = false in",
+                "config/maid_self_talk-common.toml, or both greet you.").push("welcome");
+        WELCOME = common.comment("Her greeting when you join.").define("enabled", true);
+        WELCOME_SECONDS = common.comment("For how long after you join your maids may still greet you (one a second), in seconds.")
+                .defineInRange("seconds", 30, 5, 600);
+        WELCOME_MIN_MINUTES = common.comment("No greeting after a shorter absence than this, in minutes (by the clock); the first time, she greets you.")
+                .defineInRange("minMinutes", 10, 0, 10080);
         common.pop();
         common.comment("Her journal: one per maid, in the world's data/maidbrain/journal/<her uuid>.jsonl (plain text, only ever added",
                 "to). Written by Maid Brain's sensors (what she reports), by her AI (the journal_write tool) and by her end-of-day",

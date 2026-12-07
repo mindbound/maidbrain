@@ -110,6 +110,7 @@ public final class ReportWording {
 
     public static boolean wanted(String kind) {
         if (!MaidBrainConfig.WORDING.get() || NEVER.contains(kind)) return false;
+        if (kind.equals(local.maidbrain.server.Welcome.KIND)) return true; // 0.26.9: her greeting, always worded (its own switch is welcome.enabled; with the wording off she doesn't greet)
         if (kind.startsWith("errand_") || kind.startsWith("routine_")) return MaidBrainConfig.WORDING_ERRANDS.get(); // 0.17.0: routines' too // its own switch: an existing kinds list wouldn't get them
         List<? extends String> kinds = MaidBrainConfig.WORDING_KINDS.get();
         // 0.19.0: hazards she sees are worded with threats, unless the list names them itself (lists from before 0.19.0 don't)
@@ -122,11 +123,16 @@ public final class ReportWording {
         return MARKER + entry.text().getString();
     }
 
-    static String prompt(ReportStore.Entry entry) {
+    public static String prompt(ReportStore.Entry entry) { // public for the self-test (0.26.9)
         return prompt(entry, false);
     }
 
     static String prompt(ReportStore.Entry entry, boolean tools) {
+        if (local.maidbrain.server.Welcome.KIND.equals(entry.kind())) { // 0.26.9: her greeting
+            return eventLine(entry) + "\nYour master has just joined you again. Greet him in one or two short sentences, in character, as you "
+                    + "would when he comes back. You may say how long he was away and what you're doing, as the event above says, "
+                    + "but nothing it doesn't: no plans, places or numbers of your own.";
+        }
         String p = eventLine(entry) + "\nTell your master about it in one or two short sentences, in character, as you usually reply. "
                 + "The event above is exactly what happened: say nothing it doesn't, even where you expected more or said otherwise before. "
                 + "Give numbers only as the event gives them (earlier ones may be out of date), and don't add places or plans it doesn't name.";

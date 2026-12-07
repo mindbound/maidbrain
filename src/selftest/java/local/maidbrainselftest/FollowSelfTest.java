@@ -168,17 +168,28 @@ final class FollowSelfTest {
             List<String> told = RoutineSelfTest.since("routine_waits");
             check("follow (0.26.8): ... no run in 6 seconds of her work shift, and you're told once",
                     Errands.get(a) == null && told.size() == 1 && told.getFirst().contains("Her routine \"rt follow wait\" waits while she follows you"), told + " " + Errands.get(a));
+            RoutinePhase3SelfTest.since = level.getGameTime(); // 0.26.9: the begin line of the run that starts
             a.setHomeModeEnable(true);
             cycleFrom = level.getGameTime();
         });
 
-        u.then("follow (0.26.8): ... she stays home: it starts", 400, () -> {}, () -> Runner.isTask(Errands.get(RoutineSelfTest.aya)), () -> {
+        u.then("follow (0.26.8): ... she stays home: it starts", 400, () -> {}, () -> Runner.isTask(Errands.get(RoutineSelfTest.aya)) && waitBegin() != null, () -> {
             var a = RoutineSelfTest.aya;
             check("follow (0.26.8): ... her run starts once she stays home, without another report", Runner.isTask(Errands.get(a))
                     && RoutineSelfTest.since("routine_waits").size() == 1, Errands.get(a));
+            com.google.gson.JsonObject b = waitBegin();
+            check("follow (0.26.9): ... and its begin line says she's home", b != null && RoutinePhase3SelfTest.str(b, "mode").equals("home"), b);
             Runner.stopForGood(a);
             a.setHomeModeEnable(false);
             MaidBrainConfig.ROUTINE_FOLLOW_WAITS.set(false);
         });
+    }
+
+    /** 0.26.9: the begin line of "rt follow wait" since the switch to home mode (written on the run's first tick), or null. */
+    @org.jetbrains.annotations.Nullable
+    private static com.google.gson.JsonObject waitBegin() {
+        return RoutinePhase3SelfTest.outcomeLines().stream()
+                .filter(o -> RoutinePhase3SelfTest.str(o, "kind").equals("begin") && RoutinePhase3SelfTest.str(o, "what").equals("rt follow wait"))
+                .findFirst().orElse(null);
     }
 }

@@ -30,7 +30,8 @@ public final class JournalSensors {
             Map.entry("safety", new Object[]{"happened", 4}),
             Map.entry("routine_report", new Object[]{"happened", 2}),
             Map.entry("routine_stopped", new Object[]{"happened", 3}),
-            Map.entry("routine_changed", new Object[]{"happened", 2}));
+            Map.entry("routine_changed", new Object[]{"happened", 2}),
+            Map.entry("welcome", new Object[]{"happened", 1})); // 0.26.9: her master came back
 
     private JournalSensors() {}
 
