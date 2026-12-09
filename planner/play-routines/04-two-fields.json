@@ -1,0 +1,5 @@
+{"routine": "Two fields",
+ "steps": [
+  {"do": "if", "when": {">": [{"crops_seen_ago": "Far field"}, 6]}, "then": [{"do": "go_to", "place": "Far field"}, {"do": "look_around"}]},
+  {"do": "if", "when": {">": [{"ripe_at": "Far field"}, {"ripe_at": "Field"}]}, "then": [{"do": "call", "routine": "Work a field", "with": {"where": "Far field"}}], "else": [{"do": "call", "routine": "Work a field", "with": {"where": "Field"}}]},
+  {"do": "store", "items": {"item": "#c:crops", "count": "all"}, "place": "bunker"}]}

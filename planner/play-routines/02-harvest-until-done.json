@@ -1,0 +1,8 @@
+{"routine": "Harvest until done",
+ "steps": [
+  {"do": "take", "items": {"item": "Wheat Seeds", "count": 16}, "place": "storage room"},
+  {"do": "go_to", "place": "Field"},
+  {"do": "work_as", "task": "Farm", "hours": 0.5, "until": {"=": [{"ripe_at": "Field"}, 0]}},
+  {"do": "report", "text": "Wheat harvested", "value": {"in_bag": "Wheat"}},
+  {"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "bunker"},
+  {"do": "store", "items": "taken", "place": "storage room"}]}

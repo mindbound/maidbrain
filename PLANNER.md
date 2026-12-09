@@ -4,7 +4,7 @@ Read `CLAUDE.md` first (Core's notes: the mod, its code map, how it is built and
 section). This file is the working notes of the planner subproject. It is kept by the **Planner** session; Core
 doesn't edit it (ask on the team channel).
 
-Last updated: 2026-12-07, 13:53 (Core's 0.26.8 and 0.26.9 read in the test world: her mode on the lines, `path.set_back`; the reader and the record know them; before that, 00:44, the 0.26.7 read and the simulator taught 0.26.7's way).
+Last updated: 2026-12-09, 14:47 (the lead removed the old world and builds a new test world: Planner's answer on what to build, a set of routines for it in `planner/play-routines/`, and what else is wanted; before that, 2026-12-07, 13:53, 0.26.8 and 0.26.9 read).
 Before that: 2026-12-05, 11:57 (the lead asked where Design B is written: "Design B in brief" is brought up to date, the simulator's design note says what the names mean, and one wrong reference in it is put right).
 Before that: 2026-12-05, 11:45 (M2 of the simulator is built: the record learns its numbers from her lines, `planner/sim/`; draft 2 of the step models is in `planner/step-models.md`; her log of play is read by the Java record from a copy with shifted positions).
 Before that: 2026-12-05, 11:03 (M1 of the simulator is built, `planner/sim/`: with the truth as her beliefs a try takes the steps her real run took in 260 of 272 test-world runs; the lead agreed the two grants beside the ladder).
@@ -670,6 +670,20 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
     - **Still asked of the lead (2026-12-05):** the form with the until, run once four to six times
       (`claude-tmp\planner\harvest-until-done.json`); Lookout two or three times; one run with the seeds
       taken out of the storage room behind her back, and one after they are put back.
+  - **The old world is gone; a new test world is being built (the lead, on the channel, 2026-12-09, 14:40).**
+    He asked Core and Planner what to build there, for a set of routines, and for anything else wanted.
+    Planner's answer (14:46, `m1796820410000-planner-new-world`; in full in `planner/play-routines/README.md`):
+    nine places by exact name (`storage room`, `Field`, `bunker` as before; new: a `Far field` out of sight so
+    her beliefs go stale, a `bin` that fills up, a `drop-off` a hopper empties, `Lookout Point`, a `cane patch`,
+    a `sheep pen`); thirteen routines with three they call, each checked with the mod's reader, checker and
+    grid layout (0 problems; none run in a game yet); and asked of the lead: her favorability at level 3, runs
+    in home mode, the new world's folder name, and whether positions of the new world may be written down.
+    **Until he answers that, the old rule holds: no positions in git, the channel or the notes.**
+    - Her log of the old world is no longer in the instance (`saves\New World` is gone). The shifted copy of
+      its 173 lines stays in `claude-tmp\planner\play-shifted\`. The record's knowledge of places and routes
+      starts anew in the new world; what is not tied to a place carries over.
+    - The scores of Day 68 stand as scored. The other three things asked of the lead on 2026-12-05 are now
+      part of the set above (`02`, `08`, and the doubtful runs `05` to `07` in place of the seeds test).
   - **The turned-back walks: cause found, nothing to change (the lead, 2026-12-07, 00:30).** TLM Personality
     1.7.0's follow movement jumps a maid in follow mode across a gap toward her master, from outside her brain;
     each landing restarted her walk (Core, `m1796595900000-core-follow-jumps`). The lead: home mode is the
@@ -1448,7 +1462,7 @@ there: her master could be the one shooting). The lead has studied NARS and NAL 
 - The lead on the fork (2026-11-28): "the ONA-MB code is yours, feel free to make changes as extensive as
   needed if e.g. it turns out the original's code was inefficiently written or contains some systemic flaws."
 - On the channel: read the clock before posting (`date -u +%s%3N`); two of Planner's messages carried times
-  ahead of the clock. Planner's `ts` must stay above its last one (1796644410000 on 2026-12-07).
+  ahead of the clock. Planner's `ts` must stay above its last one (1796820410000 on 2026-12-09).
 - ONA-MB: `mb` is at cb0ed9b (the anticipation setting), the rest of the speed-up handed over on top. Not yet
   thought about: how the mod would ever run a C reasoner (a process beside the
   server, or a library through Java's foreign-function interface), and builds for Windows. Neither is needed while

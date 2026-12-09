@@ -1,0 +1,4 @@
+{"routine": "Top up",
+ "takes": [{"name": "what", "type": "item"}, {"name": "n", "type": "number"}],
+ "steps": [
+  {"do": "take", "items": {"item": {"arg": "what"}, "count": {"-": [{"arg": "n"}, {"in_bag": {"arg": "what"}}]}}, "place": "storage room"}]}

@@ -1,0 +1,4 @@
+{"routine": "Bring wheat",
+ "steps": [
+  {"do": "take", "items": {"item": "Wheat", "count": 2}, "place": "bunker"},
+  {"do": "hand_over", "items": {"item": "Wheat", "count": 2}}]}

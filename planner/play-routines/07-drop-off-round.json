@@ -1,0 +1,8 @@
+{"routine": "Drop-off round",
+ "steps": [
+  {"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "bunker"},
+  {"do": "take", "items": {"item": "Wheat", "count": 4}, "place": "bunker"},
+  {"do": "store", "items": "taken", "place": "drop-off"},
+  {"do": "stay", "hours": 0.1},
+  {"do": "take", "items": {"item": "Wheat", "count": 4}, "place": "drop-off"},
+  {"do": "store", "items": "taken", "place": "bunker"}]}

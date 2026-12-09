@@ -1,0 +1,5 @@
+{"routine": "Bin run, guarded",
+ "steps": [
+  {"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "bunker"},
+  {"do": "take", "items": {"item": "Wheat", "count": 8}, "place": "bunker"},
+  {"do": "if", "when": {">=": [{"room_at": ["Wheat", "bin"]}, 8]}, "then": [{"do": "store", "items": "taken", "place": "bin"}], "else": [{"do": "store", "items": "taken", "place": "bunker"}]}]}

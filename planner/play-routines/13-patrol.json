@@ -1,0 +1,4 @@
+{"routine": "Patrol",
+ "steps": [
+  {"do": "repeat", "times": 2, "steps": [{"do": "go_to", "place": "Lookout Point"}, {"do": "look_around"}, {"do": "go_to", "place": "Field"}, {"do": "look_around"}]},
+  {"do": "while", "when": {">": [{"ripe_at": "Field"}, 0]}, "max": 3, "steps": [{"do": "work_as", "task": "Farm", "hours": 0.1}]}]}

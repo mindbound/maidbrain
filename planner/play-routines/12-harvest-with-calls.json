@@ -1,0 +1,7 @@
+{"routine": "Harvest with calls",
+ "steps": [
+  {"do": "call", "routine": "Top up", "with": {"what": "Wheat Seeds", "n": 16}},
+  {"do": "go_to", "place": "Field"},
+  {"do": "work_as", "task": "Farm", "hours": 0.5, "until": {"=": [{"ripe_at": "Field"}, 0]}},
+  {"do": "call", "routine": "Put away", "with": {"what": "Wheat", "where": "bunker"}},
+  {"do": "call", "routine": "Put away", "with": {"what": "Wheat Seeds", "where": "storage room"}}]}

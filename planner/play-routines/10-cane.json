@@ -1,0 +1,5 @@
+{"routine": "Cane",
+ "steps": [
+  {"do": "go_to", "place": "cane patch"},
+  {"do": "work_as", "task": "Sugarcane", "hours": 0.25},
+  {"do": "store", "items": {"item": "Sugar Cane", "count": "all"}, "place": "bunker"}]}

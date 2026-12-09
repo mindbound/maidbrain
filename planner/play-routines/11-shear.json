@@ -1,0 +1,7 @@
+{"routine": "Shear",
+ "steps": [
+  {"do": "take", "items": {"item": "Shears", "count": 1}, "place": "storage room"},
+  {"do": "go_to", "place": "sheep pen"},
+  {"do": "work_as", "task": "Shears", "hours": 0.25},
+  {"do": "store", "items": {"item": "#minecraft:wool", "count": "all"}, "place": "bunker"},
+  {"do": "store", "items": "taken", "place": "storage room"}]}

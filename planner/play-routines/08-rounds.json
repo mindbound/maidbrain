@@ -1,0 +1,9 @@
+{"routine": "Rounds",
+ "steps": [
+  {"do": "look_in", "place": "storage room"},
+  {"do": "look_in", "place": "bunker"},
+  {"do": "go_to", "place": "Lookout Point"},
+  {"do": "look_around"},
+  {"do": "note", "text": "Looked round from the lookout."},
+  {"do": "wait_until", "when": {"master_near": []}, "hours": 0.1},
+  {"do": "come_to_master"}]}

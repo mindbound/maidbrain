@@ -1,0 +1,5 @@
+{"routine": "Work a field",
+ "takes": [{"name": "where", "type": "place"}],
+ "steps": [
+  {"do": "go_to", "place": {"arg": "where"}},
+  {"do": "work_as", "task": "Farm", "hours": 0.5, "until": {"=": [{"ripe_at": {"arg": "where"}}, 0]}}]}

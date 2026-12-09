@@ -1,0 +1,5 @@
+{"routine": "Bin run",
+ "steps": [
+  {"do": "store", "items": {"item": "Wheat", "count": "all"}, "place": "bunker"},
+  {"do": "take", "items": {"item": "Wheat", "count": 8}, "place": "bunker"},
+  {"do": "store", "items": "taken", "place": "bin"}]}
