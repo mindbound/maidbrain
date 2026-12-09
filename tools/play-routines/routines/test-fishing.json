@@ -1,0 +1,36 @@
+{
+ "routine": "Test fishing",
+ "notes": {
+  "achieves": "A quarter of an hour as Fishing at the pond; reports the fish she has, then stores them at the pantry.",
+  "assumes": [
+   "a fishing rod in her main hand",
+   "pond: water, and a TLM chair at its edge (TLM's Fishing sits on one to fish)"
+  ]
+ },
+ "steps": [
+  {
+   "do": "go_to",
+   "place": "pond"
+  },
+  {
+   "do": "work_as",
+   "task": "Fishing",
+   "hours": 0.25
+  },
+  {
+   "do": "report",
+   "text": "Fish with me:",
+   "value": {
+    "in_bag": "#minecraft:fishes"
+   }
+  },
+  {
+   "do": "store",
+   "items": {
+    "item": "#minecraft:fishes",
+    "count": "all"
+   },
+   "place": "pantry"
+  }
+ ]
+}

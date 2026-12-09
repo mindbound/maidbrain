@@ -1,0 +1,45 @@
+{
+ "routine": "Test calls",
+ "notes": {
+  "achieves": "Calls Test say with a fixed number (7) and with the hour worked out at the call, then Test guard with whether it rains; reports at the end whether it rained.",
+  "assumes": [
+   "Test say and Test guard imported first"
+  ]
+ },
+ "steps": [
+  {
+   "do": "call",
+   "routine": "Test say",
+   "with": {
+    "what": "Called with a number:",
+    "n": 7
+   }
+  },
+  {
+   "do": "call",
+   "routine": "Test say",
+   "with": {
+    "what": "The hour at the call:",
+    "n": {
+     "time": []
+    }
+   }
+  },
+  {
+   "do": "call",
+   "routine": "Test guard",
+   "with": {
+    "ok": {
+     "raining": []
+    }
+   }
+  },
+  {
+   "do": "report",
+   "text": "Calls done. Raining:",
+   "value": {
+    "raining": []
+   }
+  }
+ ]
+}

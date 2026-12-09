@@ -1,0 +1,50 @@
+{
+ "routine": "Test places",
+ "notes": {
+  "achieves": "Marks the spot she starts on for this run, walks to the storage room and back to it; marks where her master stands for a day, reports that it exists (true), forgets it and reports again (false)."
+ },
+ "steps": [
+  {
+   "do": "mark_place",
+   "name": "start spot",
+   "keep": "run"
+  },
+  {
+   "do": "go_to",
+   "place": "storage room"
+  },
+  {
+   "do": "go_to",
+   "place": "start spot"
+  },
+  {
+   "do": "mark_place",
+   "name": "master spot",
+   "where": "master",
+   "keep": "days",
+   "days": 1
+  },
+  {
+   "do": "report",
+   "text": "Marked where you stand. It exists:",
+   "value": {
+    "place_exists": [
+     "master spot"
+    ]
+   }
+  },
+  {
+   "do": "forget_place",
+   "place": "master spot"
+  },
+  {
+   "do": "report",
+   "text": "Forgot it. It still exists:",
+   "value": {
+    "place_exists": [
+     "master spot"
+    ]
+   }
+  }
+ ]
+}

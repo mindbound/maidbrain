@@ -1,0 +1,76 @@
+{
+ "routine": "Test fail items",
+ "notes": {
+  "achieves": "Reports why three item steps fail: a Take of what isn't there (expect nothing_found), a Store and a Hand over of what she doesn't carry (expect carries_none, nothing_left).",
+  "assumes": [
+   "no Diamond in the pantry and none with her"
+  ]
+ },
+ "steps": [
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "take",
+     "items": {
+      "item": "Diamond",
+      "count": 1
+     },
+     "place": "pantry"
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "A diamond from the pantry (expect nothing_found):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  },
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "store",
+     "items": {
+      "item": "Diamond",
+      "count": 1
+     },
+     "place": "pantry"
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Storing a diamond she doesn't have (expect carries_none):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  },
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "hand_over",
+     "items": {
+      "item": "Diamond",
+      "count": 1
+     }
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Handing over a diamond she doesn't have (expect nothing_left):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  }
+ ]
+}

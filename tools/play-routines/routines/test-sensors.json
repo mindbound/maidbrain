@@ -1,0 +1,67 @@
+{
+ "routine": "Test sensors",
+ "notes": {
+  "achieves": "Looks around, then reports what eight of her sensors read where she stands, to compare with what you see: hostiles in sight, health, pieces of food, the hour, rain, the season, her favorability level, whether you're within 16 blocks."
+ },
+ "steps": [
+  {
+   "do": "look_around"
+  },
+  {
+   "do": "report",
+   "text": "Hostiles in sight:",
+   "value": {
+    "hostiles_in_sight": []
+   }
+  },
+  {
+   "do": "report",
+   "text": "Health:",
+   "value": {
+    "health": []
+   }
+  },
+  {
+   "do": "report",
+   "text": "Pieces of food:",
+   "value": {
+    "food": []
+   }
+  },
+  {
+   "do": "report",
+   "text": "Hour of the day:",
+   "value": {
+    "time": []
+   }
+  },
+  {
+   "do": "report",
+   "text": "Raining:",
+   "value": {
+    "raining": []
+   }
+  },
+  {
+   "do": "report",
+   "text": "Season:",
+   "value": {
+    "season": []
+   }
+  },
+  {
+   "do": "report",
+   "text": "Favorability level:",
+   "value": {
+    "favorability": []
+   }
+  },
+  {
+   "do": "report",
+   "text": "Master within 16 blocks:",
+   "value": {
+    "master_near": []
+   }
+  }
+ ]
+}

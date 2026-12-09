@@ -1,0 +1,35 @@
+{
+ "routine": "Test guard",
+ "notes": {
+  "achieves": "Returns at once when called with false; with true, notes that the guard let her through."
+ },
+ "takes": [
+  {
+   "name": "ok",
+   "type": "bool"
+  }
+ ],
+ "steps": [
+  {
+   "do": "if",
+   "when": {
+    "not": {
+     "arg": "ok"
+    }
+   },
+   "then": [
+    {
+     "do": "note",
+     "text": "Guard: not now."
+    },
+    {
+     "do": "return"
+    }
+   ]
+  },
+  {
+   "do": "note",
+   "text": "Guard: go on."
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "routine": "Test fail places",
+ "notes": {
+  "achieves": "Reports why two steps fail: looking into the empty hut (expect no_containers) and walking to a place she has just forgotten (expect place_gone).",
+  "assumes": [
+   "empty hut: no container within 8 blocks of it"
+  ]
+ },
+ "steps": [
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "look_in",
+     "place": "empty hut"
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Empty hut (expect no_containers):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  },
+  {
+   "do": "mark_place",
+   "name": "gone soon",
+   "keep": "run"
+  },
+  {
+   "do": "forget_place",
+   "place": "gone soon"
+  },
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "go_to",
+     "place": "gone soon"
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "A place she has forgotten (expect place_gone):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  }
+ ]
+}

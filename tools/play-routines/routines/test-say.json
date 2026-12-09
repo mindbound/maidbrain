@@ -1,0 +1,27 @@
+{
+ "routine": "Test say",
+ "notes": {
+  "achieves": "Reports the text and the number it was called with."
+ },
+ "takes": [
+  {
+   "name": "what",
+   "type": "text"
+  },
+  {
+   "name": "n",
+   "type": "number"
+  }
+ ],
+ "steps": [
+  {
+   "do": "report",
+   "text": {
+    "arg": "what"
+   },
+   "value": {
+    "arg": "n"
+   }
+  }
+ ]
+}

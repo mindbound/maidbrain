@@ -1,0 +1,50 @@
+{
+ "routine": "Test loops",
+ "notes": {
+  "achieves": "Reports the round three times in a Repeat (1, 2, 3), then in a While that would go on but stops at its max of 2 (1, 2)."
+ },
+ "steps": [
+  {
+   "do": "repeat",
+   "times": 3,
+   "steps": [
+    {
+     "do": "report",
+     "text": "Repeat, round:",
+     "value": {
+      "loop_count": []
+     }
+    },
+    {
+     "do": "stay",
+     "hours": 0.02
+    }
+   ]
+  },
+  {
+   "do": "while",
+   "when": {
+    "<": [
+     {
+      "health": []
+     },
+     1000
+    ]
+   },
+   "max": 2,
+   "steps": [
+    {
+     "do": "report",
+     "text": "While, round:",
+     "value": {
+      "loop_count": []
+     }
+    },
+    {
+     "do": "stay",
+     "hours": 0.02
+    }
+   ]
+  }
+ ]
+}

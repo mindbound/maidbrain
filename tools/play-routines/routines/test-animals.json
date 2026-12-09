@@ -1,0 +1,70 @@
+{
+ "routine": "Test animals",
+ "notes": {
+  "achieves": "Takes Wheat at the bunker and Wheat Seeds at the storage room, breeds the animal pen's animals for a quarter of an hour, tries to milk (reports why not, without a bucket), then puts the Wheat that's left back in the bunker and the seeds that are left back in the storage room.",
+  "assumes": [
+   "bunker: Wheat",
+   "animal pen: cows and chickens",
+   "a bucket with her, or not, to see both ways"
+  ]
+ },
+ "steps": [
+  {
+   "do": "take",
+   "items": {
+    "item": "Wheat",
+    "count": 8
+   },
+   "place": "bunker"
+  },
+  {
+   "do": "take",
+   "items": {
+    "item": "Wheat Seeds",
+    "count": 8
+   },
+   "place": "storage room"
+  },
+  {
+   "do": "go_to",
+   "place": "animal pen"
+  },
+  {
+   "do": "work_as",
+   "task": "Breed",
+   "hours": 0.25
+  },
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "work_as",
+     "task": "Milk",
+     "hours": 0.1
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Milking (with no bucket, expect work_cant):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  },
+  {
+   "do": "store",
+   "items": {
+    "item": "Wheat",
+    "count": "all"
+   },
+   "place": "bunker"
+  },
+  {
+   "do": "store",
+   "items": "taken",
+   "place": "storage room"
+  }
+ ]
+}

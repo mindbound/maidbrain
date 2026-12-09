@@ -1,0 +1,26 @@
+{
+ "routine": "Test loft",
+ "notes": {
+  "achieves": "Climbs the ladder and goes through the low passage to the loft, looks around, and comes back to the storage room.",
+  "assumes": [
+   "loft: up a ladder and through a passage 1.5 blocks high"
+  ]
+ },
+ "steps": [
+  {
+   "do": "go_to",
+   "place": "loft"
+  },
+  {
+   "do": "look_around"
+  },
+  {
+   "do": "go_to",
+   "place": "storage room"
+  },
+  {
+   "do": "report",
+   "text": "Up to the loft and back."
+  }
+ ]
+}

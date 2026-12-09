@@ -1,0 +1,55 @@
+{
+ "routine": "Test classes",
+ "notes": {
+  "achieves": "Takes 16 seeds of any kinds at the storage room (the kind there's most of first) and 4 food items of any kinds at the pantry, reports both counts, puts all her seeds back and the food she took back.",
+  "assumes": [
+   "storage room: two or more kinds of seeds",
+   "pantry: two or more kinds of food"
+  ]
+ },
+ "steps": [
+  {
+   "do": "take",
+   "items": {
+    "item": "#c:seeds",
+    "count": 16
+   },
+   "place": "storage room"
+  },
+  {
+   "do": "report",
+   "text": "Seeds with me, any kind:",
+   "value": {
+    "in_bag": "#c:seeds"
+   }
+  },
+  {
+   "do": "take",
+   "items": {
+    "item": "#c:foods",
+    "count": 4
+   },
+   "place": "pantry"
+  },
+  {
+   "do": "report",
+   "text": "Food items with me, any kind:",
+   "value": {
+    "in_bag": "#c:foods"
+   }
+  },
+  {
+   "do": "store",
+   "items": {
+    "item": "#c:seeds",
+    "count": "all"
+   },
+   "place": "storage room"
+  },
+  {
+   "do": "store",
+   "items": "taken",
+   "place": "pantry"
+  }
+ ]
+}

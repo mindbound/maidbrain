@@ -1,0 +1,91 @@
+{
+ "routine": "Test fail work",
+ "notes": {
+  "achieves": "Reports why three steps fail: Fishing with no rod in hand (expect work_cant), a Wait until that runs out (expect timeout; not a failure a Try takes, so an If reads it), and hours divided by zero (expect bad_value).",
+  "assumes": [
+   "no fishing rod in her main hand"
+  ]
+ },
+ "steps": [
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "work_as",
+     "task": "Fishing",
+     "hours": 0.05
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Fishing with no rod in her hand (expect work_cant):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  },
+  {
+   "do": "wait_until",
+   "when": {
+    "<": [
+     {
+      "health": []
+     },
+     0
+    ]
+   },
+   "hours": 0.05
+  },
+  {
+   "do": "if",
+   "when": {
+    "not": {
+     "last_step_worked": []
+    }
+   },
+   "then": [
+    {
+     "do": "report",
+     "text": "A wait that runs out (expect timeout):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  },
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "stay",
+     "hours": {
+      "/": [
+       1,
+       {
+        "-": [
+         {
+          "health": []
+         },
+         {
+          "health": []
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Hours divided by zero (expect bad_value):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  }
+ ]
+}

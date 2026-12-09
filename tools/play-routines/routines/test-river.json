@@ -1,0 +1,30 @@
+{
+ "routine": "Test river",
+ "notes": {
+  "achieves": "Walks to the far camp across the river, looks around, notes it, and walks back to the Field.",
+  "assumes": [
+   "Far camp: 150 or more blocks out, across a river with a bridge on one line and a ford on another"
+  ]
+ },
+ "steps": [
+  {
+   "do": "go_to",
+   "place": "Far camp"
+  },
+  {
+   "do": "look_around"
+  },
+  {
+   "do": "note",
+   "text": "Made it to the far camp."
+  },
+  {
+   "do": "go_to",
+   "place": "Field"
+  },
+  {
+   "do": "report",
+   "text": "Back from the far camp."
+  }
+ ]
+}

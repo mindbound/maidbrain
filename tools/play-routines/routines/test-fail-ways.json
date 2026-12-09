@@ -1,0 +1,48 @@
+{
+ "routine": "Test fail ways",
+ "notes": {
+  "achieves": "Reports why two walks fail: to the sealed room (expect no_way) and to the Nether outpost (expect other_dim).",
+  "assumes": [
+   "sealed room: a closed room with no way in",
+   "Nether outpost: a place in the Nether"
+  ]
+ },
+ "steps": [
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "go_to",
+     "place": "sealed room"
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Sealed room (expect no_way):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  },
+  {
+   "do": "try",
+   "steps": [
+    {
+     "do": "go_to",
+     "place": "Nether outpost"
+    }
+   ],
+   "else": [
+    {
+     "do": "report",
+     "text": "Nether outpost (expect other_dim):",
+     "value": {
+      "last_step_why": []
+     }
+    }
+   ]
+  }
+ ]
+}

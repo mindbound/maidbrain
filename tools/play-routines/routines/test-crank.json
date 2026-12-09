@@ -1,0 +1,24 @@
+{
+ "routine": "Test crank",
+ "notes": {
+  "achieves": "Walks to the crank and turns it for a tenth of an hour as Hand Crank; the machine it drives should run meanwhile.",
+  "assumes": [
+   "crank: a Create hand crank driving a machine"
+  ]
+ },
+ "steps": [
+  {
+   "do": "go_to",
+   "place": "crank"
+  },
+  {
+   "do": "work_as",
+   "task": "Hand Crank",
+   "hours": 0.1
+  },
+  {
+   "do": "report",
+   "text": "Cranked for a while."
+  }
+ ]
+}

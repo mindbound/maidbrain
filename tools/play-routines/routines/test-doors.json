@@ -1,0 +1,26 @@
+{
+ "routine": "Test doors",
+ "notes": {
+  "achieves": "Walks through the door course to its end and back to the storage room, opening and closing every door on the way.",
+  "assumes": [
+   "door end: reachable only through the door course"
+  ]
+ },
+ "steps": [
+  {
+   "do": "go_to",
+   "place": "door end"
+  },
+  {
+   "do": "look_around"
+  },
+  {
+   "do": "go_to",
+   "place": "storage room"
+  },
+  {
+   "do": "report",
+   "text": "Door course: there and back."
+  }
+ ]
+}

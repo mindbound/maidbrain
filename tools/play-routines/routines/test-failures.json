@@ -1,0 +1,31 @@
+{
+ "routine": "Test failures",
+ "notes": {
+  "achieves": "Runs the four failure tests in turn (ten reasons a step fails, each reported with the one expected), then reports that it's done.",
+  "assumes": [
+   "Test fail ways, Test fail places, Test fail items and Test fail work imported first"
+  ]
+ },
+ "steps": [
+  {
+   "do": "call",
+   "routine": "Test fail ways"
+  },
+  {
+   "do": "call",
+   "routine": "Test fail places"
+  },
+  {
+   "do": "call",
+   "routine": "Test fail items"
+  },
+  {
+   "do": "call",
+   "routine": "Test fail work"
+  },
+  {
+   "do": "report",
+   "text": "Failure tests done."
+  }
+ ]
+}

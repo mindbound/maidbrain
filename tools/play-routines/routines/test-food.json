@@ -1,0 +1,46 @@
+{
+ "routine": "Test food",
+ "notes": {
+  "achieves": "When she carries fewer than 8 pieces of food, tops her Bread up to 8 at the pantry; then reports her pieces of food.",
+  "assumes": [
+   "pantry: Bread"
+  ]
+ },
+ "steps": [
+  {
+   "do": "if",
+   "when": {
+    "<": [
+     {
+      "food": []
+     },
+     8
+    ]
+   },
+   "then": [
+    {
+     "do": "take",
+     "items": {
+      "item": "Bread",
+      "count": {
+       "-": [
+        8,
+        {
+         "in_bag": "Bread"
+        }
+       ]
+      }
+     },
+     "place": "pantry"
+    }
+   ]
+  },
+  {
+   "do": "report",
+   "text": "Pieces of food with me now:",
+   "value": {
+    "food": []
+   }
+  }
+ ]
+}
